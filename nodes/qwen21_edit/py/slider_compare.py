@@ -80,8 +80,7 @@ class XHImageSliderCompare:
                 "image_b": [e[0] for e in b_enc],
                 "image_b_mime": [e[1] for e in b_enc],
                 "size_a": [[e[2], e[3]] for e in a_enc],
-                "size_b": [[e[2], e[3]] for e in b_enc],
-                "truncated": len(image_a) > _MAX_FRAMES or len(image_b) > _MAX_FRAMES,
+                "size_b": [[e[2], e[3]] for e in b_enc]
             },
             "result": ()
         }
