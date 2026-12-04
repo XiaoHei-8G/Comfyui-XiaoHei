@@ -229,7 +229,12 @@ function injectStyle() {
     .xh-pll-name.empty .nm{color:#777;}
     .xh-pll-name.missing .nm{color:#e05555;}
     .xh-pll-name.missing::before{content:"";flex:none;color:#e05555;font-size:11px;}
-    .xh-pll-name .car{flex:none;color:#777;font-size:9px;}
+    /*  2026-12-03 修「折叠箭头显示不全」：原来是 Unicode ▾ + font-size:9px + color:#777，
+       11.5px 正文体下 9px 的 U+25BE 实际只有 6×4 物理像素，深底上又暗 ⇒ 看着像被裁掉半截。
+       改走家族图标库 chevron-down（12px，跟 framework/components.mjs / shared/node_settings.mjs 一致），
+       颜色提到比正文(#ddd)暗一档的 #98a2ad，既看得清又不抢文字。 */
+    .xh-pll-name .car{flex:none;display:flex;align-items:center;justify-content:center;
+        color:#98a2ad;margin-left:1px;}
     /* 权重框：数值 + ▲▼ */
     .xh-pll-w{flex:0 0 auto;display:flex;align-items:center;height:24px;width:56px;
         background:#161616;border:1px solid #3a3a3a;border-radius:5px;overflow:hidden;}
@@ -309,8 +314,15 @@ function injectStyle() {
     .xh-pll-addtrig button:hover{border-color:var(--xh-acc,${XH_ACCENT});color:#fff;}
 
     /* 文件夹树下拉（沿用 XiaoHei 自有的好用下拉） */
+    /*  2026-12-04 修「模型列表最后一行只露个头顶」：
+       这里原来写死 max-height:280px，而内部 items 又单独给了 240px，
+       「搜索框 29 + 面包屑 29 + 240 = 298 > 280」⇒ 外层把下面 18px 裁掉，
+       加上 554 行内联 overflowY:hidden 顶掉了 CSS 的 auto ⇒ 连滚动条都没有，
+       用户滚也滚不到最后一行。现在外层不再限高（只防视口极端情况），
+       滚动交给 items，高度由 position() 按视口剩余空间动态算。 */
     .xh-pll-combo-list{position:fixed;z-index:99999;background:#1a1f26;border:1px solid #3d4652;
-        border-radius:4px;max-height:280px;overflow-y:auto;box-shadow:0 6px 16px rgba(0,0,0,.55);scrollbar-width:thin;}
+        border-radius:4px;max-height:calc(100vh - 16px);overflow:hidden;
+        box-shadow:0 6px 16px rgba(0,0,0,.55);}
     .xh-pll-crumb{display:flex;align-items:center;gap:6px;padding:4px 8px;font-size:11px;color:#9fb4cc;cursor:pointer;
         border-bottom:1px solid rgba(61,70,82,.6);margin-bottom:2px;}
     .xh-pll-crumb:hover{background:#222b36;color:#fff;}
@@ -458,7 +470,10 @@ function makeRowEl(row, ctx) {
     nm.className = "nm";
     nm.textContent = row.lora ? displayName(row.lora, ctx.prefs.hideExt) : (ctx.lang === "zh" ? "（点这里选 LoRA）" : "(click to pick)");
     nm.title = row.lora || "";
-    const car = document.createElement("span"); car.className = "car"; car.textContent = "▾";
+    //  2026-12-03：原本是 textContent = "▾"（Unicode 三角）。2026-11-13 那轮图标统一
+    //    只换了权重框的 ▲▼，这颗漏了 ⇒ 9px 小三角看着像「显示不全」。改走图标库。
+    const car = document.createElement("span"); car.className = "car";
+    car.innerHTML = xhIconHTML("chevron-down", { size: 12, color: "current" });
     name.append(nm, car);
     name.addEventListener("pointerdown", (e) => e.stopPropagation(), true);
     name.addEventListener("click", (e) => {
@@ -572,11 +587,12 @@ function openNamePicker(nameBox, nm, row, ctx) {
     crumb.className = "xh-pll-crumb";
     listEl.appendChild(crumb);
 
-    // 列表区（仅此区滚动，搜索/面包屑固定）
+    // 列表区（仅此区滚动，搜索/面包屑固定）；实际高度由 position() 按视口算
     const items = document.createElement("div");
     items.style.maxHeight = "240px";
     items.style.overflowY = "auto";
     items.style.overflowX = "hidden";
+    items.style.scrollbarWidth = "thin";
     listEl.appendChild(items);
 
     const initPath = (row.lora || "").replace(/\\/g, "/");
@@ -679,18 +695,73 @@ function openNamePicker(nameBox, nm, row, ctx) {
             position();
         });
     }
+    //  2026-12-04 重写：原来只算 left/top，不管视口还剩多少 ⇒ 节点靠下时
+    //    弹层整个怼到窗口外面，最后一行被窗口底边切掉（用户截图那只露个头）。
+    //    现在：① 量「固定头」（搜索框+面包屑+边框）② 量内容真实高度
+    //    ③ 上下比空间，下方放不下就翻上去 ④ 列表区高度三向取最小
+    //    ⑤ 拿到真实高度后再兜底 clamp —— 不管怎么算，整体必须落在视口内。
+    const GAP = 2;   // 与下拉框的间距
+    const PAD = 8;   // 距视口边缘
     function position() {
         const r = nameBox.getBoundingClientRect();
-        listEl.style.left = r.left + "px";
-        listEl.style.top = (r.bottom + 2) + "px";
-        listEl.style.minWidth = Math.max(r.width, 260) + "px";
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        const vw = window.innerWidth || document.documentElement.clientWidth;
+        const w = Math.max(r.width, 260);
+
+        listEl.style.minWidth = w + "px";
+        // 横向也 clamp 一下，别贴到右侧窗口外面
+        listEl.style.left = Math.max(PAD, Math.min(r.left, vw - w - PAD)) + "px";
+        listEl.style.bottom = "auto";
         if (!listEl.isConnected) document.body.appendChild(listEl);
-        setTimeout(() => document.addEventListener("pointerdown", onDoc, true), 0);
+
+        // ① 把列表区压成 0，量出搜索框 + 面包屑 + 边框这些「固定头」的高度
+        items.style.maxHeight = "0px";
+        const chromeH = listEl.offsetHeight;
+        // ② 内容想占多高
+        const want = items.scrollHeight;
+
+        // ③ 上下各还能用多少
+        const below = vh - r.bottom - GAP - PAD;
+        const above = r.top - GAP - PAD;
+        // 下方能整块放下就不动；放不下且上面更宽敞 ⇒ 往上翻
+        const openUp = below < Math.min(chromeH + want, 280) && above > below;
+        const room = Math.max(0, (openUp ? above : below) - chromeH);
+        // 视口本身能容下的上限（两头都留 PAD；防「上下都塞不下」时硬撑溢窗）
+        const hardCap = Math.max(0, vh - PAD * 2 - chromeH);
+
+        // ④ 列表区高度 = min(内容需要, 软上限, 所选方向剩余, 视口硬上限)
+        //   SOFT_MAX 是「一般情况先给多高」：原来写死 240（约 11 行）本就偏矮，
+        //     顺手放到 340（约 15 行），20 行以内基本一次看全，再多才滚。
+        //   ⛔ 不要加「至少给 N px」的保底：实测会硬撑出 3~13px 溢出视口，
+        //   而「最后一行被切掉」正是这个 bug 本身，宁可列表矮也不能溢。
+        const SOFT_MAX = 340;
+        let avail = Math.min(want, SOFT_MAX, room, hardCap);
+        //  ④' 关键一步：把可视高度**收成行高的整数倍**。
+        //     否则 340 / 22 = 15.45 行 ⇒ 滚动区底边正好切在第 16 行字的腰上，
+        //     用户看到的还是「最后一行只露个头顶」—— 跟原 bug 一模一样。
+        //     （现场复现过：只加动态算高、不收整行，视觉上等于没修。）
+        if (avail < want) {
+            const firstRow = items.firstElementChild;
+            const rowH = firstRow ? Math.round(firstRow.getBoundingClientRect().height) : 0;
+            if (rowH > 1) avail = Math.max(rowH, Math.floor(avail / rowH) * rowH);
+        }
+        items.style.maxHeight = avail + "px";
+
+        // ⑤ 用**真实渲染高度**兜底定位：先按方向算，再钳进 [PAD, vh-PAD]
+        const totalH = listEl.offsetHeight;
+        let topY = openUp ? (r.top - GAP - totalH) : (r.bottom + GAP);
+        topY = Math.min(topY, vh - PAD - totalH);
+        topY = Math.max(PAD, topY);
+        listEl.style.top = topY + "px";
     }
 
     sinput.addEventListener("input", render);
     render();
     setTimeout(() => sinput.focus(), 0);
+    // 2026-12-04：这句原来挂在 position() 里（每次 render 都重复注册）。position 现在被
+    //   重写得更「纯」（只做布局），派发关闭监听的活挪到这里，一次就够。
+    //   延到下一轮事件循环 ⇒ 打开弹层的这一下点击不会被自己当成「点了外面」直接关掉。
+    setTimeout(() => document.addEventListener("pointerdown", onDoc, true), 0);
 }
 
 // ── 设置面板（齿轮弹出，照抄 Pixaroma settings.mjs 的"一堆东西"）──

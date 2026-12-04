@@ -1,4 +1,8 @@
 # ---------------------------------------------------------------------------
+# 2026-12-04：支持 batch 多帧对比 —— 原来只取 image_a[0]/image_b[0]，
+#   一批出 4 张只能看第 1 张，剩下要重跑。现在整批编码成列表发前端，
+#   节点底部加翻页箭头切换；上限 16 帧防止 base64 撑爆工作流存档。
+# ---------------------------------------------------------------------------
 # 1:1 port from ComfyUI-BlueBox (MIT License)
 #   Copyright (c) 2026 zhoutingxi
 #   https://github.com/zhoutingxi/ComfyUI-BlueBox
@@ -13,6 +17,9 @@ from PIL import Image
 
 
 to_pil_image = T.ToPILImage()
+
+# 单侧最多对比帧数（两侧各 16 ⇒ 32 张 base64，工作流存档仍可控）
+_MAX_FRAMES = 16
 
 
 def _encode_image(tensor, fmt, quality):
@@ -62,17 +69,19 @@ class XHImageSliderCompare:
     )
 
     def compare(self, image_a, image_b, format, quality):
-        a_b64, a_mime, a_w, a_h = _encode_image(image_a[0], format, quality)
-        b_b64, b_mime, b_w, b_h = _encode_image(image_b[0], format, quality)
+        # 整批编码：前端可在底部翻页逐帧对比（原来只看第 0 张）
+        a_enc = [_encode_image(im, format, quality) for im in image_a[:_MAX_FRAMES]]
+        b_enc = [_encode_image(im, format, quality) for im in image_b[:_MAX_FRAMES]]
 
         return {
             "ui": {
-                "image_a": [a_b64],
-                "image_a_mime": [a_mime],
-                "image_b": [b_b64],
-                "image_b_mime": [b_mime],
-                "size_a": [[a_w, a_h]],
-                "size_b": [[b_w, b_h]],
+                "image_a": [e[0] for e in a_enc],
+                "image_a_mime": [e[1] for e in a_enc],
+                "image_b": [e[0] for e in b_enc],
+                "image_b_mime": [e[1] for e in b_enc],
+                "size_a": [[e[2], e[3]] for e in a_enc],
+                "size_b": [[e[2], e[3]] for e in b_enc],
+                "truncated": len(image_a) > _MAX_FRAMES or len(image_b) > _MAX_FRAMES,
             },
             "result": ()
         }
