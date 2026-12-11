@@ -4,6 +4,7 @@
 import { AudioStudioEditor, computeEngineWH } from "./core.mjs";
 import { createPanel, UI_ICON } from "../framework/index.mjs";
 import { pixAsset } from "../shared/api_url.mjs";
+import { setXhFx } from "../shared/xh_fx.mjs";
 
 // 画面比例下拉：value = 内部 id（Python 引擎 + 已存工作流都认这个英文串，
 // ⛔ 不能改），label = 用户在界面上看到的中文。改 label 是安全的。
@@ -701,6 +702,9 @@ AudioStudioEditor.prototype._addDirectionToggle = function (panel) {
   };
   const fwd = mkBtn(+1, "rotate-cw.svg",  "正向 / 顺时针（默认）");
   const rev = mkBtn(-1, "rotate-ccw.svg", "反向 / 逆时针");
+  // 家族统一动效（2026-12-11）：点下去画面真的会反着走，hover 转一圈等于预告方向。
+  setXhFx(fwd, "spin");
+  setXhFx(rev, "spin");
   const cur = (this.cfg.motion_direction ?? 1.0) >= 0 ? +1 : -1;
   fwd.classList.toggle("active", cur > 0);
   rev.classList.toggle("active", cur < 0);

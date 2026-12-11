@@ -1,6 +1,8 @@
 // 小黑模型管理器 —— 全屏遮罩面板。纯原生 JS，不依赖 Vue / 构建工具。
 //  2026-11-19 家族化：图案统一走家族图标库（xhIconHTML → currentColor 跟主题）。
 import { xhIconHTML } from "../xh_ui_kit.js";
+import { injectXhFx } from "../shared/xh_fx.mjs";
+injectXhFx();   // 家族统一动效（2026-12-11）：模型看板「重新扫描」的边框扫光要用
 // 视图切换按钮：图标走家族库 + 文字，切主题自动跟随。
 function viewBtnHTML(view) {
   return view === "grid"
@@ -174,7 +176,7 @@ function build() {
           <button class="xhmb-tab" data-act="mode" data-mode="lib">资源库</button>
         </div>
         <div class="xhmb-head-btns">
-          <button class="xhmb-btn" data-act="rescan" title="重新扫描本地模型目录">重新扫描</button>
+          <button class="xhmb-btn xh-fx-host xh-fx-shimmer" data-act="rescan" title="重新扫描本地模型目录">重新扫描</button>
           <button class="xhmb-x" data-act="close" title="关闭（Esc）">${xhIconHTML("x", { size: 16, color: "current" })}</button>
         </div>
       </div>

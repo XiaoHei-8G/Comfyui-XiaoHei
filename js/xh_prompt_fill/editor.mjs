@@ -5,6 +5,7 @@ import { xhIconHTML, currentLang } from "../xh_ui_kit.js";
 import { T } from "./i18n.mjs";
 import { PRESETS, getPreset, presetToConfig } from "./presets.mjs";
 import { fillPreview, normalizeConfig, slotKeys } from "./fill.mjs";
+import { setXhFx } from "../shared/xh_fx.mjs";
 
 const CSS_ID = "xh-pf-editor-css";
 const CSS = `
@@ -108,6 +109,8 @@ export function openEditor({ config, seed, onApply }) {
   const reroll = el("button", "xhpf-btn primary"); reroll.type = "button";
   reroll.innerHTML = xhIconHTML("刷新", { size: 13, color: "current" }) + "<span>" + T("换一批词（改种子）") + "</span>";
   reroll.dataset.xhIconDone = "1";
+  // 家族统一动效（2026-12-11）：换词=重新摇一轮，图标跟着转（只有图标转，文字不动）
+  setXhFx(reroll, "spin");
   const reset = miniBtn(T("恢复本预设默认"), T("恢复本预设默认"));
   const copyBtn = el("button", "xhpf-btn"); copyBtn.type = "button";
   copyBtn.innerHTML = xhIconHTML("复制", { size: 13, color: "current" }) + "<span>" + T("复制结果") + "</span>";

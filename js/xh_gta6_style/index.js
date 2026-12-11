@@ -10,9 +10,10 @@
 //   ③ 下拉全是「点开就选」，不让用户手打任何分隔符；
 //   ④ 包装 app.graphToPrompt，点「运行」那一刻才把 people 塞进隐藏输入。
 import { app } from "../../../scripts/app.js";
-import { isSizeLike, onLangEvent } from "../xh_ui_kit.js";
+import { isSizeLike, onLangEvent, xhIconHTML, xhTextareaRowH } from "../xh_ui_kit.js";
 import { applyAdaptiveCanvasOnly, isVueNodes } from "../shared/nodes2.mjs";
 import { installResizeFloor } from "../shared/resize_floor.mjs";
+import { openXhTextEditor, closeXhTextEditor } from "../shared/xh_text_editor.mjs";
 import { installNativeTextMenu } from "../shared/native_text_menu.mjs";
 import { installFamilyButtonPress } from "../shared/button_press.mjs";
 import {
@@ -124,7 +125,11 @@ function repaintAllPeople() {
     }
   } catch { /* 图还没建好就跳过 */ }
 }
-onLangEvent(() => setTimeout(() => { repaintAllPeople(); refreshAllSizeTips(); }, 0));
+onLangEvent(() => setTimeout(() => {
+  repaintAllPeople();
+  refreshAllSizeTips();
+  refreshAllBuilderPrompts();   // 补充框的 placeholder / 放大按钮 title 要跟着语言换
+}, 0));
 
 // ── 点「运行」那一刻：把人物列表打包进隐藏输入 ───────────────────────────
 function findNodes(promptId) {
@@ -191,6 +196,161 @@ if (!app._xhG6PeopleLoadPatched) {
 //    只有「从菜单新拖一个节点」才正常 —— 用户看到的正是这个现象，还会以为没更新。
 const BUILDER_CLASS = "XH_GTA6Builder";
 const BUILDER_EXTRA_PORTS = [["width", "INT"], ["height", "INT"]];
+
+// ── 「自己再补几句」框：换成家族自己画的框（2026-12-11，脱离官方渲染的第一步试点）──
+//
+// 背景：这个框原来是后端 `multiline: True` 交给官方 Vue 组件画的。只要官方改一次
+//   工具栏 / 高度公式，它就会跟着坏（家族刚经历过 58px 撞 104px 地板、整排框叠一起）。
+//   换成自建后，尺寸、边框、放大按钮全归我们，官方升级碰不到它。
+//
+// 🔴 三条不能破的规矩：
+//   ① 后端一个字不改、widget 名字仍是 your_prompt ⇒ 老工作流打开有字、存盘位置不变；
+//   ② 官方 widget 只「藏起来」不删，它的 value 仍是唯一真源，自建框只是它的一张脸；
+//   ③ 自建 widget 用 serialize:false，绝不往 widgets_values 里多占一个坑位。
+const PROMPT_WIDGET = "your_prompt";
+const PROMPT_CSS_ID = "xh-g6-prompt-css";
+const PROMPT_CSS = `
+.xh-g6p-wrap{position:relative;display:flex;flex-direction:column;width:100%;box-sizing:border-box;
+  padding:2px 10px 8px;color:var(--foreground,#fff);font:12px var(--font-family,sans-serif)}
+.xh-g6p-ta{display:block;width:100%;box-sizing:border-box;resize:none;
+  min-height:var(--xh-g6p-h,104px);padding:8px 30px 8px 10px;border-radius:5px;
+  border:1px solid var(--border,#494a50);background:var(--secondary,#262729);
+  color:var(--foreground,#fff);outline:none;font:12px/1.55 var(--font-family,sans-serif)}
+.xh-g6p-ta:focus{border-color:var(--xh-primary,#E8A33C)}
+.xh-g6p-ta::placeholder{color:var(--foreground,#fff);opacity:.32}
+.xh-g6p-exp{position:absolute;top:6px;right:14px;width:18px;height:18px;
+  display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;
+  border:1px solid transparent;border-radius:4px;background:transparent;
+  color:var(--foreground,#fff);opacity:.45;transition:opacity .12s,border-color .12s,background .12s}
+.xh-g6p-exp:hover{opacity:1;border-color:var(--border,#494a50);
+  background:color-mix(in srgb,var(--foreground,#fff) 10%,transparent)}
+`;
+
+function injectPromptCSS() {
+  if (document.getElementById(PROMPT_CSS_ID)) return;
+  const s = document.createElement("style");
+  s.id = PROMPT_CSS_ID;
+  s.textContent = PROMPT_CSS;
+  document.head.appendChild(s);
+}
+
+/** 框高跟家族多行框同一口径（官方地板公式 + 2），设置里改字号它跟着变。 */
+function promptHeight() {
+  try { return xhTextareaRowH(); } catch { return 106; }
+}
+
+function setupBuilderPrompt(node) {
+  if (!node || !Array.isArray(node.widgets) || node._xhG6Prompt) return;
+  const w = node.widgets.find((x) => x && x.name === PROMPT_WIDGET);
+  if (!w) return;          // 极老存档若没有这个输入，保持官方样子，不强造
+  injectPromptCSS();
+
+  const h = promptHeight();
+  const wrap = document.createElement("div");
+  wrap.className = "xh-g6p-wrap";
+  wrap.style.setProperty("--xh-g6p-h", h + "px");
+
+  const ta = document.createElement("textarea");
+  ta.className = "xh-g6p-ta";
+  ta.spellcheck = false;
+  ta.value = typeof w.value === "string" ? w.value : "";
+  ta.addEventListener("input", () => {
+    w.value = ta.value;
+    try { w.callback?.(ta.value); } catch (e) { /* 官方回调抛错也不能挡住打字 */ }
+  });
+  // 退格 / 删除键冒泡到画布会变成「删节点」，在框里必须截住。
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Backspace" || e.key === "Delete") e.stopPropagation();
+  });
+
+  const exp = document.createElement("button");
+  exp.type = "button";
+  exp.className = "xh-g6p-exp";
+  exp.innerHTML = xhIconHTML("maximize-2", { size: 11, color: "current" });
+
+  const state = { w, ta, wrap, exp, editorOpen: false, floor: null, paintLang: null };
+
+  const paintLang = () => {
+    const en = g6IsEn();
+    ta.placeholder = en
+      ? "Extra detail: champagne glass in hand / around 30 / scar on left cheek"
+      : "补充：她手里拿着香槟杯 / 三十岁上下 / 左脸有疤";
+    exp.title = en ? "Edit in a big window" : "放大编辑";
+    exp.setAttribute("aria-label", exp.title);
+  };
+  paintLang();
+
+  exp.addEventListener("pointerdown", (e) => e.stopPropagation());
+  exp.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    state.editorOpen = true;
+    openXhTextEditor({
+      nodeTitle: node.title || (g6IsEn() ? "GTA6 Builder XiaoHei" : "GTA6 组装 XiaoHei"),
+      label: g6IsEn() ? "Extra detail" : "自己再补几句",
+      readText: () => ta.value,
+      onEdit: (v) => { ta.value = v; w.value = v; try { w.callback?.(v); } catch (e) { /* 同上 */ } },
+      onClose: () => { state.editorOpen = false; },
+    });
+  });
+
+  wrap.append(ta, exp);
+
+  // 藏官方框：widget 本体留着（值 / 存盘位置一字不动），只让它不参与排版。
+  // ⛔ 别 delete / splice widgets 数组 —— 那会让 widgets_values 错位，粉丝老工作流直接空框。
+  w.hidden = true;
+  try { w.computeSize = () => [0, -4]; } catch (e) { /* 老前端没有这个字段 */ }
+  try {
+    w.computeLayoutSize = () => ({ minHeight: 0, maxHeight: 0, minWidth: 0, maxWidth: 1e6 });
+  } catch (e) { /* 同上 */ }
+  try { w.getMinHeight = () => 0; } catch (e) { /* 同上 */ }
+  try { if (w.inputEl) w.inputEl.style.display = "none"; } catch (e) { /* Vue 下可能还没建 */ }
+
+  const dw = node.addDOMWidget("xh_g6_prompt_ui", "custom", wrap, {
+    getValue: () => w.value,
+    setValue: () => {},
+    getMinHeight: () => h,
+    margin: 4,
+    serialize: false,
+  });
+  // 🔴 只写 options.serialize 没用：这个前端版本序列化时读的是 widget 自身的 `serialize`
+  //    布尔属性（真机对照实验：设 options.serialize=false 照样写入，设 dw.serialize=false
+  //    才真正从 widgets_values 与 widgets_values_named 里消失）。两处都写，跨版本都稳。
+  try { dw.serialize = false; } catch (e) { /* 老前端 */ }
+  try { dw.serializeValue = () => undefined; } catch (e) { /* 同上 */ }
+
+  state.floor = installResizeFloor(wrap, () => h + 8);
+  state.paintLang = paintLang;
+  node._xhG6Prompt = state;
+
+  const prevRemoved = node.onRemoved;
+  node.onRemoved = function (...a) {
+    try { if (state.editorOpen) closeXhTextEditor(true); } catch (e) { /* 已关 */ }
+    try { state.floor?.(); } catch (e) { /* 已卸 */ }
+    node._xhG6Prompt = null;
+    try { return prevRemoved?.apply(this, a); } catch (e) { return undefined; }
+  };
+}
+
+/** 读档 / 撤销之后把存档值灌回自建框（用户正在框里打字时不抢）。 */
+function syncBuilderPrompt(node) {
+  const st = node && node._xhG6Prompt;
+  if (!st || !st.ta) return;
+  if (document.activeElement === st.ta) return;
+  const v = typeof st.w.value === "string" ? st.w.value : "";
+  if (st.ta.value !== v) st.ta.value = v;
+}
+
+function refreshAllBuilderPrompts() {
+  try {
+    for (const n of (app.graph?._nodes || [])) {
+      if (n?.comfyClass !== BUILDER_CLASS && n?.type !== BUILDER_CLASS) continue;
+      setupBuilderPrompt(n);
+      syncBuilderPrompt(n);
+      n._xhG6Prompt?.paintLang?.();
+    }
+  } catch (e) { /* 图还没建好 */ }
+}
 
 function ensureBuilderPorts(node) {
   if (!node || !Array.isArray(node.inputs)) return;
@@ -266,6 +426,9 @@ function mountSizeTip(node) {
     getMinHeight: () => 20,
     margin: 2, serialize: false,
   });
+  // 同上：options.serialize 在新前端不生效，必须写 widget 自身的 serialize。
+  // 这条是既有脏数据来源 —— 以前每存一次工作流就多写一个 ""（真机实测 5 项里那份空值）。
+  try { w.serialize = false; } catch (e) { /* 老前端 */ }
   // Nodes 2.0 下 canvasOnly 不是布尔常量，必须走家族这个自适应包装，否则节点整块空白。
   try { applyAdaptiveCanvasOnly(w); } catch { /* 老前端没这个工具也能显示 */ }
   refreshSizeTip(node);
@@ -291,8 +454,9 @@ app.registerExtension({
         // 三拍：configure 之后 ComfyUI 有的路径还会再动一次 inputs，补早了会被清掉。
         ensureBuilderPorts(this);
         mountSizeTip(this);
-        queueMicrotask(() => { ensureBuilderPorts(this); refreshSizeTip(this); });
-        setTimeout(() => { ensureBuilderPorts(this); refreshSizeTip(this); }, 0);
+        setupBuilderPrompt(this);
+        queueMicrotask(() => { ensureBuilderPorts(this); refreshSizeTip(this); syncBuilderPrompt(this); });
+        setTimeout(() => { ensureBuilderPorts(this); refreshSizeTip(this); syncBuilderPrompt(this); }, 0);
         return r;
       };
       // 插线 / 拔线要立刻改口，不然提示条会一直停在旧状态。
@@ -325,7 +489,7 @@ app.registerExtension({
     if (node.comfyClass === CLASS) setupNode(node);
     // 新建的节点后端本来就会带上宽高口，这里只兜「新建后发现缺」的情况（幂等）。
     if (node.comfyClass === BUILDER_CLASS || node.type === BUILDER_CLASS) {
-      setTimeout(() => { ensureBuilderPorts(node); mountSizeTip(node); }, 0);
+      setTimeout(() => { ensureBuilderPorts(node); mountSizeTip(node); setupBuilderPrompt(node); }, 0);
     }
   },
 });

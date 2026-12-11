@@ -7,7 +7,7 @@ import { findTag } from "./library.mjs";
 const CSS_ID = "xh-tag-field-css";
 const CSS = `
 .xh-tag-wrap{position:relative;display:flex;width:100%;min-height:96px;box-sizing:border-box}
-.xh-tag-back,.xh-tag-ta{font:12px/1.55 var(--font-family,monospace);padding:8px 10px;
+.xh-tag-back,.xh-tag-ta{font:12px/1.55 var(--font-family,monospace);padding:8px 24px 8px 10px;
   letter-spacing:0;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word;
   box-sizing:border-box;border-radius:5px;tab-size:2}
 .xh-tag-back{position:absolute;inset:0;overflow:hidden;color:var(--foreground,#fff);
@@ -181,7 +181,9 @@ export function createTagField(onChange) {
   return {
     root, ta, back,
     getValue: () => ta.value,
-    setValue: (v) => { ta.value = typeof v === "string" ? v : ""; paintBackdrop(); },
+    // 程序写入（清空 / 粘贴 / 撤销 / 历史恢复）一律先关补全浮层：
+    // 值换了以后旧候选还挂在屏幕上会指错地方（2026-12-11）。
+    setValue: (v) => { closeAC(); ta.value = typeof v === "string" ? v : ""; paintBackdrop(); },
     refresh: paintBackdrop,
     sync: syncColumns,
     /** 供标签库卡片上的「插入」调用：在当前光标处写入一个记号。 */

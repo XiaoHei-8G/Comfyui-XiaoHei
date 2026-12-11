@@ -65,17 +65,27 @@ function nodeHeight(node) {
  * ⚠️ THE TWO RENDERERS WANT OPPOSITE THINGS FROM `computeLayoutSize`, and the
  * difference is not the NUMBER - it is whether the method EXISTS.
  *
- * Nodes 2.0 builds the node body as a CSS grid, one row per widget, and picks
- * the track type from `hasLayoutSize = typeof w.computeLayoutSize === "function"`:
- * a widget that HAS the method becomes an `auto` (GROWING) row and absorbs all
+ * Nodes 2.0 on frontend <= 1.60.x built the body as a CSS grid and picked the
+ * track type from `hasLayoutSize = typeof w.computeLayoutSize === "function"`:
+ * a widget that HAS the method became an `auto` (GROWING) row and absorbed all
  * the node's spare height. That is right for a preview that should fill the
  * body, and wrong for this node, whose face is three fixed rows. With it
  * defined, every pixel the node was taller than its content was pumped into our
  * widget - which is what produced BOTH reported symptoms at once: a big empty
  * band between the input dots and the buttons, and the readout pushed down out
  * through the bottom of the node.
- * So in Nodes 2.0 we SHADOW the DOMWidget prototype's method with `undefined`,
- * which makes the row `min-content` and the face hug its own height exactly.
+ * So we SHADOWED the DOMWidget prototype's method with `undefined`, which made
+ * the row `min-content` and the face hug its own height exactly.
+ *
+ * 🔴 Frontend 1.61.17 (2026-12-10) replaced that whole check with measureWidget():
+ *     if (w.computeSize) return { kind: "fixed", height: w.computeSize(w)[1] };  // FIRST
+ *     const r = w.computeLayoutSize?.(node);                                      // fallback
+ *     return r ? { kind: "growable", ...r } : undefined;
+ * `hasLayoutSize` no longer exists. `computeSize` wins outright, and `undefined`
+ * now means "no sizing at all" -> the row falls back to the fixed
+ * var(--node-widget-height) track -> the three-row face gets squashed.
+ * So on Nodes 2.0 we report the height through `computeSize` instead; the
+ * `undefined` shadow is kept only as a <= 1.60.x compatibility layer.
  *
  * LEGACY has no such grid: there, `computeLayoutSize().minHeight` is simply the
  * number `LGraphNode.computeSize` consumes, and it then ADDS `LG_COMPUTE_PAD` -
@@ -87,11 +97,21 @@ function nodeHeight(node) {
 function applyLayoutSizing(node, widget) {
   const w = widget || node?._xhFvWidget;
   if (!w) return;
+  const h = () => contentHeight(readState(node).showBar);
   if (isVueNodes()) {
-    w.computeLayoutSize = undefined;
+    // 🔴 2026-12-10（前端 1.61.17）：Vue 行高判定改成 measureWidget()，**computeSize 是第一优先级**
+    //   （命中即 kind="fixed"，行高就钉在它的返回值上）。旧写法「只抹 computeLayoutSize」
+    //   在新版里只会让 sizing 变成 undefined ⇒ 该行不 growable ⇒ 行高退化成死值
+    //   var(--node-widget-height) ⇒ 三行按钮面被压扁。必须显式报高度。
+    w.computeSize = (ww) => [ww || MIN_W, h()];
+    w.computeLayoutSize = undefined;   // 只为 ≤1.60.x 老前端保留（那边靠这行让行变 min-content）
   } else {
+    // 画布模式：撤掉 Vue 专用 override，回到 computeLayoutSize().minHeight 口径
+    //   （LGraphNode.computeSize 之后还要再加 LG_COMPUTE_PAD，所以这里给的是 PRE-TRIMMED 值）。
+    //   ⛔ 不能留着上面那条 computeSize：画布会照它算高，节点会比内容矮 30px。
+    try { delete w.computeSize; } catch (e) {}
     w.computeLayoutSize = () => ({
-      minHeight: contentHeight(readState(node).showBar) - LAYOUT_TRIM,
+      minHeight: h() - LAYOUT_TRIM,
       minWidth: 1,
     });
   }

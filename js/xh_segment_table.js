@@ -56,7 +56,7 @@
 //     以前读恒 undefined、从未真正执行；现由 onConfigure 显式传 info.widgets_values。
 const { app } = window.comfyAPI.app;
 
-import { ensureLangBridge, makeXHToolbar, makeBarBtn, onLangChanged, releaseButtons, forceCompactOnSpawn, isSizeLike , paintBarBtn, makeXHSlider, makeXHTimecode, makeXHTimelineBar, makeXHTimelineOverview, lockDomWidgetHeight, currentLang, makeGearBtn} from "./xh_ui_kit.js";
+import { ensureLangBridge, makeXHToolbar, makeBarBtn, onLangChanged, releaseButtons, forceCompactOnSpawn, isSizeLike , paintBarBtn, makeXHSlider, makeXHTimecode, makeXHTimelineBar, makeXHTimelineOverview, lockDomWidgetHeight, currentLang, makeGearBtn, xhTextareaFloorH, xhTextareaRowH} from "./xh_ui_kit.js";
 
 ensureLangBridge();
 const NODE_TYPE = "XHSegmentTable";
@@ -443,28 +443,30 @@ function applySlotVisibility(node) {
             const prevCs = w.computeSize;
             w.computeSize = function () {
                 const base = prevCs ? prevCs.apply(this, arguments) : [0, 90];
-                return [base[0], Math.min(base[1], 58)];
+                //  2026-12-10：新前端每个多行框自带 24px 工具栏，58 已被官方地板抬到 95~104
+                //    ⇒ 行 58 / 框 104，框往下溢出盖住下一行。改用公共地板值。
+                return [base[0], Math.max(xhTextareaRowH(), Math.min(base[1], 480))];
             };
         }
         // 去掉 addMultilineWidget 默认的 [400,200] minNodeSize 地板（否则节点被撑到最小 400×200）
         try {
             if (w.options && Array.isArray(w.options.minNodeSize) &&
-                (w.options.minNodeSize[0] !== 270 || w.options.minNodeSize[1] !== 58)) {
-                w.options.minNodeSize = [270, 58];
+                (w.options.minNodeSize[0] !== 270 || w.options.minNodeSize[1] !== xhTextareaRowH())) {
+                w.options.minNodeSize = [270, xhTextareaRowH()];
             }
         } catch (e) {}
         // 只给 minHeight 不给 maxHeight ⇒ 可增长且上限无限，多余竖向空间全归这个框
         try {
             if (!w._xh_seg_layout_grow) {
                 w._xh_seg_layout_grow = true;
-                w.computeLayoutSize = () => ({ minHeight: 58, minWidth: 0, maxWidth: 1e6 });
+                w.computeLayoutSize = () => ({ minHeight: xhTextareaRowH(), minWidth: 0, maxWidth: 1e6 });
             }
         } catch (e) {}
         // min-height 兜底 + 清掉内联 height，让前端的 h-full 生效（内联 height 会压过 h-full）
         //  隐藏态别写 58px：会把 applyMode 刚钉的 0 高又顶回来 ⇒ 空白块复现
         if (w.inputEl) {
             try {
-                w.inputEl.style.minHeight = w.hidden ? "0px" : "58px";
+                w.inputEl.style.minHeight = w.hidden ? "0px" : (Math.max(0, xhTextareaFloorH() - 32) + "px");
                 if (w.inputEl.style.height === "58px") w.inputEl.style.height = "";
             } catch (e) {}
         }
@@ -2217,7 +2219,7 @@ function applyMode(node) {
         if (dur.inputEl) {
             try {
                 dur.inputEl.style.display = show ? "" : "none";
-                dur.inputEl.style.minHeight = show ? "58px" : "0px";
+                dur.inputEl.style.minHeight = show ? (Math.max(0, xhTextareaFloorH() - 32) + "px") : "0px";
             } catch (e) {}
         }
     }

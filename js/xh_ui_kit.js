@@ -1713,21 +1713,23 @@ export function pinWidgetToTop(node, widget) {
 /**
  *  把 DOM widget 的行高**永久钉死**为 px（家族唯一实现，2026-10-14 第三轮修「节点上下一大片空白」）。
  *
- * 为什么必须连 `computeLayoutSize` 一起撤掉 —— 前端源码实证（comfyui_frontend_package 1.55.14）：
+ * 为什么必须给 `computeSize` —— 前端源码实证（2026-10-14 依 1.55.14；**2026-12-10 按 1.61.17 重写判定链**）：
  *   ① 画布布局 `_arrangeWidgets`：`if(e.computeSize){高度=computeSize()[1]+4}` →
- *      我们给了 computeSize ⇒ 走「固定」分支，画布模式下本来就正常。
- *   ② **Vue Nodes（Nodes 2.0）根本不看 computeSize**。它把控件渲染成 CSS Grid
- *      （`WidgetGrid` → `lg-node-widgets`，`flex:1`），每行的尺寸是：
- *          rowSize = shouldExpand(type) || hasLayoutSize ? "auto" : "min-content"
- *      （源码：settingStore 里 `deriveWidgetRenderState` → `hasLayoutSize: typeof e.computeLayoutSize === "function"`）
- *      而 `DOMWidgetImpl` 的**基类自带** `computeLayoutSize` ⇒ 每个 DOM widget 的行都是 `auto`
- *      ⇒ 节点多出来的竖向空间被**平均灌进所有 `auto` 行**（工具条行 / 状态行 / 文本框行）
- *      ⇒ 工具条下面、状态条下面各留一大块空白，而且**节点拖得越大、空白越大**。
- *      官方节点没这毛病，是因为它的控件不是 DOM widget（native textarea 走 `shouldExpand`，
- *      只有文本框那一行是 `auto`）—— 所以「只有文本款跟着变大」。
+ *      给了 computeSize ⇒ 走「固定」分支，画布模式下本来就正常。
+ *   ② Vue Nodes（Nodes 2.0）：
+ *      · **≤1.60.x**：CSS Grid，`rowSize = shouldExpand(type) || hasLayoutSize ? "auto" : "min-content"`，
+ *        `hasLayoutSize = typeof e.computeLayoutSize === "function"`；基类自带它 ⇒ 每行都是 `auto`
+ *        ⇒ 多出来的竖向空间被**平均灌进所有 `auto` 行** ⇒ 工具条/状态条上下大空白，节点拖得越大越空。
+ *        当年靠「抹掉 computeLayoutSize ⇒ 行变 min-content」治的。
+ *      · **1.61.17+**：判定换成 `measureWidget()`，**`computeSize` 是第一优先级**
+ *        （`if (w.computeSize) return {kind:"fixed", height: w.computeSize(w)[1]}`），
+ *        `computeLayoutSize` 只是回落；而且抹成 `undefined` 不再等于 min-content
+ *        （sizing=undefined ⇒ 不 growable ⇒ 行高退化成死值 `var(--node-widget-height)`，内容被压扁）。
+ *        ⇒ 所以 `computeSize` 现在才是**唯一**可靠的钉高手段，抹 computeLayoutSize 只剩兼容价值。
  *
- *   修法：本函数已用 computeSize 把高度定死，于是**把 computeLayoutSize 抹掉**
- *      · Vue：`hasLayoutSize = false` ⇒ 行变 `min-content` ⇒ 不再吸收空白
+ *   修法：本函数用 `computeSize` 把高度定死（新旧前端都吃它），
+ *      · 1.61.17+：命中 `kind:"fixed"` ⇒ 行高 = 钉的值，不再吸收空白
+ *      · ≤1.60.x：再抹掉 `computeLayoutSize` ⇒ `hasLayoutSize = false` ⇒ 行变 `min-content`（兼容层）
  *      · 画布：`_arrangeWidgets` 先命中 `e.computeSize` 分支，行为不变
  *   只对「固定高度」的 DOM widget 用（工具条 / 状态条 / 信息条 / 按钮条 / 开关轨…）；
  *   **会生长的**（图片画廊 / 3D 预览 / 视频播放器 / LoRA 行栈 / 滑块）**不要调**，
@@ -3447,6 +3449,37 @@ export function sliderHeight(el, fallback = 44) {
     }
 }
 
+/**
+ *  2026-12-10 ComfyUI 前端 1.61+ 起，每个原生多行框（textarea widget）内部多了一层
+ *  「顶部工具栏」——放 label、字数、复制、展开按钮，并且前端强制一个最小高度地板。
+ *
+ *  官方源码（comfyui_frontend_package/static/assets/textareaFloor-*.js）：
+ *      var $ = { headerHeight:24, visibleLines:2, lineHeight:1.5, paddingBottom:8 };
+ *      textareaMinHeight() = 24 + 2*1.5*字号 + 8
+ *      withTextareaFloor(): kind==='growable' 时 minHeight = Math.max(我们的值, 地板)
+ *  ⇒ 我们历史上把多行框压成 58px（旧前端没有工具栏），新前端里行高 58、
+ *    框自身却要 95~104px ⇒ 每行**向下溢出 40 多像素**，后一个框被前一个盖住，
+ *    看到的就是「按钮全叠在一起、每个框高度还不一样」。
+ *
+ *  ⛔ 以后给多行框定高，一律用 xhTextareaRowH()，不要再写 58 / 62 这类旧数字。
+ *     它按用户设置 Comfy.TextareaWidget.FontSize 实时算，字号改了也不重叠。
+ */
+export const XH_TEXTAREA_DEFAULT_FONT = 14;   // 官方前端默认字号
+export function xhTextareaFloorH() {
+    let fs = XH_TEXTAREA_DEFAULT_FONT;
+    try {
+        const app = window.comfyAPI?.app?.app;
+        const s = app?.ui?.settings || app?.settings;
+        const v = s?.getSettingValue?.("Comfy.TextareaWidget.FontSize");
+        if (Number.isFinite(+v) && +v > 0) fs = +v;
+    } catch (e) {}
+    return Math.round(24 + 2 * 1.5 * fs + 8);   // 字号 14 ⇒ 74；字号 24 ⇒ 104
+}
+/** 多行框所在「行」的实际高度 = 地板 + 上下边框各 1px */
+export function xhTextareaRowH() {
+    return xhTextareaFloorH() + 2;
+}
+
 // ---- ⑬  齿轮按钮（家族唯一样式，2026-10-20）------------------------------
 //
 // 为什么抽到 kit：家族里带齿轮的节点有 4 个（XiaoHei-滑块 / XiaoHei-链式提示词 / XiaoHei-加载视频 /
@@ -3624,6 +3657,19 @@ const XH_TITLE_CSS = `
 .lg-node[data-xh-family="1"] .lg-node-header .text-node-component-slot-text,
 .lg-node[data-xh-family="1"] .lg-node-header .text-node-component-slot-text * {
   font-weight: 700 !important;
+}
+/* ③ 多行框「框感」恢复（2026-12-10 用户：「它下面这个框呀，它没有分隔开了，
+      好像已经没有那么框框的感觉了」）。
+   ComfyUI 1.61+ 把 CSS 变量 --node-widget-border-width 的默认值改成了 0
+   （main-*.css 里实证：--node-widget-border-width:0）⇒ 连官方自己的 CLIPTextEncode
+   多行框也没描边了，只靠底色 49,50,53 与节点体 38,39,41 的 11 级亮度差区分。
+   单框还行，但提示词表这种「一列排好几个框」的节点就糊成一片。
+   ⇒ 只给家族节点的多行框把宽度补回 1px。
+   ⛔ 不写 border-color：官方组件已经把边框色算成 rgb(85,86,94)（深色下 --border 一系），
+     只补宽度即可自动跟随官方配色与明暗主题，我们不用另造色值。
+   ⛔ 必须带 [data-xh-family="1"]：官方节点保持原生观感（实测官方节点仍是 0px）。 */
+.lg-node[data-xh-family="1"] [data-part="widget-textarea"] {
+  border-width: 1px !important;
 }
 `;
 

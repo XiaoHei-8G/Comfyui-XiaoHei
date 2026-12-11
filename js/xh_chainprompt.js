@@ -18,7 +18,7 @@
 //   （后端 /xh_chainprompt/set_slots 路由同轮清理，register_routes 已成空函数）。
 const { app } = window.comfyAPI.app;
 const { api } = window.comfyAPI.api;
-import { ensureLangBridge, makeXHToolbar, onLangChanged, releaseButtons, lockDomWidgetHeight, forceCompactOnSpawn, isSizeLike, makeGearBtn, makeBarBtn, paintBarBtn, BAR_COLORS, xhPinFamilyIndex, xhApplyNamedWidgetValues, xhSanitizeWidgetTypes, xhSanitizeFamilyTypes, xhDecorateButton, xhIconHTML } from "./xh_ui_kit.js";
+import { ensureLangBridge, makeXHToolbar, onLangChanged, releaseButtons, lockDomWidgetHeight, forceCompactOnSpawn, isSizeLike, makeGearBtn, makeBarBtn, paintBarBtn, BAR_COLORS, xhPinFamilyIndex, xhApplyNamedWidgetValues, xhSanitizeWidgetTypes, xhSanitizeFamilyTypes, xhDecorateButton, xhIconHTML, xhTextareaFloorH, xhTextareaRowH } from "./xh_ui_kit.js";
 
 // ① 语言桥：window.XH_LANG 变 accessor —— 赋值即写 localStorage + 广播 xh:lang-changed
 ensureLangBridge();
@@ -30,6 +30,18 @@ const NODE_TYPE2 = "XH_DynamicPromptJoin";   // 2026-10-13 新增：动态提示
 const MIN_SLOTS = 1;
 const MAX_SLOTS = 32;
 const DEFAULT_SLOTS = 1;   // 与后端 DEFAULT_PROMPT_SLOTS 保持一致：num_slots 读不到时的兜底（2026-10-13 由 5 改 1：拖出来只给 1 框，要几段自己加）
+
+//  2026-12-10 ComfyUI 前端 1.61+ 新增「多行框顶部工具栏」后，框的最小高度不再由我们说算。
+//   官方源码（comfyui_frontend_package/static/assets/textareaFloor-*.js）：
+//     var $ = { headerHeight:24, visibleLines:2, lineHeight:1.5, paddingBottom:8 };
+//     textareaMinHeight() = 24 + 2*1.5*字号 + 8
+//     withTextareaFloor()：kind==='growable' 时 minHeight = Math.max(我们的值, 上面这个地板)
+//   ⇒ 每个多行框 = 24px 工具栏（复制 / 展开按钮 + 字数）+ 2 行正文 + 8px 内边距。
+//    我们多年把框压到 58px（旧前端没有工具栏那一层），新前端里就变成
+//    「行 58px、内容 95~104px」⇒ 每行向下溢出 43px，后一个框被前一个盖住
+//    ⇒ 用户看到的「按键叠在一起、每个框上下高度还不一样」。
+//   ⇒ 改成按官方地板算，字号跟设置 Comfy.TextareaWidget.FontSize 走，不再写死 58。
+//  实现在 xh_ui_kit.js：xhTextareaFloorH() / xhTextareaRowH()（全家族共用一份，改一处全家族生效）。
 
 // Join（动态联结）输入口上限 —— 与后端 XH_DynamicPromptJoin.MAX_INPUTS 保持一致
 const JOIN_MAX_INPUTS = 12;
@@ -331,15 +343,18 @@ function applySlotVisibility(node) {
             const prevCs = w.computeSize;                 // 可能是原始函数，也可能是折叠还原后的函数
             w.computeSize = function () {
                 const base = prevCs ? prevCs.apply(this, arguments) : [0, 90];
-                return [base[0], Math.min(base[1], 58)];
+                //  2026-12-10：base[1] 是旧前端给的 90px，新前端里框的自然高是
+                //    工具栏 24 + 2 行正文 + 内边距 + 上下边框 ⇒ 必须抬到 xhTextareaRowH()，
+                //    否则行固定不动、框自己往下长（就是重叠的来源）。
+                return [base[0], Math.max(xhTextareaRowH(), Math.min(base[1], 480))];
             };
         }
         //  2026-10-13 修复①（默认爆高）：去掉 addMultilineWidget 默认的 [400,200] minNodeSize 地板
         //    （否则节点最小宽 400 / 高 200 被强制撑大），宽对齐家族 270 上限。
         try {
             if (w.options && Array.isArray(w.options.minNodeSize) &&
-                (w.options.minNodeSize[0] !== 270 || w.options.minNodeSize[1] !== 58)) {
-                w.options.minNodeSize = [270, 58];
+                (w.options.minNodeSize[0] !== 270 || w.options.minNodeSize[1] !== xhTextareaRowH())) {
+                w.options.minNodeSize = [270, xhTextareaRowH()];
             }
         } catch (e) {}
         //  2026-10-13 修复②（工具条下大空白，用户复测 v1.9.22 反馈）：
@@ -351,7 +366,7 @@ function applySlotVisibility(node) {
         try {
             if (!w._xh_cp_layout_grow) {
                 w._xh_cp_layout_grow = true;
-                w.computeLayoutSize = () => ({ minHeight: 58, maxHeight: 480, minWidth: 0, maxWidth: 1e6 });
+                w.computeLayoutSize = () => ({ minHeight: xhTextareaRowH(), maxHeight: 480, minWidth: 0, maxWidth: 1e6 });
             }
         } catch (e) {}
         //  2026-10-13 修复③：上一版 inputEl 内联 height:58px 会压过 DomWidget.vue 给的 h-full 类
@@ -359,7 +374,7 @@ function applySlotVisibility(node) {
         //    改成 min-height:58px 兜底 + 清掉内联 height，让 h-full 生效 → 框填满分到的行高。
         if (w.inputEl) {
             try {
-                w.inputEl.style.minHeight = "58px";
+                w.inputEl.style.minHeight = Math.max(0, xhTextareaFloorH() - 32) + "px";   // 地板 - (工具栏24 + 内边距8)
                 if (w.inputEl.style.height === "58px") w.inputEl.style.height = "";
             } catch (e) {}
         }
@@ -544,6 +559,28 @@ function paintSlotCopyBtns(node) {
             try { row = w.inputEl?.closest?.(".lg-node-widget") || null; } catch (e) {}
         }
         if (!row || !row.appendChild) continue;
+
+        //  2026-12-10 用户反馈「官方自己也加了复制按钮，我们那颗压在上面」。
+        //    真机实测：官方 1.61+ 每个多行框顶部自带 24px 工具栏，
+        //    右上角就是「复制到剪贴板」(18×18) + 「展开」(18×18)；
+        //    我们 2026-10-19 画的那颗 top:1px/right:6px、42×15 正好盖住这两个，
+        //    重叠 16×14 / 18×14 像素，两层按钮抢事件 ⇒ 视觉上糊成一坨。
+        //  规则：**官方有就一律不画，并拔掉我们以前插的残留**（热更新/旧 DOM 场景）；
+        //        官方没有（老版本 ComfyUI 没有工具栏）才补我们这颗，低版本粉丝不丢功能。
+        //  ⛔ 判断只用 aria-label / title 里的「复制 / Copy」：官方中文界面 aria-label="复制到剪贴板"，
+        //     英文界面是 Copy…；第三方「提示词小助手」用的是 title「历史/撤销…」不带复制，不会误判。
+        //     ⚠️ 前端是多语言的，日/俄/西/法界面 aria-label 不是中文也不是英文 ⇒ 只匹配中英会误判成
+        //     「官方没有」，又把我们这颗画上去叠一遍。所以关键词覆盖常见语言。
+        const COPY_WORDS = /复制|拷贝|copy|コピー|複製|копир|copiar|copier|kopieren|kopiuj/i;
+        let officialCopy = null;
+        for (const b of row.querySelectorAll("[aria-label],button[title]")) {
+            const tag = String(b.getAttribute("aria-label") || b.getAttribute("title") || "");
+            if (COPY_WORDS.test(tag)) { officialCopy = b; break; }
+        }
+        if (officialCopy) {
+            row.querySelectorAll(".__xh_cp_copy1").forEach((b) => { try { b.remove(); } catch (e) {} });
+            continue;
+        }
 
         const existed = row.querySelector(".__xh_cp_copy1");
         if (existed) {
@@ -763,12 +800,15 @@ function applyCpFillCss(node, pe) {
         //  2026-10-29 补：min-content 会把**多个**提示词框压扁（实测 8 框时每框只剩 ~43px，
         //    应为 58px）⇒ 含 textarea 的那一行改成「框数 × 62px」明确高度，
         //    上限 480px（用户把节点拖大时框跟着长，但不会无限长）。
+        //  2026-12-10：62 这个数来自「旧前端一框 58px + 4px 间距」，新前端一框地板是
+        //    xhTextareaFloorH()（字号 24 时 = 104px），照旧写 62 会压扁。改成按框高算。
         try {
             const rows = [...grid.children];
-            const boxH = Math.max(58, cpVisibleBoxCount(node) * 62);
+            const boxH = cpVisibleBoxCount(node) * xhTextareaRowH();
+            const capH = Math.max(boxH, 480);
             for (let i = 0; i < rows.length - 1; i++) {
                 if (!rows[i].querySelector || !rows[i].querySelector("textarea")) continue;
-                want[i] = `minmax(${boxH}px, 480px)`;
+                want[i] = `minmax(${boxH}px, ${capH}px)`;
             }
         } catch (e2) {}
         const gtr = want.join(" ");
