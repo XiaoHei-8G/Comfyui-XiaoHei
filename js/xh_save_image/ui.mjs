@@ -8,6 +8,8 @@
 // collapse (see the Nodes 2.0 clobber note in CLAUDE.md).
 
 import { DEFAULT_STATE, FORMATS } from "./state.mjs";
+import { t } from "./i18n.mjs";
+import { xhI18n } from "../shared/i18n_dom.mjs";
 import { pixAsset } from "../shared/api_url.mjs";
 import { xhIconHTML } from "../xh_ui_kit.js";
 
@@ -156,7 +158,7 @@ export function buildRoot() {
   topbar.appendChild(foldBtn);
   const gearBtn = el("button", "pix-si-gear");
   gearBtn.type = "button";
-  gearBtn.title = "设置：画质、编号位数、显示哪些按钮等等";
+  xhI18n(gearBtn, () => t().gearTip, "title");
   topbar.appendChild(gearBtn);
   inner.appendChild(topbar);
 
@@ -166,38 +168,38 @@ export function buildRoot() {
   const folderInput = el("input", "pix-si-field");
   folderInput.type = "text";
   folderInput.spellcheck = false;
-  folderInput.placeholder = "ComfyUI 输出目录";
-  folderInput.title = "图片存哪。留空 = ComfyUI 的 output 目录。想用自己的目录：点「浏览」选一次（选过就永久放行），之后可以直接输入或粘贴。";
+  xhI18n(folderInput, () => t().outputPh, "placeholder");
+  xhI18n(folderInput, () => t().outputTip, "title");
   const browseBtn = el("button", "pix-si-btn");
   browseBtn.type = "button";
-  const browseLbl = el("span", null, "浏览");
+  const browseLbl = xhI18n(el("span"), () => t().browse);
   browseBtn.appendChild(browseLbl);
-  browseBtn.title = "用系统文件夹窗口选一个目录";
+  xhI18n(browseBtn, () => t().browseTip, "title");
   rowF.appendChild(folderInput);
   rowF.appendChild(browseBtn);
   secFolder.appendChild(rowF);
   secFolder.appendChild(
-    el("div", "pix-si-hint", "Leave empty for the ComfyUI output folder. For your own folder, click Browse once.")
+    xhI18n(el("div", "pix-si-hint"), () => t().outputHint)
   );
   inner.appendChild(secFolder);
 
   // ── filename ──
   const secName = el("div");
-  secName.appendChild(el("span", "pix-si-lab", "Filename"));
+  secName.appendChild(xhI18n(el("span", "pix-si-lab"), () => t().filename));
   const patternInput = el("input", "pix-si-field mono");
   patternInput.type = "text";
   patternInput.spellcheck = false;
   patternInput.placeholder = DEFAULT_STATE.pattern;
-  patternInput.title = "文件名模板。点下面的小片插入占位符；下面一行是下一个文件的实际路径。文件不会互相覆盖：编号会接着目录里已有的最大号往下排。";
+  xhI18n(patternInput, () => t().patternTip, "title");
   secName.appendChild(patternInput);
   const chipsWrap = el("div", "pix-si-chips");
   secName.appendChild(chipsWrap);
   const prev = el("div", "pix-si-prev");
-  prev.appendChild(el("div", "pix-si-prevlab", "Will save as"));
+  prev.appendChild(xhI18n(el("div", "pix-si-prevlab"), () => t().willSaveAs));
   const prevPath = el("div", "pix-si-prevpath", "");
   prev.appendChild(prevPath);
   secName.appendChild(prev);
-  secName.appendChild(el("div", "pix-si-hint", "Type / in the name to create subfolders."));
+  secName.appendChild(xhI18n(el("div", "pix-si-hint"), () => t().slashHint));
   inner.appendChild(secName);
 
   // ── one wrapping button row: format + mode + actions (user's mockup) ──
@@ -214,27 +216,27 @@ export function buildRoot() {
     segFmt.appendChild(b);
     fmtBtns[f.id] = b;
   }
-  fmtBtns.png.title = "无损 PNG。保留透明通道，并把工作流嵌进文件（拖回界面能还原）。";
-  fmtBtns.webp.title = "WebP：比 PNG 小得多，保留透明通道，也能拖回 ComfyUI 还原工作流。";
-  fmtBtns.jpg.title = "JPG 体积更小，画质在设置里调。没有透明通道，也没法从 JPG 还原工作流。";
+  xhI18n(fmtBtns.png, () => t().pngTip, "title");
+  xhI18n(fmtBtns.webp, () => t().webpTip, "title");
+  xhI18n(fmtBtns.jpg, () => t().jpgTip, "title");
   const segMode = el("div", "pix-si-seg");
-  const modeSave = el("button", null, "保存");
+  const modeSave = xhI18n(el("button"), () => t().save);
   modeSave.type = "button";
-  modeSave.title = "每次运行都把文件写出来";
-  const modePreview = el("button", null, "预览");
+  xhI18n(modeSave, () => t().saveTip, "title");
+  const modePreview = xhI18n(el("button"), () => t().preview);
   modePreview.type = "button";
-  modePreview.title = "只在节点上显示，不往目录里写文件";
+  xhI18n(modePreview, () => t().previewTip, "title");
   segMode.appendChild(modeSave);
   segMode.appendChild(modePreview);
-  const btnCopy = el("button", "pix-si-btn pix-si-primary pix-si-grow", "复制");
+  const btnCopy = xhI18n(el("button", "pix-si-btn pix-si-primary pix-si-grow"), () => t().copy);
   btnCopy.type = "button";
-  btnCopy.title = "把当前这张图复制到剪贴板";
-  const btnOpen = el("button", "pix-si-btn pix-si-primary pix-si-grow", "打开");
+  xhI18n(btnCopy, () => t().copyTip, "title");
+  const btnOpen = xhI18n(el("button", "pix-si-btn pix-si-primary pix-si-grow"), () => t().open);
   btnOpen.type = "button";
-  btnOpen.title = "在浏览器新标签页里打开这张图";
-  const btnFolder = el("button", "pix-si-btn pix-si-primary pix-si-grow", "文件夹");
+  xhI18n(btnOpen, () => t().openTip, "title");
+  const btnFolder = xhI18n(el("button", "pix-si-btn pix-si-primary pix-si-grow"), () => t().folder);
   btnFolder.type = "button";
-  btnFolder.title = "用资源管理器打开保存目录（窗口可能会出现在任务栏）";
+  xhI18n(btnFolder, () => t().folderTip, "title");
   // order (user pick): Open, Copy, Open Folder, then the PNG/JPG + Save/Preview pills
   btnRow.appendChild(btnOpen);
   btnRow.appendChild(btnCopy);
@@ -249,20 +251,20 @@ export function buildRoot() {
   const view = el("div", "pix-si-view");
   const bigImg = el("img", "pix-si-big");
   const grid = el("div", "pix-si-grid");
-  const ph = el("div", "pix-si-ph", "跑一次工作流，出图会显示在这里");
+  const ph = xhI18n(el("div", "pix-si-ph"), () => t().emptyPreview);
   const navPrev = el("button", "pix-si-nav prev", "");
   navPrev.innerHTML = xhIconHTML("chevron-left", { size: 15, color: "current" });
   navPrev.type = "button";
-  navPrev.title = "上一张";
+  xhI18n(navPrev, () => t().prevPic, "title");
   const navNext = el("button", "pix-si-nav next", "");
   navNext.innerHTML = xhIconHTML("chevron-right", { size: 15, color: "current" });
   navNext.type = "button";
-  navNext.title = "下一张";
+  xhI18n(navNext, () => t().nextPic, "title");
   const counter = el("div", "pix-si-count", "");
   const closeX = el("button", "pix-si-x", "");
   closeX.innerHTML = xhIconHTML("关闭", { size: 13, color: "current" });
   closeX.type = "button";
-  closeX.title = "回到缩略图";
+  xhI18n(closeX, () => t().backToThumbs, "title");
   view.appendChild(bigImg);
   view.appendChild(grid);
   view.appendChild(ph);
@@ -275,10 +277,9 @@ export function buildRoot() {
   // "not saved", and the way to save sits right there (hidden otherwise).
   const infoRow = el("div", "pix-si-inforow");
   const infoLine = el("div", "pix-si-info", "");
-  const btnSaveNow = el("button", "pix-si-btn pix-si-primary pix-si-savenow", "Save now");
+  const btnSaveNow = xhI18n(el("button", "pix-si-btn pix-si-primary pix-si-savenow"), () => t().saveNow);
   btnSaveNow.type = "button";
-  btnSaveNow.title =
-    "Save every picture of this preview into your folder, with the settings above, without running the workflow again";
+  xhI18n(btnSaveNow, () => t().saveNowTip, "title");
   btnSaveNow.style.display = "none";
   infoRow.appendChild(infoLine);
   infoRow.appendChild(btnSaveNow);

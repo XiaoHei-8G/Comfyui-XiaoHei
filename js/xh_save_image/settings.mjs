@@ -5,7 +5,8 @@
 
 import { readState, writeState } from "./state.mjs";
 import { injectCSS, el } from "./ui.mjs";
-import { createAccentSection } from "../shared/node_settings.mjs";
+import { t } from "./i18n.mjs";
+import { onLangChanged } from "../xh_ui_kit.js";
 import { xhIconHTML } from "../xh_ui_kit.js";
 import {
   followNode,
@@ -25,6 +26,7 @@ let _panel = null;
 let _panelNode = null;
 let _onChange = null;
 let _userMoved = false; // has the user dragged the panel somewhere deliberately?
+let _panelLangOff = null;   // 面板开着时切语言：整套重建，字跟着换
 
 // The panel's placement, its follow-the-node loop and its drag all moved to
 // js/shared/node_panel.mjs on 2026-08-10 so Save Video uses the same copy. The
@@ -59,6 +61,8 @@ function escClose(e) {
 }
 
 export function closeSettingsPanel() {
+  try { _panelLangOff?.(); } catch (_e) { /* 已解绑 */ }
+  _panelLangOff = null;
   stopFollowing();
   if (_panel) {
     try {
@@ -118,7 +122,8 @@ export function openSettingsPanel(node, onChange) {
   _panelNode = node;
 
   const head = el("div", "pix-si-phead");
-  head.appendChild(el("span", null, "保存图片设置"));
+  const headText = el("span", null, t().settingsTitle);
+  head.appendChild(headText);
   const x = el("button", "pix-si-px", "");
   x.innerHTML = xhIconHTML("关闭", { size: 12, color: "current" });
   x.type = "button";
@@ -132,7 +137,7 @@ export function openSettingsPanel(node, onChange) {
   // Date style — what the + Date chip inserts (regional order)
   const dWrap = el("div");
   const dRow = el("div", "pix-si-prow");
-  dRow.appendChild(el("span", "pix-si-plab", "Date style"));
+  dRow.appendChild(el("span", "pix-si-plab", t().dateStyle));
   const dSeg = el("div", "pix-si-seg");
   const styles = ["yyyy-MM-dd", "dd-MM-yyyy", "MM-dd-yyyy"];
   const dBtns = styles.map((fmt) => {
@@ -153,13 +158,13 @@ export function openSettingsPanel(node, onChange) {
   });
   dRow.appendChild(dSeg);
   dWrap.appendChild(dRow);
-  dWrap.appendChild(el("div", "pix-si-psub", "The order the + Date chip inserts (MM month, dd day)"));
+  dWrap.appendChild(el("div", "pix-si-psub", t().dateStyleHint));
   body.appendChild(dWrap);
 
   // Counter digits — %counter% zero-padding
   const cWrap = el("div");
   const cRow = el("div", "pix-si-prow");
-  cRow.appendChild(el("span", "pix-si-plab", "Counter digits"));
+  cRow.appendChild(el("span", "pix-si-plab", t().counterDigits));
   const cSl = el("input", "pix-si-qsl");
   cSl.type = "range";
   cSl.min = "1";
@@ -179,13 +184,13 @@ export function openSettingsPanel(node, onChange) {
   cRow.appendChild(cSl);
   cRow.appendChild(cVal);
   cWrap.appendChild(cRow);
-  cWrap.appendChild(el("div", "pix-si-psub", "How many digits %counter% uses (001 = 3)"));
+  cWrap.appendChild(el("div", "pix-si-psub", t().counterDigitsHint));
   body.appendChild(cWrap);
 
   // JPG / WebP quality (one slider - both are lossy, and nobody wants two)
   const qWrap = el("div");
   const qRow = el("div", "pix-si-prow");
-  qRow.appendChild(el("span", "pix-si-plab", "JPG / WebP quality"));
+  qRow.appendChild(el("span", "pix-si-plab", t().quality));
   const qSl = el("input", "pix-si-qsl");
   qSl.type = "range";
   qSl.min = "1";
@@ -203,18 +208,15 @@ export function openSettingsPanel(node, onChange) {
   qRow.appendChild(qSl);
   qRow.appendChild(qVal);
   qWrap.appendChild(qRow);
-  qWrap.appendChild(
-    el("div", "pix-si-psub",
-       "Used when the format is JPG, or WebP with lossless off. PNG is always lossless. Lower means a smaller file")
-  );
+  qWrap.appendChild(el("div", "pix-si-psub", t().qualityHint));
   body.appendChild(qWrap);
 
   body.appendChild(
     switchRow(
       node,
       "webpLossless",
-      "WebP lossless",
-      "Only used when you pick WebP on the node - WebP can be saved two ways. Off: the quality slider decides, and a picture lands around a fifth of the PNG size with no visible change. On: it comes back pixel for pixel identical, at about three quarters of the PNG. Leave it off for pictures you post, turn it on for a master you will edit again"
+      t().webpLossless,
+      t().webpLosslessHint
     )
   );
 
@@ -222,8 +224,8 @@ export function openSettingsPanel(node, onChange) {
     switchRow(
       node,
       "print300",
-      "Print resolution (300 ppi)",
-      "On: PNG and JPG files say 300 ppi, so a 3000 px picture opens as 10 inches wide for print. Off: the file carries no print size and apps read it as 72 ppi, for screens. The pixels are the same either way; WebP has no place for it"
+      t().print300,
+      t().print300Hint
     )
   );
 
@@ -231,8 +233,8 @@ export function openSettingsPanel(node, onChange) {
     switchRow(
       node,
       "embedWorkflow",
-      "Save workflow inside the image",
-      "Drag the file back into ComfyUI to reload it. Works with PNG and WebP; a JPG cannot carry it back"
+      t().embedWorkflow,
+      t().embedWorkflowHint
     )
   );
 
@@ -240,8 +242,8 @@ export function openSettingsPanel(node, onChange) {
     switchRow(
       node,
       "civitaiMeta",
-      "Add Civitai generation info",
-      "Also writes the model, LoRAs, steps, seed and sampler in the format Civitai reads. Keep 'Save workflow inside the image' on too, or dragging the file back rebuilds a basic graph from this info instead of your full workflow"
+      t().civitai,
+      t().civitaiHint
     )
   );
 
@@ -249,8 +251,8 @@ export function openSettingsPanel(node, onChange) {
     switchRow(
       node,
       "inputSubfolders",
-      "Keep folders from the wired name",
-      "Only does anything when the text wired in ALREADY contains folders, like portraits/cat: normally that is flattened to portraits_cat, and this keeps it, so a folder of subfolders comes back arranged the same way. Pair it with 'Keep folder structure in the name' on Load Images from Folder. To put every picture in a folder named after the wired text instead, use the + Input folder chip on the node"
+      t().keepFolders,
+      t().keepFoldersHint
     )
   );
 
@@ -258,8 +260,8 @@ export function openSettingsPanel(node, onChange) {
     switchRow(
       node,
       "hideBarWhenFolded",
-      "Hide the toolbar when folded",
-      "When folded, also tuck away the format and Copy/Open/Folder buttons"
+      t().hideBarFolded,
+      t().hideBarFoldedHint
     )
   );
 
@@ -267,14 +269,14 @@ export function openSettingsPanel(node, onChange) {
   // Asked for directly: Open Folder is not useful on every system, and someone
   // who only saves PNG + WebP does not want a JPG button in the way.
   const bWrap = el("div");
-  bWrap.appendChild(el("div", "pix-si-plab", "Buttons on the node"));
+  bWrap.appendChild(el("div", "pix-si-plab", t().buttonsOnNode));
   bWrap.appendChild(
-    el("div", "pix-si-psub", "Hide the ones you never use. Hiding a format does not change what is already selected")
+    el("div", "pix-si-psub", t().buttonsOnNodeHint)
   );
   const BTNS = [
-    ["showOpen", "Open"],
-    ["showCopy", "Copy"],
-    ["showFolder", "Folder"],
+    ["showOpen", t().open],
+    ["showCopy", t().copy],
+    ["showFolder", t().folder],
     ["showPng", "PNG"],
     ["showWebp", "WebP"],
     ["showJpg", "JPG"],
@@ -285,7 +287,7 @@ export function openSettingsPanel(node, onChange) {
     const c = el("button", "pix-si-bchip", label);
     c.type = "button";
     c.classList.toggle("on", readState(node)[key] !== false);
-    c.title = "在节点上显示「" + label + "」按钮";
+    c.title = t().showBtn(label);
     c.addEventListener("click", () => {
       const st = readState(node);
       const next = st[key] === false; // clicking an OFF chip turns it back on
@@ -304,11 +306,21 @@ export function openSettingsPanel(node, onChange) {
   bWrap.appendChild(grid);
   body.appendChild(bWrap);
 
-  // the shared colour block, so this node offers the same option as the rest
-  body.appendChild(createAccentSection(node, { onChange: () => _onChange?.() }));
+  // 2026-12-11：面板底部原「按键颜色」块（shared createAccentSection）已删除。
+  // 与 xh_free_vram / xh_numberpick / 轻量加载图片同批：家族配色只保留右键
+  // 「节点配色 → 按键」一个入口（改的是同一份 accent，两个入口会让用户以为其中一个坏了），
+  // 而且那块文案是英文（Button colour / This node only…），也是中文化漏网。
 
   panel.appendChild(body);
   document.body.appendChild(panel);
+
+  // 切中英文：把整个面板重建一次（openSettingsPanel 开头会先关掉旧的）。
+  // 语言派发用的是回调副本，正在执行中解绑自己是安全的。
+  _panelLangOff = onLangChanged(() => {
+    if (_panel !== panel) return;
+    const cb = _onChange;
+    openSettingsPanel(node, cb);
+  }, { tag: "XiaoHei.SaveImage.Settings.Lang" });
   placeBeside(panel, getNodeScreenRect(node));
   startFollowing(panel, node);
   const _p = panel;

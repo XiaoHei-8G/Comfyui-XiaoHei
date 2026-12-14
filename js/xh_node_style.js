@@ -823,6 +823,151 @@ function xhInstallMenuIcons() {
     else document.addEventListener("DOMContentLoaded", start, { once: true });
 }
 
+// ══════════════════════════════════════════════════════════════════════
+//  多选右键补家族项（2026-12-13 用户实报：框选一堆节点右键，「节点配色」没了）
+// ──────────────────────────────────────────────────────────────────────
+//  根因（comfyui_frontend 实测 GraphView-*.js）：
+//    collectNodeMenu(node) 里第一行就是
+//      `if (!node || selectedItems.length !== 1 || …) return 内部菜单;`
+//    —— **只有「恰好选中 1 个节点」时才去问扩展**的 getNodeMenuItems。
+//    框选 N 个再右键 ⇒ 扩展项（节点配色/粘贴/恢复默认）一个都进不来。
+//  ⛔ 不改别人的前端 bundle：那是 pip 包的静态文件，升级即丢，还要每次重打；
+//     实测放宽判定后多选也未必合并（内部还有别的闸），不值得赌。
+//  ✅ 改成「菜单 DOM 出现后把项补进去」：官方给不给都行，缺就补。
+//     · 只补缺 —— 菜单里已有「节点配色」就绝不重复（单选走官方那条）；
+//     · 项结构照抄同菜单里最后一项的 class（reka 新菜单 / legacy 老菜单两套都认）；
+//     · 点击后先关菜单再执行：reka 只认自身 keydown(Escape) 或外部 pointerdown。
+function xhInstallMenuExtraItems() {
+    if (window.__xhMenuExtraInstalled) return;
+    window.__xhMenuExtraInstalled = true;
+
+    const MENU_SEL = "[data-reka-menu-content], .litecontextmenu";
+    const ITEM_SEL = "[role='menuitem'], .litemenu-entry";
+
+    //  右键那一刻的状态（菜单弹出来以后 canvas 的选择可能已被改写，不能现读）
+    let ctx = null;
+    document.addEventListener("contextmenu", (e) => {
+        try {
+            const dom = (e.target && e.target.closest && e.target.closest("[data-node-id]")) || null;
+            const byDom = dom ? (app.graph?._nodes || []).find((n) => String(n.id) === dom.dataset.nodeId) : null;
+            const anc = byDom || (window.LiteGraph && window.LiteGraph.active_node) || null;
+            let targets = selectedNodes();
+            if (!targets.length && anc) targets = [anc];
+            //  onNode：右键是不是落在**节点身上**（Nodes 2.0 的节点 DOM 带 data-node-id）。
+            //  画布空白处右键也会弹菜单，那时框选的节点仍然「选中」，只靠 targets 判断会把
+            //  节点配色塞进画布菜单（对谁配色都说不清）⇒ 必须记下来。
+            ctx = { targets, anchor: anc || targets[0] || null, onNode: !!dom, at: Date.now() };
+        } catch (err) { ctx = null; }
+    }, true);
+
+    const closeMenu = (menu) => {
+        try { menu.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); } catch (e) { /* 忽略 */ }
+        setTimeout(() => {
+            try { document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true })); } catch (e) { /* 忽略 */ }
+        }, 0);
+    };
+
+    const patchMenu = (menu) => {
+        if (!menu || menu.__xhMenuPatched) return;
+        menu.__xhMenuPatched = true;
+        if (/节点配色/.test(menu.textContent || "")) return;      //  官方已给（单选那条路）⇒ 别重复
+        const st = ctx;
+        if (!st || !st.targets.length || Date.now() - st.at > 4000) return;   //  画布菜单 / 过期菜单
+        const mtext = menu.textContent || "";
+        //  🔴 空白画布右键也会弹菜单，那时框选的节点仍处于选中态，只靠 targets 判断会把
+        //     「节点配色」塞进画布菜单（对谁配色说不清）。画布菜单里有「添加节点/添加组」
+        //     （Add Node / Add Group，i18n zh 同义），节点菜单里**绝不会有** ⇒ 只认这一个正向特征，
+        //     不去要求「右键必须落在节点 DOM 上」，这样旧版画布自绘菜单也不会被误伤。
+        if (/添加节点|添加组|Add Node|Add Group/.test(mtext)) return;
+        const items = Array.from(menu.querySelectorAll(ITEM_SEL));
+        if (!items.length) return;
+        const isReka = menu.hasAttribute("data-reka-menu-content");
+        const tmpl = items[items.length - 1];
+        const suffix = st.targets.length > 1 ? `（${st.targets.length} 个节点）` : "";
+
+        const mk = (label, icon, fn) => {
+            let el;
+            if (isReka) {
+                el = document.createElement("div");
+                el.className = tmpl.className;                     //  样式照抄，宽度/高度/内边距全一致
+                el.setAttribute("role", "menuitem");
+                el.setAttribute("tabindex", "-1");
+                const row = document.createElement("div");
+                row.className = "flex w-full items-center gap-2";
+                const ic = document.createElement("i");
+                ic.className = "mdi " + icon + " xh-menu-icon";
+                ic.setAttribute("aria-hidden", "true");
+                //  🔴 必须保留 .xh-menu-icon（否则装饰器会再插一个图标 ⇒ 双图标），
+                //     但把 margin-right 清掉：父级已经是 gap-2(8px)，再叠 8px 会让
+                //     家族项的文字比官方项右移 8px（截图实测对不齐）。
+                ic.style.cssText = "width:16px;height:16px;margin-right:0;font-size:16px;line-height:16px;flex:none;vertical-align:-3px;";
+                const sp = document.createElement("span");
+                sp.className = "flex-1";
+                sp.textContent = label;
+                row.appendChild(ic); row.appendChild(sp);
+                el.appendChild(row);
+            } else {
+                el = document.createElement("div");
+                el.className = "litemenu-entry";
+                el.textContent = label;
+            }
+            el.dataset.xhMenuExtra = "1";
+            el.addEventListener("click", (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                closeMenu(menu);
+                setTimeout(() => { try { fn(); } catch (e) { /* 忽略 */ } }, 0);
+            });
+            return el;
+        };
+
+        const list = [
+            mk(`节点配色${suffix}`, MENU_ICONS["节点配色"], () => openNodeColorsPalette(st.targets, st.anchor)),
+            mk("复制节点颜色", MENU_ICONS["复制节点颜色"], () => { writeClip(captureColors(st.anchor)); notifyGraphChangedSafe(); }),
+        ];
+        if (readClip()) {
+            list.push(mk(`粘贴节点颜色${suffix}`, MENU_ICONS["粘贴节点颜色"], () => {
+                const c = readClip();
+                if (c) { applyColors(st.targets, c.title, c.body); notifyGraphChangedSafe(); }
+            }));
+        }
+        list.push(mk(`恢复默认配色${suffix}`, MENU_ICONS["恢复默认配色"], () => {
+            resetColors(st.targets); notifyGraphChangedSafe();
+        }));
+
+        //  插在官方「颜色」项前面（语义最近）；没有颜色项就接到末尾
+        const colorItem = items.find((el) => /^(颜色|Colors)$/.test((el.textContent || "").trim()));
+        if (colorItem) for (const el of list) menu.insertBefore(el, colorItem);
+        else for (const el of list) menu.appendChild(el);
+    };
+
+    const start = () => {
+        const pending = new Set();
+        let scheduled = false;
+        const flush = () => {
+            scheduled = false;
+            for (const n of pending) {
+                if (!n || n.nodeType !== 1) continue;
+                try {
+                    if (n.matches?.(MENU_SEL)) patchMenu(n);
+                    for (const m of n.querySelectorAll?.(MENU_SEL) || []) patchMenu(m);
+                } catch (e) { /* 单个菜单失败不影响别的 */ }
+            }
+            pending.clear();
+        };
+        const mo = new MutationObserver((records) => {
+            for (const r of records) for (const n of r.addedNodes) pending.add(n);
+            if (!scheduled && pending.size) {
+                scheduled = true;
+                (window.requestAnimationFrame || ((f) => setTimeout(f, 16)))(flush);
+            }
+        });
+        mo.observe(document.body, { childList: true, subtree: true });
+    };
+    if (document.body) start();
+    else document.addEventListener("DOMContentLoaded", start, { once: true });
+}
+
 /** 节点当前生效的颜色（显式覆盖 → 类默认 → LiteGraph 主题默认）。 */
 function captureColors(node) {
   const dt = (typeof window.LiteGraph !== "undefined" && window.LiteGraph.NODE_DEFAULT_COLOR) || "#1d1d1d";
@@ -891,14 +1036,22 @@ function getTargetNodes(currentNode) {
   return currentNode ? [currentNode] : [];
 }
 
-/** 当前选中的节点（工具条按钮 / 快捷键用）。 */
+/** 当前选中的节点（工具条按钮 / 快捷键用）。
+ *  两个来源会**指向同一批节点**（selected_nodes 是 LiteGraph 节点、selectedItems 是 DTO）
+ *  ⇒ 必须按 id 去重，否则 2 个节点会数成 4 个（菜单里「（4 个节点）」就是这么来的）。 */
 function selectedNodes() {
   const c = app.canvas;
   if (!c) return [];
-  const pool = [];
-  if (c.selected_nodes) pool.push(...Object.values(c.selected_nodes));
-  if (c.selectedItems) for (const it of c.selectedItems) if (it && it.comfyClass) pool.push(it);
-  return pool.filter(Boolean);
+  const byId = new Map();
+  const push = (n) => {
+    if (!n || typeof n !== "object") return;
+    const k = (n.id != null) ? "i" + n.id : (n.comfyClass ? "c" + n.comfyClass : null);
+    if (!k || byId.has(k)) return;
+    byId.set(k, n);
+  };
+  if (c.selected_nodes) for (const it of Object.values(c.selected_nodes)) push(it);
+  if (c.selectedItems) for (const it of c.selectedItems) push(it);
+  return Array.from(byId.values());
 }
 
 // ── 会话剪贴板（复制/粘贴颜色）──
@@ -922,6 +1075,7 @@ app.registerExtension({
   setup() {
     injectCSS();
     xhInstallMenuIcons();   // 右键菜单四项的官方 MDI 图标（DOM 后注入，绕开菜单 HTML 白名单）
+    xhInstallMenuExtraItems();   // 多选右键时把「节点配色」等补进菜单（官方多选不问扩展）
   },
 
   commands: [

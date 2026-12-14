@@ -182,6 +182,12 @@ export function registerNodeSettings(comfyClass, def) {
  *     ownMenuItem?: true,
  *   }
  */
+// 允许 title / label / hint / options 的显示名写成函数 —— 面板每次打开现取，
+// 这样切语言后重新打开就是新语言（字符串照旧，不破坏老节点）。
+function xhVal(v) {
+  return typeof v === "function" ? v() : v;
+}
+
 export function registerNodeAccent(comfyClass, opts = {}) {
   if (!comfyClass) return;
   const def = {
@@ -744,7 +750,12 @@ function buildComboRow(row, onChange) {
   const val = el("div", "pix-nset-val");
   const opts = Array.isArray(row.options) ? row.options : [];
   const cur = () => nodeSetting(row.setting, row.defaultValue);
-  const paint = () => { val.textContent = String(cur() ?? ""); };
+  // 档位值（Small / Large …）是存进设置里的契约值，显示名可以另给一张表
+  const labelOf = (o) => {
+    const m = xhVal(row.optionLabels);
+    return (m && m[o] != null) ? m[o] : String(o);
+  };
+  const paint = () => { val.textContent = labelOf(cur() ?? ""); };
   paint();
   const caret = el("span", "pix-nset-caret", "");
   caret.innerHTML = xhIconHTML("chevron-down", { size: 10, color: "current" });
@@ -761,7 +772,7 @@ function buildComboRow(row, onChange) {
     pop.style.top = (r.bottom + 3) + "px";
     pop.style.minWidth = r.width + "px";
     for (const o of opts) {
-      const it = el("div", "pix-nset-popitem" + (String(o) === String(cur()) ? " on" : ""), String(o));
+      const it = el("div", "pix-nset-popitem" + (String(o) === String(cur()) ? " on" : ""), labelOf(o));
       it.addEventListener("click", async (ev) => {
         ev.stopPropagation();
         await setNodeSetting(row.setting, o);
@@ -873,8 +884,8 @@ export function createOptionRows(node, rows, opts = {}) {
     if (!row || !row.setting) continue;
     const line = el("div", "pix-nset-optrow");
     const txt = el("div", "pix-nset-opttxt");
-    txt.appendChild(el("div", "lab", row.label || row.setting));
-    if (row.hint) txt.appendChild(el("div", "sub", row.hint));
+    txt.appendChild(el("div", "lab", xhVal(row.label) || row.setting));
+    if (row.hint) txt.appendChild(el("div", "sub", xhVal(row.hint)));
     let ctl;
     if (row.kind === "toggle") ctl = buildToggleRow(row, fire);
     else if (row.kind === "text") ctl = buildTextRow(row, fire);
@@ -903,7 +914,7 @@ export function createOptionRows(node, rows, opts = {}) {
 export function createAccentSection(node, opts = {}) {
   injectCSS();
   const def = getNodeSettings(node?.comfyClass);
-  const title = opts.title || def?.title || defaultTitle(node?.comfyClass);
+  const title = xhVal(opts.title) || xhVal(def?.title) || defaultTitle(node?.comfyClass);
   const setting = def?.setting || classAccentSetting(node?.comfyClass);
   // 可选本地化文案：不传则全部沿用原版英文，家族其它节点零影响。
   // 译制节点通过 opts.i18n 注入中文/英文，切语言时由宿主重开面板生效。
@@ -997,7 +1008,7 @@ export function openAccentPanel(node) {
   wrapLoadGraphData();
   _panelNode = node;
 
-  const title = def?.title || defaultTitle(node.comfyClass);
+  const title = xhVal(def?.title) || defaultTitle(node.comfyClass);
 
   const panel = el("div", "pix-nset");
   panel.style.setProperty(ACCENT_VAR, accentOf(node));

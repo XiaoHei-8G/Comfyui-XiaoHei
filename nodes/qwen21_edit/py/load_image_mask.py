@@ -54,9 +54,14 @@ class XHLoadImageWithMask:
         input_dir = folder_paths.get_input_directory()
         files = []
         if os.path.isdir(input_dir):
-            for f in os.listdir(input_dir):
-                if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".bmp")):
-                    files.append(f)
+            # 递归扫 input/，子文件夹里的图也要出现（原先只列根目录，和另外
+            # 两个加载图片节点不一致）。
+            for root, _dirs, fnames in os.walk(input_dir):
+                rel_root = os.path.relpath(root, input_dir)
+                for fname in fnames:
+                    if fname.lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".bmp")):
+                        rel = fname if rel_root == "." else os.path.join(rel_root, fname)
+                        files.append(rel.replace("\\", "/"))
         return {
             "required": {
                 "image": (sorted(files), {
@@ -102,7 +107,7 @@ class XHLoadImageWithMask:
                 mask_np = 1.0 - alpha_np
 
         if mask_np is not None and (mask_np.shape[0] != h or mask_np.shape[1] != w):
-            print(f"[XiaoHei-Qwen21Edit] 遮罩尺寸 {mask_np.shape} 与图像 {(h, w)} 不匹配，已忽略")
+            print(f"[XiaoHei-加载图像(带遮罩)] 遮罩尺寸 {mask_np.shape} 和图 {(h, w)} 对不上，已忽略")
             mask_np = None
         if mask_np is None:
             mask_np = np.zeros((h, w), dtype=np.float32)
@@ -130,7 +135,7 @@ class XHLoadImageWithMask:
         candidates = [
             base + "_mask.png",
             base + "_mask.jpg",
-            base.replace("bb_", "bb_mask_") + ext,
+            base + "_mask" + ext,
         ]
         for p in candidates:
             if os.path.exists(p):
@@ -150,7 +155,7 @@ class XHLoadImageWithMask:
     @classmethod
     def VALIDATE_INPUTS(cls, image):
         if not folder_paths.exists_annotated_filepath(image):
-            return "Invalid image file: {}".format(image)
+            return "不是有效的图片文件：{}".format(image)
         return True
 
 

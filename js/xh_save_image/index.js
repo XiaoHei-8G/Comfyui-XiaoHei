@@ -6,6 +6,9 @@
 // 2026-07-03 (docs/superpowers/specs/2026-07-03-save-image-node-design.md).
 
 import { app } from "../../../scripts/app.js";
+import { t } from "./i18n.mjs";
+import { xhApplyI18n } from "../shared/i18n_dom.mjs";
+import { onLangChanged } from "../xh_ui_kit.js";
 import { api } from "../../../scripts/api.js";
 import { pixApiUrl } from "../shared/api_url.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
@@ -53,23 +56,27 @@ const DEFAULT_H = 806;
 const PREVIEW_MIN = 160; // the viewer's minimum height inside the floor
 const THUMB_SHOW_MAX = 16;
 
-const CHIPS = [
-  { label: "+ 输入名", tok: "%input%", title: "插入接线传进来的名字（比如加载图片节点里的文件名）" },
-  { label: "+ 日期", dyn: "date", title: "插入保存日期（顺序在右键设置里改）。代码：yyyy 年，MM 月（大写 M），dd 日" },
-  { label: "+ 时间", tok: "%date:hh-mm-ss%", title: "插入保存时间。代码：hh 时，mm 分（小写 m），ss 秒" },
-  { label: "+ 编号", tok: "%counter%", title: "插入自增编号（文件永远不会互相覆盖）" },
-  { label: "+ 种子", tok: "%Seed XiaoHei.seed%", title: "插入种子节点的 seed 值" },
-  { label: "+ 宽", tok: "%width%", title: "插入图片宽度（像素）" },
-  { label: "+ 高", tok: "%height%", title: "插入图片高度（像素）" },
-  { label: "+ 批次号", tok: "%batch_num%", title: "插入这张图在批次里的序号（0、1、2 …）" },
-  { label: "+ 模型", dyn: "model", title: "插入模型名：会自动在这个工作流里找模型加载节点" },
-  { label: "+ 日期目录", dyn: "datefolder", title: "在文件名前面加一层按天的目录，例如 2026-07-03/image" },
+// 文件名小片：label / title 都按当前语言现取；tok / dyn 是契约串，不动。
+function chips() {
+  const L = t();
+  return [
+    { label: L.chipInput, tok: "%input%", title: L.chipInputTip },
+    { label: L.chipDate, dyn: "date", title: L.chipDateTip },
+    { label: L.chipTime, tok: "%date:hh-mm-ss%", title: L.chipTimeTip },
+    { label: L.chipCounter, tok: "%counter%", title: L.chipCounterTip },
+    { label: L.chipSeed, tok: "%Seed XiaoHei.seed%", title: L.chipSeedTip },
+    { label: L.chipWidth, tok: "%width%", title: L.chipWidthTip },
+    { label: L.chipHeight, tok: "%height%", title: L.chipHeightTip },
+    { label: L.chipBatch, tok: "%batch_num%", title: L.chipBatchTip },
+    { label: L.chipModel, dyn: "model", title: L.chipModelTip },
+    { label: L.chipDateFolder, dyn: "datefolder", title: L.chipDateFolderTip },
   // The one-click version of "put each picture in a folder named after what is
   // wired in". This is PATTERN text, so the slash makes a folder on its own and
   // it does not need the "Keep folders from the wired name" setting - that
   // setting is a different job (keeping folders the wired text ALREADY has).
-  { label: "+ 输入目录", dyn: "inputfolder", title: "在文件名前面加一层以输入名命名的目录，例如 bunny/image" },
-];
+    { label: L.chipInputFolder, dyn: "inputfolder", title: L.chipInputFolderTip },
+  ];
+}
 // Find a model loader anywhere in the graph (subgraphs too) and build a
 // %NodeName.widget% token for it, so the model's name lands in the filename.
 function findModelToken() {
@@ -267,8 +274,8 @@ function setFoldDisplay(ui, folded, hideBar) {
 function updateFoldIcon(ui, folded) {
   ui.foldBtn.classList.toggle("folded", folded);
   ui.foldBtn.title = folded
-    ? "Unfold - show the folder and filename settings"
-    : "Fold - hide the settings, keep the toolbar and preview";
+    ? t().foldOpen
+    : t().foldClose;
 }
 
 // Apply the fold state to the DOM. When allowResize (a user action, NEVER the
@@ -469,19 +476,19 @@ async function copyFrame(node) {
   const f = frames[node._pixSiSel || 0];
   if (!ui || !f) return;
   try {
-    if (!navigator.clipboard || !window.ClipboardItem) throw new Error("no clipboard api");
+    if (!navigator.clipboard || !window.ClipboardItem) throw new Error(t().clipboardNoApi);
     const img = ui.bigImg;
-    if (!img.naturalWidth) throw new Error("not loaded");
+    if (!img.naturalWidth) throw new Error(t().notLoaded);
     const cv = document.createElement("canvas");
     cv.width = img.naturalWidth;
     cv.height = img.naturalHeight;
     cv.getContext("2d").drawImage(img, 0, 0);
     const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
-    if (!blob) throw new Error("convert failed");
+    if (!blob) throw new Error(t().convertFailed);
     await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-    flashStatus(node, "ok", "Copied to clipboard");
+    flashStatus(node, "ok", t().copied);
   } catch {
-    flashStatus(node, "info", "Could not copy - the browser blocked clipboard access");
+    flashStatus(node, "info", t().copyBlocked);
   }
 }
 
@@ -537,9 +544,9 @@ function openImageMenu(node, x, y) {
     });
     menu.appendChild(it);
   };
-  add("Open image", () => openFrame(node));
-  add("Copy image", () => copyFrame(node));
-  add("Save image", () => downloadFrame(node));
+  add(t().menuOpen, () => openFrame(node));
+  add(t().menuCopy, () => copyFrame(node));
+  add(t().menuSave, () => downloadFrame(node));
   document.body.appendChild(menu);
   menu.style.left = Math.max(4, Math.min(x, window.innerWidth - menu.offsetWidth - 8)) + "px";
   menu.style.top = Math.max(4, Math.min(y, window.innerHeight - menu.offsetHeight - 8)) + "px";
@@ -647,11 +654,10 @@ function updatePreview(node) {
     node._pixSiCntDenied &&
     node._pixSiCntResolvedFor === cntKey(st.folder || "", s + ext, digits)
   ) {
-    ui.prevPath.textContent = "这个目录还没放行 —— 点一次「浏览」选它就好";
+    ui.prevPath.textContent = t().folderNotApproved;
     ui.prevPath.style.color = "var(--xh-primary,#E8A33C)";
     ui.prevPath.title =
-      "XiaoHei only writes to ComfyUI's own folders and to folders you picked " +
-      "with Browse. Picking this folder in the system dialog approves it for good.";
+      t().folderNotApprovedTip;
   } else {
     // a wired name or %run_time% (only known at run time) is drawn as a marked
     // placeholder, and the tooltip says which and why
@@ -725,13 +731,10 @@ function syncFace(node) {
   applyButtonVisibility(node, st);
   const active = formatDef(st.format).id;
   for (const f of FORMATS) ui.fmtBtns[f.id].classList.toggle("on", f.id === active);
-  ui.fmtBtns.jpg.title =
-    "Smaller JPG files, quality " + (st.quality ?? 100) +
-    " (gear to change). No transparency, and ComfyUI cannot reload a workflow from a JPG.";
+  ui.fmtBtns.jpg.title = t().jpgHint(st.quality ?? 100);
   ui.fmtBtns.webp.title = st.webpLossless
-    ? "WebP, lossless. Keeps transparency, still much smaller than PNG, and it drags back into ComfyUI to reload the workflow."
-    : "WebP, quality " + (st.quality ?? 100) +
-      " (gear to change). Keeps transparency, far smaller than PNG, and it drags back into ComfyUI to reload the workflow.";
+    ? t().webpLosslessNode
+    : t().webpQuality(st.quality ?? 100);
   const preview = !st.saveOnRun;
   ui.modeSave.classList.toggle("on", !preview);
   ui.modePreview.classList.toggle("on", preview);
@@ -811,7 +814,7 @@ function wireEvents(node, ui) {
     updatePreview(node);
   });
 
-  for (const c of CHIPS) {
+  for (const c of chips()) {
     const chip = el("button", "pix-si-chip", c.label);
     chip.type = "button";
     chip.title = c.title;
@@ -834,7 +837,7 @@ function wireEvents(node, ui) {
       if (c.dyn === "model") {
         const tok = findModelToken();
         if (!tok) {
-          flashStatus(node, "info", "No model loader found in this workflow");
+          flashStatus(node, "info", t().noModelLoader);
           return;
         }
         insertToken(node, ui, tok);
@@ -852,15 +855,19 @@ function wireEvents(node, ui) {
     ui.patternInput.value = value;
     updatePreview(node);
   };
-  const clearChip = el("button", "pix-si-chip", "清空");
+  const clearChip = el("button", "pix-si-chip", t().clearChip);
   clearChip.type = "button";
-  clearChip.title = "清空文件名输入框";
+  clearChip.title = t().clearChipTip;
   clearChip.addEventListener("click", () => setPattern(""));
+  xhI18n(clearChip, () => t().clearChip);
+  xhI18n(clearChip, () => t().clearChipTip, "title");
   ui.chipsWrap.appendChild(clearChip);
-  const reset = el("button", "pix-si-chip", "复位");
+  const reset = el("button", "pix-si-chip", t().resetChip);
   reset.type = "button";
-  reset.title = "恢复默认文件名模板";
+  reset.title = t().resetChipTip;
   reset.addEventListener("click", () => setPattern(DEFAULT_STATE.pattern));
+  xhI18n(reset, () => t().resetChip);
+  xhI18n(reset, () => t().resetChipTip, "title");
   ui.chipsWrap.appendChild(reset);
 
   const setFormat = (fmt) => {
@@ -964,7 +971,7 @@ function wireEvents(node, ui) {
   ui.browseBtn.addEventListener("click", async () => {
     const start = readState(node).folder || "";
     ui.browseBtn.disabled = true;
-    ui.browseLbl.textContent = "正在打开…";
+    ui.browseLbl.textContent = t().opening;
     let res;
     try {
       res = await pickNativeFolder(start);
@@ -972,7 +979,7 @@ function wireEvents(node, ui) {
       res = { ok: false };
     }
     ui.browseBtn.disabled = false;
-    ui.browseLbl.textContent = "浏览";
+    ui.browseLbl.textContent = t().browse;
     if (res && res.ok && res.path) {
       const st = readState(node);
       st.folder = normalizePath(res.path);
@@ -980,7 +987,7 @@ function wireEvents(node, ui) {
       syncFace(node);
       updatePreview(node);
     } else if (!(res && res.cancelled)) {
-      flashStatus(node, "info", "Folder dialog unavailable - paste the path instead", 3200);
+      flashStatus(node, "info", t().folderDialogUnavailable, 3200);
     }
   });
 
@@ -993,12 +1000,12 @@ function wireEvents(node, ui) {
       });
       const j = await r.json();
       if (!j || !j.ok) {
-        flashStatus(node, "info", (j && j.message) || "Could not open the folder", 3200);
+        flashStatus(node, "info", (j && j.message) || t().cantOpenFolder, 3200);
         return;
       }
       // Visible feedback: the window can land behind the browser (Windows
       // blocks focus-stealing; the AV-safe plain open is all we ship).
-      flashStatus(node, "ok", "Folder opened - check the taskbar if it is not in front", 3000);
+      flashStatus(node, "ok", t().folderOpened, 3000);
     } catch {}
   });
 }
@@ -1033,6 +1040,16 @@ function setupNode(node) {
 
   const ui = buildRoot();
   node._pixSiUI = ui;
+
+  // 切中英文：节点面上的字（含 tooltip / placeholder）、格式提示、按钮文字
+  // 一起换。不重建 DOM。
+  node._pixSiLangOff = onLangChanged(() => {
+    xhApplyI18n(ui.root);
+    syncFace(node);
+    updateSaveNowBtn(node);
+    applyFold(node, false);
+    node.setDirtyCanvas?.(true, true);
+  }, { tag: "XiaoHei.SaveImage.Lang" });
   installCanvasZoomPassthrough(ui.root);
   installNodeAccent(node, ui.root);   // the face follows this node's accent colour
   const widget = node.addDOMWidget("xh_save_image", "custom", ui.root, {
@@ -1114,7 +1131,7 @@ function updateSaveNowBtn(node) {
   if (!b) return;
   b.style.display = (node._pixSiPreviewFiles || []).length ? "" : "none";
   b.disabled = !!node._pixSiSaving;
-  b.textContent = node._pixSiSaving ? "Saving…" : "Save now";
+  b.textContent = node._pixSiSaving ? t().saving : t().saveNow;
 }
 async function saveNow(node) {
   const files = (node._pixSiPreviewFiles || []).slice();
@@ -1142,8 +1159,8 @@ async function saveNow(node) {
     } catch {}
     if (!node._pixSiUI) return; // the node was removed meanwhile
     if (!res.ok || !data || !data.ok) {
-      const why = (data && data.error) || "the server answered " + res.status;
-      flashStatus(node, "info", "Save now failed: " + why, 8000);
+      const why = (data && data.error) || t().serverAnswered(res.status);
+      flashStatus(node, "info", t().saveNowFailed(why), 8000);
       return;
     }
     const entries = Array.isArray(data.entries) ? data.entries : [];
@@ -1152,9 +1169,9 @@ async function saveNow(node) {
     // Re-read after the await: a run that landed while this was saving owns
     // the viewer now, so the files are saved but its pictures stay on show.
     if ((node._pixSiRunSeq || 0) === seq && entries.length) applyRunFrames(node, entries);
-    flashStatus(node, "ok", "Saved " + n + (n === 1 ? " image" : " images"), 3000);
+    flashStatus(node, "ok", t().savedCount(n), 3000);
   } catch (e) {
-    if (node._pixSiUI) flashStatus(node, "info", "Save now failed: " + ((e && e.message) || e), 8000);
+    if (node._pixSiUI) flashStatus(node, "info", t().saveNowFailed((e && e.message) || e), 8000);
   } finally {
     node._pixSiSaving = false;
     updateSaveNowBtn(node);
@@ -1242,10 +1259,10 @@ function applyRunFrames(node, frames) {
     const ok = status.saved > 0;
     let sum;
     if (ok) {
-      sum = "saved " + status.saved + (status.saved === 1 ? " image" : " images");
+      sum = t().savedCount(status.saved);
       if (status.note) sum += " (" + status.note + ")";
     } else {
-      sum = "preview only - not saved";
+      sum = t().previewOnly;
     }
     node._pixSiSummary = sum;
     node._pixSiFolderInfo = status.folder || "";
@@ -1359,13 +1376,13 @@ app.registerExtension({
     return [
       null,
       {
-        content: "保存图片设置",
+        content: t().settingsTitle,
         callback: () => openSaveImagePanel(node),
       },
       {
         // one-click escape from a stale oversized saved size (e.g. a size
         // stored in the workflow before the layout settled)
-        content: "复位节点大小",
+        content: t().resetNodeSize,
         callback: () => {
           node._pixSiSkipReassert = true; // an explicit user size choice
           // back to normal: unfold too, then snap to the default size
@@ -1477,6 +1494,8 @@ app.registerExtension({
       try {
         this._pixSiFloorOff?.();
       } catch {}
+      try { this._pixSiLangOff?.(); } catch {}
+      this._pixSiLangOff = null;
       // A watcher that has not retired yet (its root never laid out - e.g. the
       // node lived in a tab that was never shown) still holds the window /
       // document listeners and the ResizeObserver, and the RO pins the whole
@@ -1504,7 +1523,7 @@ function openSaveImagePanel(node) {
 }
 
 registerNodeSettings(COMFY_CLASS, {
-  title: "保存图片",
+  title: () => t().gearTitle,
   ownMenuItem: true,   // the node already adds its own "保存图片设置" 那一行
   open: (node) => openSaveImagePanel(node),
 });

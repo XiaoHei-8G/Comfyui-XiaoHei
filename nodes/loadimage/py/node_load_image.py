@@ -55,7 +55,7 @@ def _parse_state(state_json: str) -> dict:
         merged.update({k: v for k, v in parsed.items() if k in DEFAULT_STATE})
         return merged
     except Exception:
-        print("[XHLoadImage] Malformed state JSON, using defaults")
+        print("[XiaoHei-加载图片] 节点状态 JSON 有问题，改用默认值")
         return dict(DEFAULT_STATE)
 
 
@@ -119,18 +119,20 @@ class XHLoadImage:
 
     CATEGORY = "XiaoHei/Image"
     RETURN_TYPES = ("IMAGE", "MASK", "INT", "INT", "STRING", "INT", "INT")
+    # 端口名保持英文（家族契约）：中文显示由前端 js/shared/output_labels.mjs
+    # 按 currentLang() 覆盖，切语言时跟着变。
     RETURN_NAMES = (
         "image", "mask", "width", "height",
         "filename", "original_width", "original_height",
     )
     OUTPUT_TOOLTIPS = (
-        "The loaded image, after any resize.",
-        "The image's mask, from its alpha channel (blank if it has none).",
-        "Output width in pixels, after any resize.",
-        "Output height in pixels, after any resize.",
-        "The image's filename.",
-        "Width of the original image, before any resize.",
-        "Height of the original image, before any resize.",
+        "加载好的图，缩放之后的。",
+        "这张图的遮罩，来自透明通道（没有透明通道就是全黑）。",
+        "输出宽度（像素），缩放之后的。",
+        "输出高度（像素），缩放之后的。",
+        "图片的文件名。",
+        "原始宽度，缩放之前的。",
+        "原始高度，缩放之前的。",
     )
     FUNCTION = "load_image"
 
@@ -268,7 +270,7 @@ class XHLoadImage:
         # A folder copy that was deleted from input is fine while its original
         # is still there: the Run copies it again.
         if not folder_paths.exists_annotated_filepath(image) and not source_for(image):
-            return f"Invalid image file: {image}"
+            return f"不是有效的图片文件：{image}"
         return True
 
 

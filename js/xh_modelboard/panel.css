@@ -294,7 +294,9 @@
   display: flex !important;
   flex-direction: column;
   gap: 5px;
-  padding: 10px;
+  /* 12 而不是 10：给「悬停放大」让出 2px 余量。行 hover 时 scale(1.018) 会往左右各撑 10.6px，
+     内边距只剩 10 的时候刚好溢出 0.6px ⇒ 出横向滚动条；让到 12 就完全装在里面。 */
+  padding: 12px;
 }
 
 .xhmb-empty {
@@ -807,3 +809,153 @@
 #xhmb-mask .xhmb-ir-why { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #xhmb-mask .xhmb-ir-name { color: var(--xh-text, #e8e8e8); }
 #xhmb-mask .xhmb-ir-why { color: var(--xh-sub, #8a8a8a); }
+
+/* ==========================================================================
+   悬停扩散（2026-12-12，与工作流浏览器 / 配色色卡同一套做法，见 skill §13.98）
+   两处两种打法，原因：卡片上半是 150px 缩略图（自带不透明底 + 图片），
+   走「下层光斑」会被它挡住 ⇒ 只在文字区露一条，中间出现硬切边。
+   --------------------------------------------------------------------------
+   ① 网格卡：整卡淡染。光斑压最上层（z-index:2）+ pointer-events:none，
+      浓度 12%，锚 8% 0%（左上角）⇒ 整张卡从左上漫开。
+   ② 列表行：左扩散。光斑走下层（z-index:-1），锚 68px 50% 刻意避开 54px 缩略图，
+      ⇒ 主色从缩略图右侧往右漫开、到行尾淡出，照片本身不变色。
+   ⛔ 两个光斑都只动 transform / opacity，不位移、不改 background-position（不逐帧重算）。
+   ⛔ 浓度别调高：模型管理器的卡底色是固定深灰 #22282d，主色超 22% 就变成「整块贴纸」。
+   ========================================================================== */
+
+/* 卡片必须自成层叠上下文，负 z-index 的光斑才压得住父底色、又不盖住正文 */
+#xhmb-mask .xhmb-card { position: relative; isolation: isolate; }
+
+/* ① 网格卡 —— 整卡淡染 */
+/* 浓度 12% 是实测口径：卡片 66% 面积是缩略图，超过 14% 就会把冷色照片（浅蓝/白墙）染成青绿，
+   照片一变色就像「贴了层滤镜」。12% 的效果是「卡亮了一下、文字区微微泛主色、照片基本不变」。 */
+#xhmb-mask .xhmb-card:not(.rowmode)::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  border-radius: inherit;
+  transform-origin: 8% 0%; transform: scale(.9); opacity: 0;
+  background: radial-gradient(62% 130% at 8% 0%,
+    color-mix(in srgb, var(--xh-primary, #E8A33C) 12%, transparent),
+    transparent 72%);
+  transition: transform .5s cubic-bezier(.22, 1, .36, 1), opacity .35s ease;
+}
+#xhmb-mask .xhmb-card:not(.rowmode):hover::after {
+  transform: scale(2.4); opacity: 1;
+}
+
+/* ② 列表行 —— 从缩略图右侧往右扩散 */
+#xhmb-mask .xhmb-card.rowmode::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  border-radius: inherit;
+  transform-origin: 68px 50%; transform: scale(.55); opacity: 0;
+  background: radial-gradient(62% 190% at 68px 50%,
+    color-mix(in srgb, var(--xh-primary, #E8A33C) 22%, transparent),
+    transparent 72%);
+  transition: transform .5s cubic-bezier(.22, 1, .36, 1), opacity .35s ease;
+}
+#xhmb-mask .xhmb-card.rowmode:hover::before {
+  transform: scale(1.7); opacity: 1;
+}
+
+/* ③ 列表行「浮起来」：原来 `transform:none` 把唯一点反馈都取消了 ⇒ 鼠标划过毫无反应。
+   放大上限被宿主卡死：行宽由容器撑开，容器左右内边距 12px ⇒ scale 1.02 就差 0.6px 溢出出横向滚动条
+   （实测 padding 10 时 scrollW 1212 > clientW 1210），所以整行放 1.018（左右各撑 10.6px，刚好装住）。
+   光靠 1.8% 放大感知仍偏弱 ⇒ 叠加四件：整行上浮 2px + 阴影抬起 + 边框泛主色 + 缩略图放大 1.16。
+   缩略图那一下是「看得见」的放大，整行缩放只让边框往外撑一点点。 */
+#xhmb-mask .xhmb-card.rowmode {
+  transition: transform .22s cubic-bezier(.22, 1, .36, 1),
+              border-color .18s ease, box-shadow .22s ease !important;
+}
+#xhmb-mask .xhmb-card.rowmode:hover {
+  transform: scale(1.018) translateY(-2px) !important;
+  z-index: 3;   /* 放大后要盖住相邻行，否则边缘被下一行底色切掉 */
+  border-color: color-mix(in srgb, var(--xh-primary, #E8A33C) 45%, #313940) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .42) !important;
+}
+#xhmb-mask .xhmb-card.rowmode .xhmb-thumb {
+  transition: transform .26s cubic-bezier(.22, 1, .36, 1);
+}
+#xhmb-mask .xhmb-card.rowmode:hover .xhmb-thumb {
+  transform: scale(1.16);   /* 54 → 62.6px：行内上下各留 8px 余量，不会被 overflow 裁 */
+}
+
+/* 晕动症用户：不放大，直接给淡染结果 */
+@media (prefers-reduced-motion: reduce) {
+  #xhmb-mask .xhmb-card::after,
+  #xhmb-mask .xhmb-card::before { transition: none; }
+}
+
+/* ==========================================================================
+   ④ 侧栏「模型分类」类型树 —— 与列表行同一套（左扩散 + 浮起），2026-12-12
+   之前判断「256 太窄做不出漫延感」是错的：实测行 255×48、上下左右都有 6px
+   容器内边距 ⇒ 缩放上限 1.047，扩散在 48px 高的行上完全铺得开。
+   --------------------------------------------------------------------------
+   光斑锚点 26px（= 箭头 20 + gap 5 的右侧），从图标处往右漫开；
+   缩进行（.third 左缩进 22px）锚点相对偏左一点，视觉上仍像从图标起笔。
+   ⛔ 选中行（.on）底色是「选中」语义，不叠光斑，只保留浮起；
+   ⛔ 侧栏行本来没有 border，描边用 inset box-shadow 做，加真 border 会让宽度抖动；
+   ⛔ 浓度 26%：行底色 #232a2f 已经很深，再高就成「整条贴纸」。
+   ========================================================================== */
+/* 🔴 抖动修复（2026-12-12，用户报「鼠标放下面疯狂闪、左右晃」）：
+   根因 = 光斑 ::before 放大 1.9 倍会撑出行的框 ⇒ 滚动容器 scrollWidth 267→474
+   ⇒ 出现横向滚动条 ⇒ 滚动条占高度、内容上移 ⇒ 鼠标不再压在该行 ⇒ :hover 丢失
+   ⇒ 光斑缩回 ⇒ 滚动条消失 ⇒ 内容落回鼠标底下 ⇒ :hover 又成立 …… 每秒几十次死循环。
+   ⇒ 两道保险，缺一不可：
+     ① 行自己 overflow:hidden 把光斑裁在行内（扩散视觉不变：放大后仍在行内的那部分 = 从锚点向外铺开）；
+     ② 滚动容器 overflow-x 钉死 hidden，永不给横向滚动条机会。
+   ⛔ 别用「去掉放大/去掉光斑」来躲 —— 那是把效果删了，不是修好。 */
+#xhmb-mask .xhmb-side-list { overflow-x: hidden !important; }
+#xhmb-mask .xhmb-side-list .xhmb-tr {
+  position: relative; isolation: isolate; overflow: hidden;   /* 裁住放大后的光斑 */
+  transition: transform .2s cubic-bezier(.22, 1, .36, 1),
+              box-shadow .2s ease, color .15s ease !important;
+}
+#xhmb-mask .xhmb-side-list .xhmb-tr::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  border-radius: inherit;
+  transform-origin: 26px 50%; transform: scale(.55); opacity: 0;
+  background: radial-gradient(70% 190% at 26px 50%,
+    color-mix(in srgb, var(--xh-primary, #E8A33C) 26%, transparent), transparent 72%);
+  transition: transform .5s cubic-bezier(.22, 1, .36, 1), opacity .3s ease;
+}
+#xhmb-mask .xhmb-side-list .xhmb-tr:hover::before { transform: scale(1.9); opacity: 1; }
+#xhmb-mask .xhmb-side-list .xhmb-tr:hover {
+  transform: scale(1.02); z-index: 3;   /* 放大后要压住相邻行，否则上下边缘被吃掉 */
+  box-shadow: 0 3px 11px rgba(0, 0, 0, .42),
+              inset 0 0 0 1px color-mix(in srgb, var(--xh-primary, #E8A33C) 45%, #2a3035);
+}
+/* 选中行：不叠光斑（避免「选中 = 蓝、悬停 = 绿」两套色打架），只给描边提亮 */
+#xhmb-mask .xhmb-side-list .xhmb-tr.on::before { display: none; }
+#xhmb-mask .xhmb-side-list .xhmb-tr.on:hover {
+  box-shadow: 0 3px 11px rgba(0, 0, 0, .42), inset 0 0 0 1px rgba(255, 255, 255, .22);
+}
+@media (prefers-reduced-motion: reduce) {
+  #xhmb-mask .xhmb-side-list .xhmb-tr,
+  #xhmb-mask .xhmb-side-list .xhmb-tr::before { transition: none; }
+}
+
+/* ==========================================================================
+   ⑤ 网格卡「浮起」加强（2026-12-12，用户：卡片模式的浮动有点小）
+   原来只有 translateY(-2px)，位移太小、阴影也没有 ⇒ 看着只是「动了一下」。
+   改成位移 -6px + 缩放 1.04 + 主色描边 + 双层阴影 + 顶边内高光。
+   --------------------------------------------------------------------------
+   🔴 上限由网格间距卡死：卡 187×226、grid gap 12、容器 padding 14。
+      上方可用 = min(gap 12, padding 14)；放大 1.04 时上缘吃掉 226×0.04/2 ≈ 4.52px
+      ⇒ 位移最多 -6（4.52+6 = 10.5 < 12），取 -6 但缩放降到 1.04 留 1.5px 余量。
+      ⛔ 想再大就必须先加 gap（会减少每屏卡片数），别硬拉。
+   ⛔ 不要改 `.xhmb-card:hover` 那条基础规则：rowmode 行也吃它，两套浮动会打架。
+   ========================================================================== */
+#xhmb-mask .xhmb-card:not(.rowmode) {
+  transition: transform .24s cubic-bezier(.22, 1, .36, 1),
+              border-color .18s ease, box-shadow .24s ease !important;
+}
+#xhmb-mask .xhmb-card:not(.rowmode):hover {
+  transform: translateY(-6px) scale(1.04) !important;
+  z-index: 2;   /* 抬起后要盖住上一行的卡，否则上缘被邻卡底色切 */
+  border-color: color-mix(in srgb, var(--xh-primary, #E8A33C) 62%, #313940) !important;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .52),
+              0 4px 10px rgba(0, 0, 0, .34),
+              inset 0 1px 0 rgba(255, 255, 255, .07) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #xhmb-mask .xhmb-card:not(.rowmode) { transition: none !important; }
+}

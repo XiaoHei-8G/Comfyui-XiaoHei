@@ -2,36 +2,43 @@
 // Image pattern: a themed panel beside the node, dragged by its header, closed
 // on an outside click or Esc). It hosts Load Image's OWN resize UI - the mode
 // chips (minus Pad), the per-mode controls, and the snap / resample / upscaling
-// row - imported verbatim so the two loaders can never drift. Plus a per-node
-// accent-colour picker. The node face stays minimal; everything lives here.
+// row - imported verbatim so the two loaders can never drift. The node face
+// stays minimal; everything lives here.
+//
+// 2026-12-11：面板底部原「按键颜色」色块 + 「设为默认色 / 所有 XiaoHei 节点」两颗按钮
+// 已删除。原因与 xh_free_vram / xh_numberpick / xh_save_image 同批：家族配色统一走
+// 右键「节点配色 → 按键」，齿轮面板再放一个改同一份数据的入口 ⇒ 用户会以为其中一个
+// 是坏的；而且那块文案是英文（The accent for this node），中文化也漏。
 
 import { app } from "../../../scripts/app.js";
 import { isVueNodes } from "../shared/nodes2.mjs";
-import { openXiaoHeiColorPickerPopup, BUTTON_PALETTE } from "../shared/color_picker.mjs";
 import { injectCSS as injectLiCSS, renderGlobalControls } from "../xh_load_image/ui.mjs";
 import { buildModePanel } from "../xh_load_image/resize_modes.mjs";
 import { applyInlineLabel, applyWHLayout, applyCoverControls } from "../xh_load_image/panel_polish.mjs";
 import { buildFoldersSection } from "../xh_load_image/folders.mjs";
-import { GLOBAL_ACCENT_SETTING, repaintAllAccents } from "../shared/node_settings.mjs";
 import { xhIconHTML, XH_GEAR_SVG } from "../xh_ui_kit.js";
-import {
-  ACCENT_SETTING, BRAND, STATE_PROP, accentOf, readState, writeState,
-} from "./core.mjs";
+import { BRAND, STATE_PROP, accentOf, readState, writeState } from "./core.mjs";
+import { t } from "./i18n.mjs";
+import { onLangChanged } from "../xh_ui_kit.js";
 
 // Mode chips, in Load Image's order but WITHOUT Pad (Outpaint owns padding now).
-const MODE_CHIPS = [
-  { id: "off",          label: "不缩放",   title: "不缩放。（下面设了取整倍数仍会取整）" },
-  { id: "max_mp",       label: "限制像素", title: "缩到总像素不超过这个上限，保持宽高比。" },
-  { id: "longest_side", label: "限制长边", title: "缩到长边等于这个像素数，保持宽高比。" },
-  { id: "scale_factor", label: "按倍数",   title: "宽高同时乘一个倍数，保持宽高比。" },
-  { id: "fit_inside",   label: "完整放入", title: "缩到整张图都放进 宽×高 里，不裁剪，保持宽高比。" },
-  { id: "cover",        label: "裁剪填满", title: "缩放到正好 宽×高，多出来的部分裁掉；锚点决定保留哪一块。" },
-  { id: "match_ratio",  label: "限定比例", title: "把图裁成目标宽高比（不缩放）。" },
-];
+// 按当前语言现取（切语言重开面板就是新语言）。
+function modeChips() {
+  const L = t();
+  return [
+    { id: "off",          label: L.modeOff,     title: L.modeOffTip },
+    { id: "max_mp",       label: L.modeMaxMp,   title: L.modeMaxMpTip },
+    { id: "longest_side", label: L.modeLongest, title: L.modeLongestTip },
+    { id: "scale_factor", label: L.modeScale,   title: L.modeScaleTip },
+    { id: "fit_inside",   label: L.modeFit,     title: L.modeFitTip },
+    { id: "cover",        label: L.modeCover,   title: L.modeCoverTip },
+    { id: "match_ratio",  label: L.modeRatio,   title: L.modeRatioTip },
+  ];
+}
 let _panel = null;
 let _panelNode = null;
 let _onChange = null;
-let _cpHandle = null;
+let _panelLangOff = null;   // 面板开着时切语言：重建内容，不换位置
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -162,8 +169,8 @@ function escClose(e) {
 }
 
 export function closeMiniSettings() {
-  try { _cpHandle?.close(); } catch (_e) { /* already gone */ }
-  _cpHandle = null;
+  try { _panelLangOff?.(); } catch (_e) { /* 已解绑 */ }
+  _panelLangOff = null;
   if (_panel) { try { _panel.remove(); } catch (_e) { /* already gone */ } }
   _panel = null;
   _panelNode = null;
@@ -196,36 +203,16 @@ export function openMiniSettings(node, ctx) {
   const gi = el("span", null, "");
   gi.innerHTML = XH_GEAR_SVG;
   gi.style.cssText = "display:inline-flex;width:15px;height:15px;align-items:center;justify-content:center;margin-right:6px;";
-  title.append(gi, el("span", null, "轻量加载图片设置"));
+  const titleText = el("span", null, t().gearPanelTitle);
+  title.append(gi, titleText);
   const x = el("span", "x", "");
   x.innerHTML = xhIconHTML("关闭", { size: 12, color: "current" });
+  x.title = t().close;
   x.addEventListener("click", closeMiniSettings);
   title.appendChild(x);
 
   const body = el("div", "pix-lmset-b");
   const foot = el("div", "pix-lmset-f");
-
-  // The accent swatch is built ONCE (outside renderBody) so an open picker never
-  // loses its anchor across a body rebuild.
-  const sw = el("div", "pix-lmset-sw");
-  sw.title = "选强调色";
-  sw.style.background = accentOf(node);
-  sw.addEventListener("click", () => {
-    try { _cpHandle?.close(); } catch (_e) { /* already gone */ }
-    _cpHandle = openXiaoHeiColorPickerPopup(sw, {
-      initialColor: accentOf(node),
-      swatches: BUTTON_PALETTE,
-      wide: true,
-      resetColor: BRAND,
-      onPick: (c) => {
-        writeState(node, { ...readState(node), accent: c || BRAND });
-        const a = accentOf(node);
-        paintAccent(a);
-        sw.style.background = a;
-        fire();
-      },
-    });
-  });
 
   function renderBody() {
     body.innerHTML = "";
@@ -237,7 +224,7 @@ export function openMiniSettings(node, ctx) {
 
     // ── mode chips (no Pad) ──
     const chips = el("div", "pix-lmset-chips");
-    for (const c of MODE_CHIPS) {
+    for (const c of modeChips()) {
       const chip = el("div", "pix-li-chip" + (state.mode === c.id ? " active" : ""), c.label);
       chip.title = c.title;
       chip.addEventListener("click", () => {
@@ -277,46 +264,27 @@ export function openMiniSettings(node, ctx) {
 
     // ── your own picture folders (shared with Load Image; per person) ──
     body.appendChild(buildFoldersSection());
-
-    // ── accent ──
-    const acc = el("div", "pix-lmset-acc");
-    sw.style.background = accentOf(node);
-    acc.append(sw, el("span", "pix-lmset-lab", "The accent for this node"));
-    body.appendChild(acc);
   }
 
   renderBody();
 
   // ── footer ──
-  const mkDefault = el("button", "pix-lmset-btn", "设为默认色");
-  mkDefault.title = "以后新建的轻量加载图片节点都用这个颜色";
-  mkDefault.addEventListener("click", async () => {
-    try {
-      await app.ui.settings.setSettingValueAsync(ACCENT_SETTING, accentOf(node));
-      mkDefault.textContent = "已设为默认";
-      setTimeout(() => { mkDefault.textContent = "设为默认色"; }, 1200);
-    } catch (_e) { /* settings not ready */ }
-  });
-  const done = el("button", "pix-lmset-btn pix-lmset-push", "完成");
+  const done = el("button", "pix-lmset-btn pix-lmset-push", t().done);
   done.addEventListener("click", closeMiniSettings);
-
-  // The SECOND default: one master colour every XiaoHei node follows unless it
-  // (or its node type) has been given one of its own. Written through the shared
-  // helper so all the panels agree on the key.
-  const mkAll = el("button", "pix-lmset-btn", "所有 XiaoHei 节点");
-  mkAll.title = "所有 XiaoHei 节点都用这个颜色，除非它自己单独设过";
-  mkAll.addEventListener("click", async () => {
-    try {
-      await app.ui.settings.setSettingValueAsync(GLOBAL_ACCENT_SETTING, accentOf(node));
-      mkAll.textContent = "已保存";
-      setTimeout(() => { mkAll.textContent = "所有 XiaoHei 节点"; }, 1200);
-      repaintAllAccents();
-    } catch { /* settings not ready */ }
-  });
-  foot.append(mkDefault, mkAll, done);
+  foot.append(done);
 
   panel.append(title, body, foot);
   document.body.appendChild(panel);
+
+  // 切中英文：面板开着就原地换字（重建 body，保留拖动位置）
+  try { _panelLangOff?.(); } catch (_e) { /* 旧监听已没了 */ }
+  _panelLangOff = onLangChanged(() => {
+    if (_panel !== panel) return;
+    titleText.textContent = t().gearPanelTitle;
+    done.textContent = t().done;
+    x.title = t().close;
+    renderBody();
+  }, { tag: "XiaoHei.LoadImageMini.Settings.Lang" });
 
   placeBeside(panel, getNodeScreenRect(node));
   makeDraggable(panel, title);

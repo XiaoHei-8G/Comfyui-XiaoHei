@@ -2,15 +2,18 @@
 // js/image_resize/index.js; class names use the .pix-li-* family that the
 // scoped CSS in ui.mjs targets. Keeps Image Resize untouched.
 
-const INLINE_LABELS = {
-  max_mp: "Max megapixels",
-  longest_side: "Longest side",
-  scale_factor: "Scale by ×",
-};
+import { t } from "./i18n.mjs";
+
+// 取当前语言下的内嵌标签（不缓存，切语言后下一次构建就是新语言）
+const inlineLabel = (mode) => ({
+  max_mp: t().inlineMaxMp,
+  longest_side: t().inlineLongest,
+  scale_factor: t().inlineScale,
+}[mode]);
 
 // Single-input modes: drop the section header, move the name INTO the input.
 export function applyInlineLabel(panel, mode) {
-  const label = INLINE_LABELS[mode];
+  const label = inlineLabel(mode);
   if (!label) return;
   panel.querySelector(".pix-li-panel-label")?.remove();
   const num = panel.querySelector(".pix-li-numinput");
@@ -26,7 +29,7 @@ export function applyInlineLabel(panel, mode) {
 // into two columns (W/H/swap stacked left, aspect rect right).
 export function applyWHLayout(panel) {
   const fields = [...panel.querySelectorAll(".pix-li-wh-field")];
-  const tags = ["W", "H"];
+  const tags = [t().tagW, t().tagH];
   fields.forEach((f, i) => {
     f.querySelector(".pix-li-wh-label")?.remove();
     const num = f.querySelector(".pix-li-numinput");
@@ -66,11 +69,11 @@ export function applyCoverControls(node, panel, readState, writeState, onChange)
     const toggle = document.createElement("div");
     toggle.className = "pix-li-fillcrop";
     const fillOpt = document.createElement("div");
-    fillOpt.textContent = "填满"; fillOpt.dataset.cropScale = "1";
-    fillOpt.title = "缩放到正好填满，多的裁掉";
+    fillOpt.textContent = t().fillMode; fillOpt.dataset.cropScale = "1";
+    fillOpt.title = t().fillModeTip;
     const cropOpt = document.createElement("div");
-    cropOpt.textContent = "裁剪"; cropOpt.dataset.cropScale = "0";
-    cropOpt.title = "直接切一块 1:1 像素，不缩放";
+    cropOpt.textContent = t().cropMode; cropOpt.dataset.cropScale = "0";
+    cropOpt.title = t().cropModeTip;
     const scaleOn = state.crop_scale !== false;
     fillOpt.classList.toggle("active", scaleOn);
     cropOpt.classList.toggle("active", !scaleOn);
@@ -95,15 +98,21 @@ export function applyCoverControls(node, panel, readState, writeState, onChange)
       "left", "center", "right",
       "bottom-left", "bottom", "bottom-right",
     ];
+    // 九宫格锚点提示：值是 top-left / center 这类契约串，只有显示走语言表
+    const ANCHOR_NAMES = {
+      "top-left": t().anchorTopLeft, "top": t().anchorTop, "top-right": t().anchorTopRight,
+      "left": t().anchorLeft, "center": t().anchorCenter, "right": t().anchorRight,
+      "bottom-left": t().anchorBottomLeft, "bottom": t().anchorBottom, "bottom-right": t().anchorBottomRight,
+    };
     const cur = state.crop_anchor || "center";
     const grid = document.createElement("div");
     grid.className = "pix-li-anchor";
-    grid.title = "从哪个位置开始裁";
+    grid.title = t().anchorHint;
     for (const a of ANCHORS) {
       const cell = document.createElement("div");
       cell.className = "pix-li-anchor-cell" + (a === cur ? " active" : "");
       cell.dataset.anchor = a;
-      cell.title = a.replace("-", " ");
+      cell.title = ANCHOR_NAMES[a] || a;
       grid.appendChild(cell);
     }
     preview.replaceWith(grid);

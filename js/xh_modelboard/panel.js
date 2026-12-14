@@ -103,12 +103,18 @@ function typeTxt(it) {
 // 样式版本号：改动 panel.css 后把这个数字 +1，浏览器就不会再吃旧缓存
 //  24 = 2026-11-19 家族化覆盖层（主色接 --xh-primary / 字体接 --font-sans）
 //  25 = 2026-11-21 下载到模型目录（网盘链接 → 暂存夹 → 一键归位）
-const CSS_VER = "25";
+//  26 = 2026-12-12 悬停扩散（网格卡整卡淡染 / 列表行左扩散）
+//  27 = 2026-12-12 列表行悬停浮起（缩放 + 上浮 + 阴影 + 缩略图放大）
+//  28 = 2026-12-12 列表行放大提到 1.018（列表内边距 10→12 让出溢出余量）
+//  29 = 2026-12-12 侧栏类型树悬停扩散 + 浮起（1.02）
+//  30 = 2026-12-12 网格卡浮起加强（-5px + 1.035 + 主色描边 + 双层阴影）
+//  31 = 2026-12-12 侧栏悬停抖动修复（行 overflow:hidden 裁光斑 + 容器 overflow-x:hidden）
+const CSS_VER = "31";
 
 // 关键布局的内联兜底：即使外部样式表缺失或版本对不上，卡片也不会被压扁
 const HARD_CSS = `
 #xhmb-mask .xhmb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr))!important;grid-auto-rows:min-content!important;align-items:start!important;align-content:start!important;gap:12px!important;overflow-y:auto!important;padding:14px!important}
-#xhmb-mask .xhmb-grid.listmode{display:flex!important;flex-direction:column!important;gap:5px!important;padding:10px!important}
+#xhmb-mask .xhmb-grid.listmode{display:flex!important;flex-direction:column!important;gap:5px!important;padding:12px!important}
 #xhmb-mask .xhmb-card{background:#22282d!important;border:1px solid #313940!important;border-radius:9px!important;overflow:hidden!important;cursor:pointer!important;display:flex!important;flex-direction:column!important;align-self:start!important;flex:0 0 auto!important;height:auto!important;min-height:196px!important;transition:border-color .15s,transform .15s!important}
 #xhmb-mask .xhmb-card.rowmode{display:grid!important;grid-template-columns:54px minmax(180px,1.4fr) minmax(120px,1fr) minmax(150px,1.2fr)!important;align-items:center!important;align-self:stretch!important;width:auto!important;gap:10px!important;padding:6px 10px!important;min-height:0!important;flex:0 0 auto!important;height:auto!important}
 #xhmb-mask .xhmb-card.rowmode.librow{grid-template-columns:118px minmax(200px,1.6fr) 0 minmax(150px,1fr)!important}

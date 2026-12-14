@@ -1,28 +1,45 @@
 {
  "version": 1,
- "note": "资源库：只存链接与归属，不依赖本地磁盘。整包条目一个链接覆盖多个文件。",
+ "note": "资源库：只存网盘真实分享的链接与归属，不依赖本地磁盘。已按 2026-12-12 便签网盘表全量换码；原4个假整包已拆除，网盘真有链接的文件拆成单条，本地专用（网盘无分享）已剔除。",
  "groups": [
   {
    "id": "qwen2511",
    "name": "Qwen 2511 / 2512",
    "entries": [
     {
-     "id": "p_qwen_s",
-     "name": "Qwen-2511+2512 整包",
+     "id": "f_0f022ddb95",
+     "name": "qwen_image_2512_fp8_e4m3fn",
      "group": "qwen2511",
-     "kind": "pack",
-     "url": "https://pan.quark.cn/s/1182a3eac147",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/27383245a64f",
      "code": "",
-     "note": "Qwen 2511 与 2512 合集",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
      "files": [
-      "diffusion_models/Qwen2.1/qwen_image_2512_fp8_e4m3fn.safetensors",
-      "loras/2511/QWEN_EDIT_ACTION_V1.safetensors",
-      "loras/2511/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
-      "loras/2511/SYSTMS_INFL8_LoRA_Qwen_Image_Edit_2511.safetensors",
-      "loras/2511/qwen-image-edit-2511-multiple-angles-lora.safetensors",
-      "loras/2512/Qwen-Image-2512-Lightning-4steps-V1.0-fp32.safetensors",
-      "loras/2512/Wuli-Qwen-Image-2512-Turbo-LoRA-2steps-V1.0-bf16.safetensors",
-      "loras/2512/凡人/meining-fanren-Qwen-Image-2512-v1.0_20.safetensors"
+      "diffusion_models/Qwen2.1/qwen_image_2512_fp8_e4m3fn.safetensors"
+     ]
+    },
+    {
+     "id": "f_42429ee08f",
+     "name": "Qwen-Image-2512-Lightning-4steps-V1.0-fp32",
+     "group": "qwen2511",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/b83fab17bb7a",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "loras/2512/Qwen-Image-2512-Lightning-4steps-V1.0-fp32.safetensors"
+     ]
+    },
+    {
+     "id": "f_625bcc7a5a",
+     "name": "Wuli-Qwen-Image-2512-Turbo-LoRA-2steps-V1.0-bf16",
+     "group": "qwen2511",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/40df6d14a074",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "loras/2512/Wuli-Qwen-Image-2512-Turbo-LoRA-2steps-V1.0-bf16.safetensors"
      ]
     }
    ]
@@ -32,32 +49,182 @@
    "name": "Qwen 图片系列 2.1",
    "entries": [
     {
-     "id": "p_qwen_pack",
-     "name": "Qwen-image-2.1 整包",
+     "id": "f_dbd507ae4a",
+     "name": "2anime-QwenImage2.1",
      "group": "qwen",
-     "kind": "pack",
-     "url": "https://pan.quark.cn/s/f9bc1ca85549",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/94aef73aaa64",
      "code": "",
-     "note": "整包下载，含 24 个未单独发链接的文件",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
      "files": [
-      "diffusion_models/Qwen2.1/qwen_image_2.1_bf16.safetensors",
-      "diffusion_models/Qwen2.1/qwen_image_2.1_int8_convrot.safetensors",
-      "loras/Qwen2.1/2anime-QwenImage2.1.safetensors",
-      "loras/Qwen2.1/Qwen-Image-2.1-Char_MeiNing_Realistic_FanRenXiuXian-Ultra_c1-st10000.safetensors",
-      "loras/Qwen2.1/Qwen-Image-2.1_A2R_Mugi_v2.5_c1-st5000.safetensors",
-      "loras/Qwen2.1/Qwen2.1_Anything2RealCharacters.safetensors",
-      "loras/Qwen2.1/qwen-image-2.1-outfit-swap-1250.safetensors",
-      "loras/Qwen2.1/qwen-image-2.1-outpaint-v2.safetensors",
-      "loras/Qwen2.1/qwen-image-2.1-restore.safetensors",
-      "loras/Qwen2.1/zzz_v1.4_step3000.safetensors",
-      "loras/Qwen2.1/凡人/yuanyao-Qwen-Image-2.1-v1.0_c1-st7000.safetensors",
-      "loras/Qwen2.1/加速/p_q_image_2.1_5_steps_v0.1_comfyui_bf16.safetensors",
-      "loras/Qwen2.1/加速/p_q_image_2.1_6_steps_upsampled_v0.2_comfyui_bf16.safetensors",
-      "loras/Qwen2.1/加速/p_q_image_2.1_6_steps_v0.2_comfyui_bf16.safetensors",
-      "loras/Qwen2.1/加速/p_q_image_2.1_8_steps_v0.1_comfyui_bf16.safetensors",
-      "loras/Qwen2.1/物体无缝融入场景rh-qwen-image-2.1-lora.safetensors",
-      "text_encoders/qwen3-vl-4b-heretic_int8_dynamic_convrot.safetensors",
-      "text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "loras/Qwen2.1/2anime-QwenImage2.1.safetensors"
+     ]
+    },
+    {
+     "id": "f_2745b1f061",
+     "name": "Qwen-Image-2.1_A2R_Mugi_v2.5_c1-st5000",
+     "group": "qwen",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/5925a4cccef7",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "loras/Qwen2.1/Qwen-Image-2.1_A2R_Mugi_v2.5_c1-st5000.safetensors"
+     ]
+    },
+    {
+     "id": "f_cbe3d94425",
+     "name": "Qwen2.1_Anything2RealCharacters",
+     "group": "qwen",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/2e1bb3519b58",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "loras/Qwen2.1/Qwen2.1_Anything2RealCharacters.safetensors"
+     ]
+    },
+    {
+     "id": "f_449fec724f",
+     "name": "qwen-image-2.1-outfit-swap-1250",
+     "group": "qwen",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/c08eceaa96c5",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "loras/Qwen2.1/qwen-image-2.1-outfit-swap-1250.safetensors"
+     ]
+    },
+    {
+     "id": "f_13ef67a485",
+     "name": "qwen-image-2.1-outpaint-v2",
+     "group": "qwen",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/02b24f399717",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "loras/Qwen2.1/qwen-image-2.1-outpaint-v2.safetensors"
+     ]
+    },
+    {
+     "id": "f_a7ef76d892",
+     "name": "qwen-image-2.1-restore",
+     "group": "qwen",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/8a2d7f826926",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "loras/Qwen2.1/qwen-image-2.1-restore.safetensors"
+     ]
+    },
+    {
+     "id": "f_07b5c36968",
+     "name": "zzz_v1.4_step3000",
+     "group": "qwen",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/65e4def7df47",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "loras/Qwen2.1/zzz_v1.4_step3000.safetensors"
+     ]
+    },
+    {
+     "id": "f_52a697ea48",
+     "name": "p_q_image_2.1_5_steps_v0.1_comfyui_bf16",
+     "group": "qwen",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/9922941fb092",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "loras/Qwen2.1/加速/p_q_image_2.1_5_steps_v0.1_comfyui_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_4f358c7645",
+     "name": "p_q_image_2.1_6_steps_upsampled_v0.2_comfyui_bf16",
+     "group": "qwen",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/44402f6e37d7",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "loras/Qwen2.1/加速/p_q_image_2.1_6_steps_upsampled_v0.2_comfyui_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_315ece9f3e",
+     "name": "p_q_image_2.1_6_steps_v0.2_comfyui_bf16",
+     "group": "qwen",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/85b4dc0d8452",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "loras/Qwen2.1/加速/p_q_image_2.1_6_steps_v0.2_comfyui_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_1bf0cfae6f",
+     "name": "p_q_image_2.1_8_steps_v0.1_comfyui_bf16",
+     "group": "qwen",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/77d62f805cdd",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "loras/Qwen2.1/加速/p_q_image_2.1_8_steps_v0.1_comfyui_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_457de71aac",
+     "name": "物体无缝融入场景rh-qwen-image-2.1-lora",
+     "group": "qwen",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/36d2dcb69dcf",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "loras/Qwen2.1/物体无缝融入场景rh-qwen-image-2.1-lora.safetensors"
+     ]
+    },
+    {
+     "id": "f_2ddf50f1ee",
+     "name": "qwen3-vl-4b-heretic_int8_dynamic_convrot",
+     "group": "qwen",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/09a56f9cd30a",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "text_encoders/qwen3-vl-4b-heretic_int8_dynamic_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_bb6a1324e3",
+     "name": "qwen_2.5_vl_7b_fp8_scaled",
+     "group": "qwen",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/94891bf239ed",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors"
+     ]
+    },
+    {
+     "id": "f_678d03c665",
+     "name": "qwen_3_8b_fp8mixed",
+     "group": "qwen",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/4fe6441ae5cb",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
       "text_encoders/qwen_3_8b_fp8mixed.safetensors"
      ]
     },
@@ -66,7 +233,7 @@
      "name": "qwen-image-2.1-consistency-2000",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/ed53a4309071",
+     "url": "https://pan.quark.cn/s/95157f36b350",
      "code": "",
      "note": "",
      "files": [
@@ -78,7 +245,7 @@
      "name": "Qwen2.1 一致性无偏移_GH_V1.0",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/480f265a6082",
+     "url": "https://pan.quark.cn/s/90fc6c32eb39",
      "code": "",
      "note": "",
      "files": [
@@ -90,7 +257,7 @@
      "name": "Qwen2.1_万物移除Remove_GH",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/55c7d9caa002",
+     "url": "https://pan.quark.cn/s/57d574470f74",
      "code": "",
      "note": "",
      "files": [
@@ -102,7 +269,7 @@
      "name": "Qwen2.1_扩图_GH_3750",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/7aa35c07f5b0",
+     "url": "https://pan.quark.cn/s/e50265d563bd",
      "code": "",
      "note": "",
      "files": [
@@ -114,7 +281,7 @@
      "name": "qwen3.5_9b_int8_convrot",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/b461b7ab16b6",
+     "url": "https://pan.quark.cn/s/9dabd45f2bf3",
      "code": "",
      "note": "",
      "files": [
@@ -126,7 +293,7 @@
      "name": "qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/f910183ee3af",
+     "url": "https://pan.quark.cn/s/641a2d8b2437",
      "code": "",
      "note": "",
      "files": [
@@ -138,7 +305,7 @@
      "name": "qwen3.5_9b_qwen_image_2.1_pe_i2i_w4a8",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/08fa525db187",
+     "url": "https://pan.quark.cn/s/195a12be1f59",
      "code": "",
      "note": "",
      "files": [
@@ -150,7 +317,7 @@
      "name": "qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/54c00978bc5c",
+     "url": "https://pan.quark.cn/s/6eeff1360a27",
      "code": "",
      "note": "",
      "files": [
@@ -162,7 +329,7 @@
      "name": "qwen3.5_9b_qwen_image_2.1_pe_t2i_w4a8",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/01184c2fc9ca",
+     "url": "https://pan.quark.cn/s/f12109a14344",
      "code": "",
      "note": "",
      "files": [
@@ -174,7 +341,7 @@
      "name": "qwen3vl_4b_fp8_scaled",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/c4e466f6647e",
+     "url": "https://pan.quark.cn/s/e747162e3079",
      "code": "",
      "note": "",
      "files": [
@@ -186,7 +353,7 @@
      "name": "qwen3vl_8b_int8_convrot",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/dc179646f375",
+     "url": "https://pan.quark.cn/s/2aa42f523a0d",
      "code": "",
      "note": "",
      "files": [
@@ -198,7 +365,7 @@
      "name": "qwen_image_2.1_fun_controlnet_union_bf16",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/c1c925f650ef",
+     "url": "https://pan.quark.cn/s/71d2db6396ca",
      "code": "",
      "note": "",
      "files": [
@@ -210,7 +377,7 @@
      "name": "qwen_image_2.1_fun_controlnet_union_int8_convrot",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/d5ceb20c30a5",
+     "url": "https://pan.quark.cn/s/4f5dcf2867bd",
      "code": "",
      "note": "",
      "files": [
@@ -222,7 +389,7 @@
      "name": "qwen_image_2.1_turbo_bf16",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/2da07cc0e67b",
+     "url": "https://pan.quark.cn/s/d41cc6e38cb0",
      "code": "",
      "note": "",
      "files": [
@@ -234,7 +401,7 @@
      "name": "qwen_image_2.1_turbo_int8_convrot",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/16a449a83ccd",
+     "url": "https://pan.quark.cn/s/9454c6c5e735",
      "code": "",
      "note": "",
      "files": [
@@ -246,7 +413,7 @@
      "name": "qwen_image_2.1_turbo_lora_avg_rank_178_bf16",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/4fded717a246",
+     "url": "https://pan.quark.cn/s/a0b550d467dc",
      "code": "",
      "note": "",
      "files": [
@@ -270,11 +437,23 @@
      "name": "qwen_image_vae",
      "group": "qwen",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/c0a3867d3b08",
+     "url": "https://pan.quark.cn/s/af7c1595586a",
      "code": "",
      "note": "",
      "files": [
       "vae/qwen_image_vae.safetensors"
+     ]
+    },
+    {
+     "id": "f_6381dadf9c",
+     "name": "qwen3vl_4b_int8_convrot",
+     "group": "qwen",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/b9282b6e71fb",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "text_encoders/Flux3/qwen3vl_4b_int8_convrot.safetensors"
      ]
     }
    ]
@@ -284,25 +463,38 @@
    "name": "MiniMax H3",
    "entries": [
     {
-     "id": "p_h3_pack",
-     "name": "MinimaxH3 整包",
+     "id": "f_717931fb0b",
+     "name": "open_h3_regenerate_2k_lora",
      "group": "h3",
-     "kind": "pack",
-     "url": "https://pan.quark.cn/s/f0fe70af06c8",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/7e2642c71657",
      "code": "",
-     "note": "整包下载，含 12 个未单独发链接的文件",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
      "files": [
-      "loras/H3/better_motion_h3_lora_v1_500.safetensors",
-      "loras/H3/h3-realism-people-t2v-i2v-r2v.safetensors",
-      "loras/H3/minimax-h3-facial-realism-closeup-cp2000.safetensors",
-      "loras/H3/minimax_h3_head_swap_v1.0_r32.safetensors",
-      "loras/H3/open_h3_regenerate_2k_lora.safetensors",
-      "loras/H3/功能/minimax_h3_live_wallpaper_v1.0_ref2va_r32.safetensors",
-      "loras/H3/功能/minimax_h3_live_wallpaper_v1.0_ref2va_r64.safetensors",
-      "loras/H3/功能/minimax_h3_lms_v1.0_r64.safetensors",
-      "loras/H3/功能/minimax_h3_vfx_edit_v1.0_r128.safetensors",
-      "loras/H3/功能/minimax_h3_vfx_edit_v1.0_r128_ffp.safetensors",
-      "vae/H3/Kijai/minimax_h3_lightvae_lite_vae_int8_convrot.safetensors",
+      "loras/H3/open_h3_regenerate_2k_lora.safetensors"
+     ]
+    },
+    {
+     "id": "f_fd022ee5e6",
+     "name": "minimax_h3_lightvae_lite_vae_int8_convrot",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/ffa72da752e1",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
+      "vae/H3/Kijai/minimax_h3_lightvae_lite_vae_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_50bdd3ed4b",
+     "name": "lightvae-lite-h3-decoder-int8-convrot",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/7912dafec7c2",
+     "code": "",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
+     "files": [
       "vae/LightVAE/lightvae-lite-h3-decoder-int8-convrot.safetensors"
      ]
     },
@@ -311,7 +503,7 @@
      "name": "h3_character_swap_pro4500_1000",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/512ed50e9119",
+     "url": "https://pan.quark.cn/s/279c91e59d7b",
      "code": "",
      "note": "",
      "files": [
@@ -323,7 +515,7 @@
      "name": "h3_character_swap_v1.5",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/a075bd8c1730",
+     "url": "https://pan.quark.cn/s/300189454568",
      "code": "",
      "note": "",
      "files": [
@@ -335,7 +527,7 @@
      "name": "lightvae-lite-h3-decoder-comfy",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/bb105a11c245",
+     "url": "https://pan.quark.cn/s/ec04af7604e2",
      "code": "",
      "note": "",
      "files": [
@@ -347,7 +539,7 @@
      "name": "lightvae-lite-h3-encoder-comfy",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/04e7d35a328a",
+     "url": "https://pan.quark.cn/s/054f4f3d70af",
      "code": "",
      "note": "",
      "files": [
@@ -359,7 +551,7 @@
      "name": "minimax_h3_4step_lora_flashgen_v1.0_768p_fl2va_pruned_avg_rank_13_bf16",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/524912487e6d",
+     "url": "https://pan.quark.cn/s/b432f34d4b93",
      "code": "",
      "note": "",
      "files": [
@@ -371,7 +563,7 @@
      "name": "minimax_h3_audio_vae_fp32",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/5df6cbb54585",
+     "url": "https://pan.quark.cn/s/d4017a6f58f3",
      "code": "",
      "note": "",
      "files": [
@@ -383,7 +575,7 @@
      "name": "minimax_h3_DMAD_4step_full_lora_avg_rank_39_bf16",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/b2033e3da9df",
+     "url": "https://pan.quark.cn/s/fb0b1bd568ac",
      "code": "",
      "note": "",
      "files": [
@@ -395,7 +587,7 @@
      "name": "minimax_h3_DMAD_8step_full_lora_avg_rank_58_bf16",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/93826645c6e8",
+     "url": "https://pan.quark.cn/s/1d4fbd62d53e",
      "code": "",
      "note": "",
      "files": [
@@ -407,7 +599,7 @@
      "name": "minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/1ecff0303a67",
+     "url": "https://pan.quark.cn/s/51e2201cfa82",
      "code": "",
      "note": "",
      "files": [
@@ -419,7 +611,7 @@
      "name": "minimax_h3_fl2va_pruned_int8_convrot",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/3a00f285c105",
+     "url": "https://pan.quark.cn/s/0a32d94cacba",
      "code": "",
      "note": "",
      "files": [
@@ -431,7 +623,7 @@
      "name": "minimax_h3_fun_controlnet_union_pruned_int8_convrot",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/04af4a553620",
+     "url": "https://pan.quark.cn/s/8a80e658e144",
      "code": "",
      "note": "",
      "files": [
@@ -443,7 +635,7 @@
      "name": "minimax_h3_image_pruned_int8_convrot",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/a7f3b9f24194",
+     "url": "https://pan.quark.cn/s/764047859570",
      "code": "",
      "note": "",
      "files": [
@@ -455,7 +647,7 @@
      "name": "minimax_h3_image_vae_fp16",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/aabd0b23d44b",
+     "url": "https://pan.quark.cn/s/81eef6ace784",
      "code": "",
      "note": "",
      "files": [
@@ -467,7 +659,7 @@
      "name": "minimax_h3_lynnreal_light_vae_int8_convrot",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/600c5ad65937",
+     "url": "https://pan.quark.cn/s/3cc9ed27a753",
      "code": "",
      "note": "",
      "files": [
@@ -479,7 +671,7 @@
      "name": "minimax_h3_open_regenerate_2k_ic_lora_avg_rank_21_bf16",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/0df59cd7f634",
+     "url": "https://pan.quark.cn/s/14fc999df1df",
      "code": "",
      "note": "",
      "files": [
@@ -491,7 +683,7 @@
      "name": "minimax_h3_open_regenerate_2k_refiner_rank_16_bf16",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/9b784d0b95fd",
+     "url": "https://pan.quark.cn/s/a932b4ea7d31",
      "code": "",
      "note": "",
      "files": [
@@ -503,7 +695,7 @@
      "name": "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/1adf2cdd349d",
+     "url": "https://pan.quark.cn/s/dfad62094cbf",
      "code": "",
      "note": "",
      "files": [
@@ -515,7 +707,7 @@
      "name": "minimax_h3_ref2va_pruned_int8_convrot",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/0f8083f5506a",
+     "url": "https://pan.quark.cn/s/649b920053e8",
      "code": "",
      "note": "",
      "files": [
@@ -527,7 +719,7 @@
      "name": "minimax_h3_ref_lora_rank_256_bf16",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/220f5c3bbb97",
+     "url": "https://pan.quark.cn/s/b2671d67525c",
      "code": "",
      "note": "",
      "files": [
@@ -539,7 +731,7 @@
      "name": "minimax_H3_Ripple-v1",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/be4607e478bd",
+     "url": "https://pan.quark.cn/s/a40b80deed06",
      "code": "",
      "note": "",
      "files": [
@@ -551,7 +743,7 @@
      "name": "minimax_h3_taomate_3step_lora_avg_rank_19_bf16",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/15a36c59a908",
+     "url": "https://pan.quark.cn/s/30d1180add21",
      "code": "",
      "note": "",
      "files": [
@@ -563,7 +755,7 @@
      "name": "minimax_h3_temporal_expansion_step375_r16",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/645584f31a53",
+     "url": "https://pan.quark.cn/s/91b189f1c4e9",
      "code": "",
      "note": "",
      "files": [
@@ -575,7 +767,7 @@
      "name": "minimax_h3_video_vae_int8_convrot",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/e4a983f087e0",
+     "url": "https://pan.quark.cn/s/19b7cd500e7f",
      "code": "",
      "note": "",
      "files": [
@@ -587,11 +779,11 @@
      "name": "model",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/1b8d8724e31a",
+     "url": "https://pan.quark.cn/s/b05cf17e983d",
      "code": "",
-     "note": "",
+     "note": "h3_ltx_adapter 适配器权重（Skill 指定例外目录），补入时误放宋玉 lora 目录，已纠正",
      "files": [
-      "loras/H3/人物/宋玉/model.safetensors"
+      "h3_ltx_adapter/model.safetensors"
      ]
     },
     {
@@ -599,7 +791,7 @@
      "name": "pika_h3_flex_fl2va_v1_avg_rank_56_bf16",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/66b231f5e6a5",
+     "url": "https://pan.quark.cn/s/084582d5b3f0",
      "code": "",
      "note": "",
      "files": [
@@ -611,7 +803,7 @@
      "name": "pika_h3_flex_ref2va_v1_avg_rank_55_bf16",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/cfedc7383400",
+     "url": "https://pan.quark.cn/s/44d092176ac2",
      "code": "",
      "note": "",
      "files": [
@@ -623,12 +815,12 @@
      "name": "qwen3.5_9b_w4a8_gptq 等 2 个",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/20a76f0a5dc2",
+     "url": "https://pan.quark.cn/s/71361f5c8b34",
      "code": "",
      "note": "",
      "files": [
       "text_encoders/H3/qwen3.5_9b_w4a8_gptq.safetensors",
-      "text_encoders/qwen3.5_9b_w4a8_gptq.safetensors"
+      "text_encoders/H3/qwen3.5_9b_w4a8_gptq.safetensors"
      ]
     },
     {
@@ -636,7 +828,7 @@
      "name": "qwen3vl_32b_minimax_h3_int8_convrot",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/4a756a7b9ff4",
+     "url": "https://pan.quark.cn/s/7a7e764e4ead",
      "code": "",
      "note": "",
      "files": [
@@ -648,7 +840,7 @@
      "name": "qwen3vl_32b_minimax_h3_nvfp4_awq",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/5429ae784fac",
+     "url": "https://pan.quark.cn/s/801ebe1b322e",
      "code": "",
      "note": "",
      "files": [
@@ -660,11 +852,479 @@
      "name": "taeh3_decoder",
      "group": "h3",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/2c9474395383",
+     "url": "https://pan.quark.cn/s/61ee6fdf3ccc",
      "code": "",
      "note": "",
      "files": [
       "vae_approx/taeh3_decoder.safetensors"
+     ]
+    },
+    {
+     "id": "f_b69e937547",
+     "name": "MiniMax-H3-FL2VA-Acc-8Step",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/7e8652ca9272",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "pdd_acc/MiniMax-H3-FL2VA-Acc-8Step.safetensors"
+     ]
+    },
+    {
+     "id": "f_1de8625d37",
+     "name": "MiniMax-H3-Ref2VA-Acc-8Step",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/894df3b88bbf",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "pdd_acc/MiniMax-H3-Ref2VA-Acc-8Step.safetensors"
+     ]
+    },
+    {
+     "id": "f_658a1c5993",
+     "name": "fastvideo_fasth3_8step_v2_pruned_int8_convrot",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/ebdba5d0ed3d",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/fastvideo_fasth3_8step_v2_pruned_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_72388f8f92",
+     "name": "minimax-H3-image-高清放大_GH",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/60be53533436",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/H3/minimax-H3-image-高清放大_GH.safetensors"
+     ]
+    },
+    {
+     "id": "f_2ce0ce0d8e",
+     "name": "minimax_h3_fastvideo_vsa_datafree_1300step_4step_int8_convrot",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/79b09a3c6204",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/minimax_h3_fastvideo_vsa_datafree_1300step_4step_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_14f217bd9d",
+     "name": "minimax_h3_fl2v_turbo_4step_v1.2_768p_comfyui_bf16",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/91ce51424826",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/H3/Kijai/minimax_h3_fl2v_turbo_4step_v1.2_768p_comfyui_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_211ac338a8",
+     "name": "minimax_h3_fl2v_turbo_4step_v1.3_768p_comfyui_bf16",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/39040e4f54eb",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/H3/Kijai/minimax_h3_fl2v_turbo_4step_v1.3_768p_comfyui_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_c46556a9c6",
+     "name": "minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/856fc20bac68",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/H3/Kijai/minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_54dc022e96",
+     "name": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/f4f0b4acfdf6",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/H3/Kijai/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_47d0e5793f",
+     "name": "minimax_h3_fl2v_turbo_8step_v1.1_768p_comfyui_bf16",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/cdebbec0c1b4",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/H3/Kijai/minimax_h3_fl2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_09f240f6d9",
+     "name": "minimax_h3_fl2v_turbo_8step_v1.2_768p_pruned_avg_rank_24_bf16",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/c7df43491834",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/H3/Kijai/minimax_h3_fl2v_turbo_8step_v1.2_768p_pruned_avg_rank_24_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_9c652b0312",
+     "name": "minimax_h3_fl2va_pdd_acc_8step_comfyui",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/eb18e2c004ab",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "pdd_acc/minimax_h3_fl2va_pdd_acc_8step_comfyui.safetensors"
+     ]
+    },
+    {
+     "id": "f_87925ddd2b",
+     "name": "minimax_h3_fl2va_pruned_w4a8_mixed",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/b69b0262d24c",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/minimax_h3_fl2va_pruned_w4a8_mixed.safetensors"
+     ]
+    },
+    {
+     "id": "f_e2990767a3",
+     "name": "minimax_h3_fl2va_pruned_w6a8",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/2bb790fbc4d8",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/minimax_h3_fl2va_pruned_w6a8.safetensors"
+     ]
+    },
+    {
+     "id": "f_9ee249b9a4",
+     "name": "minimax_h3_fl2va_turboh3_i2va_pruned_int8_convrot",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/fd88f55e1c8b",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/minimax_h3_fl2va_turboh3_i2va_pruned_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_475ba47a3d",
+     "name": "minimax_h3_flf2v_lora_v1",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/9b7eb52a4761",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/H3/minimax_h3_flf2v_lora_v1.safetensors"
+     ]
+    },
+    {
+     "id": "f_7c69715e6c",
+     "name": "minimax_h3_fun_controlnet_union_2.0_pruned_bf16",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/c90cc4e28cfd",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "controlnet/minimax_h3_fun_controlnet_union_2.0_pruned_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_7fd89652ab",
+     "name": "minimax_h3_fun_controlnet_union_2.0_pruned_int8_convrot",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/b6421f08f81e",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "controlnet/minimax_h3_fun_controlnet_union_2.0_pruned_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_4cdc979bf3",
+     "name": "minimax_h3_fun_controlnet_union_pruned_bf16",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/f794708c4b65",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "controlnet/minimax_h3_fun_controlnet_union_pruned_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_611cc47bb9",
+     "name": "minimax_h3_fused_refdelta_r1024_turbo8_mystic07_int8_convrot",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/402c6844140f",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/minimax_h3_fused_refdelta_r1024_turbo8_mystic07_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_1cce4c4c88",
+     "name": "minimax_h3_image_pruned_w4a8",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/8d700a70589d",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/minimax_h3_image_pruned_w4a8.safetensors"
+     ]
+    },
+    {
+     "id": "f_b0a827efc1",
+     "name": "minimax_h3_lightvae_lite_encoder_fp16",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/6775dd18b850",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "vae/minimax_h3_lightvae_lite_encoder_fp16.safetensors"
+     ]
+    },
+    {
+     "id": "f_1d07d41365",
+     "name": "minimax_h3_mt_video_vae_int8_convrot",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/e823d500c84e",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "vae/minimax_h3_mt_video_vae_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_5c344822a6",
+     "name": "minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/6ad7e7b09195",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/H3/minimax_h3_ref2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_4db34fef61",
+     "name": "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/d3f598d96486",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/H3/minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_dd0d22aff2",
+     "name": "minimax_h3_ref2v_turbo_8step_v1.1_768p_bf16",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/a03f27b24c5c",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/H3/minimax_h3_ref2v_turbo_8step_v1.1_768p_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_6cc981e62d",
+     "name": "minimax_h3_ref2va_pdd_acc_8step_comfyui",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/5e7fd27cb53b",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "pdd_acc/minimax_h3_ref2va_pdd_acc_8step_comfyui.safetensors"
+     ]
+    },
+    {
+     "id": "f_29710f122d",
+     "name": "minimax_h3_ref2va_pruned_w4a8_mixed",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/df598eb3e578",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/minimax_h3_ref2va_pruned_w4a8_mixed.safetensors"
+     ]
+    },
+    {
+     "id": "f_78c108d631",
+     "name": "minimax_h3_ref2va_pruned_w6a8",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/5a45192a8731",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/minimax_h3_ref2va_pruned_w6a8.safetensors"
+     ]
+    },
+    {
+     "id": "f_d8b5267bb2",
+     "name": "minimax_h3_ref2va_pruned_w6a8_g32",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/b8e6ef0dd04e",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/minimax_h3_ref2va_pruned_w6a8_g32.safetensors"
+     ]
+    },
+    {
+     "id": "f_bb9698fcb1",
+     "name": "minimax_h3_turbo_v4_step600",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/3bbf7012eb72",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/minimax_h3_turbo_v4_step600.safetensors"
+     ]
+    },
+    {
+     "id": "f_644f5573b5",
+     "name": "minimax_h3_turbo_v4_step600_ema",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/d77442645aaa",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/minimax_h3_turbo_v4_step600_ema.safetensors"
+     ]
+    },
+    {
+     "id": "f_798574691d",
+     "name": "minimax_h3_video_vae_fp16",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/1b5d6477559f",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "vae/minimax_h3_video_vae_fp16.safetensors"
+     ]
+    },
+    {
+     "id": "f_dda6d4e4c7",
+     "name": "minimax_h3_video_vae_int8_convrot_v1",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/70f735ae447d",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "vae/minimax_h3_video_vae_int8_convrot_v1.safetensors"
+     ]
+    },
+    {
+     "id": "f_1b7f5fefa5",
+     "name": "mtvedit_h3_ref2va_v1.0",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/cb0968cb74ef",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/H3/mtvedit_h3_ref2va_v1.0.safetensors"
+     ]
+    },
+    {
+     "id": "f_76fa1a3087",
+     "name": "pika_h3_flex_turbo_8step_hd_ref2va",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/4bf5b8a72fb7",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/H3/pika_h3_flex_turbo_8step_hd_ref2va.safetensors"
+     ]
+    },
+    {
+     "id": "f_928cd2c2c9",
+     "name": "qwen3vl_32b_heretic_minimax_h3_nvfp4",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/7dcf76da2687",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "text_encoders/qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors"
+     ]
+    },
+    {
+     "id": "f_7b79418d40",
+     "name": "qwen3vl_32b_minimax_h3-Q2_K_M",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/6c4732a7f93b",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "text_encoders/qwen3vl_32b_minimax_h3-Q2_K_M.gguf"
+     ]
+    },
+    {
+     "id": "f_be5d20ff6b",
+     "name": "viggle_remake_swap_pruned_int8_convrot",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/9b81c38ca729",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/H3/viggle_remake_swap_pruned_int8_convrot.safetensors"
      ]
     }
    ]
@@ -674,28 +1334,15 @@
    "name": "LTX 2.5",
    "entries": [
     {
-     "id": "p_ltx_pack",
-     "name": "LTX2.5 整包",
+     "id": "f_5219500e12",
+     "name": "LTX25_Ripple_v11",
      "group": "ltx",
-     "kind": "pack",
-     "url": "https://pan.quark.cn/s/57c09bc64939",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/b9803a9adf23",
      "code": "",
-     "note": "整包下载，含 14 个未单独发链接的文件",
+     "note": "由原整包拆出（整包链接作废），网盘真源有独立分享",
      "files": [
-      "loras/ltx2.5/LTX-2.3-OmniNFT-RL-Lora_bf16.safetensors",
-      "loras/ltx2.5/LTX25_Ripple_v11.safetensors",
-      "loras/ltx2.5/ltx-2-19b-ic-lora-detailer.safetensors",
-      "loras/ltx2.5/ltx-2.5-22b-ic-lora-restore-1.0.safetensors",
-      "loras/ltx2.5/ltx2.3-transition.safetensors",
-      "loras/ltx2.5/凡人角色/LTX2.3-宋玉/ltx2.3宋玉触发词songyu.safetensors",
-      "loras/ltx2.5/凡人角色/LTX2.3-梅凝/ltx2.3梅凝触发词meining.safetensors",
-      "loras/ltx2.5/凡人角色/LTX2.3-紫灵/ltx2.3紫灵触发词ziling.safetensors",
-      "loras/ltx2.5/凡人角色/LTX2.3-银月/LTX2.3银月.safetensors",
-      "loras/ltx2.5/凡人角色/LTX2.3_如嫣/ltx2.3燕如嫣触发词ruyan.safetensors",
-      "loras/ltx2.5/凡人角色/LTX2.3慕沛灵/ltx2.3慕沛灵触发词peiling.safetensors",
-      "loras/ltx2.5/凡人角色/LTX2.3韩立、南宫婉/ltx2.3韩立南宫婉双人lora.safetensors",
-      "loras/ltx2.5/凡人角色/ltx2.3韩立触发词hanli.safetensors",
-      "model_patches/ltx-2.5-duration-head-bf16.safetensors"
+      "loras/ltx2.5/LTX25_Ripple_v11.safetensors"
      ]
     },
     {
@@ -703,7 +1350,7 @@
      "name": "Best_FaceID_CharacterSheet_v1.0_LoRA",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/fb53d4abf9b9",
+     "url": "https://pan.quark.cn/s/31b878f32aa0",
      "code": "",
      "note": "",
      "files": [
@@ -715,7 +1362,7 @@
      "name": "Best_FaceID_v1.0_LoRA",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/4e91897ea286",
+     "url": "https://pan.quark.cn/s/6f3258372cac",
      "code": "",
      "note": "",
      "files": [
@@ -727,7 +1374,7 @@
      "name": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/8de228e4b472",
+     "url": "https://pan.quark.cn/s/3f13f0e6f5af",
      "code": "",
      "note": "",
      "files": [
@@ -739,7 +1386,7 @@
      "name": "head_swap_ltx25_r128_v1",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/635f80918675",
+     "url": "https://pan.quark.cn/s/1404587cb5cb",
      "code": "",
      "note": "",
      "files": [
@@ -751,7 +1398,7 @@
      "name": "head_swap_ltx25_r128_v1.1",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/634ec6140514",
+     "url": "https://pan.quark.cn/s/448c8f0fbd35",
      "code": "",
      "note": "",
      "files": [
@@ -763,7 +1410,7 @@
      "name": "head_swap_ltx25_r64_v1",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/4b64728b66c8",
+     "url": "https://pan.quark.cn/s/fb99b15137a5",
      "code": "",
      "note": "",
      "files": [
@@ -775,7 +1422,7 @@
      "name": "head_swap_ltx25_r64_v1.1",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/8264d9068339",
+     "url": "https://pan.quark.cn/s/a7835572e2c4",
      "code": "",
      "note": "",
      "files": [
@@ -787,7 +1434,7 @@
      "name": "ltx-2.3-22b-ic-lora-motion-track-control-ref0.5",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/33f641e10a71",
+     "url": "https://pan.quark.cn/s/980bffea2139",
      "code": "",
      "note": "",
      "files": [
@@ -799,7 +1446,7 @@
      "name": "ltx-2.3-22b-ic-lora-union-control-ref0.5",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/62f98dcf94c4",
+     "url": "https://pan.quark.cn/s/386df0210ced",
      "code": "",
      "note": "",
      "files": [
@@ -811,7 +1458,7 @@
      "name": "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/479284fac913",
+     "url": "https://pan.quark.cn/s/569dc5ba0772",
      "code": "",
      "note": "",
      "files": [
@@ -823,7 +1470,7 @@
      "name": "ltx-2.5-22b-ic-lora-clean-plate-1.0",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/548372ba6833",
+     "url": "https://pan.quark.cn/s/f46c85156573",
      "code": "",
      "note": "",
      "files": [
@@ -835,7 +1482,7 @@
      "name": "ltx-2.5-22b-ic-lora-deblur-0.9",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/b5a554a69aed",
+     "url": "https://pan.quark.cn/s/b8271c052a51",
      "code": "",
      "note": "",
      "files": [
@@ -847,7 +1494,7 @@
      "name": "ltx-2.5-22b-ic-lora-decompression-0.9",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/6bb00e064eee",
+     "url": "https://pan.quark.cn/s/a8d03ec29e51",
      "code": "",
      "note": "",
      "files": [
@@ -859,7 +1506,7 @@
      "name": "ltx-2.5-22b-ic-lora-ingredients-0.9",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/018250fe6eda",
+     "url": "https://pan.quark.cn/s/09821cc00f7e",
      "code": "",
      "note": "",
      "files": [
@@ -871,7 +1518,7 @@
      "name": "ltx-2.5-22b-lora-cinemagraph-0.9",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/041c00aaf6b4",
+     "url": "https://pan.quark.cn/s/31e28243f2b4",
      "code": "",
      "note": "",
      "files": [
@@ -883,7 +1530,7 @@
      "name": "ltx-2.5-audio-vae-bf16",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/1acbd6870dc3",
+     "url": "https://pan.quark.cn/s/ce365408d00d",
      "code": "",
      "note": "",
      "files": [
@@ -891,11 +1538,23 @@
      ]
     },
     {
+     "id": "f_fbf314b1cb",
+     "name": "LTX-2.5-Licon-MSR-V1",
+     "group": "ltx",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/9ad629713eb8",
+     "code": "",
+     "note": "LTX-2.5 多主体参考 MSR LoRA（rank128/1.31GB，官方放 loras/，需 ComfyUI-LTX2.5-MSR 节点）。原误放 diffusion_models 且错归 upscale 组，已纠正",
+     "files": [
+      "loras/ltx2.5/LTX-2.5-Licon-MSR-V1.safetensors"
+     ]
+    },
+    {
      "id": "f_e8d78a0ffc",
      "name": "LTX-2.5-Licon-MSR-V2",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/f1fa793dde40",
+     "url": "https://pan.quark.cn/s/51e06e8c6c67",
      "code": "",
      "note": "",
      "files": [
@@ -907,7 +1566,7 @@
      "name": "ltx-2.5-video-vae-bf16",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/9b83550981d9",
+     "url": "https://pan.quark.cn/s/8a2b842182d1",
      "code": "",
      "note": "",
      "files": [
@@ -919,7 +1578,7 @@
      "name": "ltx-2.5-video-vae-conv-bf16",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/86b7f411a513",
+     "url": "https://pan.quark.cn/s/ee7e93690893",
      "code": "",
      "note": "",
      "files": [
@@ -931,7 +1590,7 @@
      "name": "taeltx2_3",
      "group": "ltx",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/92d8c2e9017f",
+     "url": "https://pan.quark.cn/s/ee60a7fcf670",
      "code": "",
      "note": "",
      "files": [
@@ -949,11 +1608,227 @@
      "name": "krea2_turbo_int8_convrot",
      "group": "krea",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/6c1c5fed7bb1",
+     "url": "https://pan.quark.cn/s/f58ec77138bb",
      "code": "",
      "note": "",
      "files": [
       "diffusion_models/krea2_turbo_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_86a465252a",
+     "name": "Krea2_Anything2RealCharacters-V3",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/25eb3f648c18",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/Krea2_Anything2RealCharacters-V3.safetensors"
+     ]
+    },
+    {
+     "id": "f_c84996a36e",
+     "name": "QuadView_krea2_v1",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/0e973958d617",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/QuadView_krea2_v1.safetensors"
+     ]
+    },
+    {
+     "id": "f_3fcb4725a8",
+     "name": "krea2_darkbrush",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/3a9a3921da4a",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/官/krea2_darkbrush.safetensors"
+     ]
+    },
+    {
+     "id": "f_2420b77eb6",
+     "name": "krea2_dotmatrix",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/8d4568944f58",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/官/krea2_dotmatrix.safetensors"
+     ]
+    },
+    {
+     "id": "f_ab960bfdb3",
+     "name": "krea2_identity_edit_v1_2",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/b5cfa393af66",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/krea2_identity_edit_v1_2.safetensors"
+     ]
+    },
+    {
+     "id": "f_8a7c09dcd9",
+     "name": "krea2_identity_edit_v1_2_r128",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/2fb2bb638c5c",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/krea2_identity_edit_v1_2_r128.safetensors"
+     ]
+    },
+    {
+     "id": "f_322787893c",
+     "name": "krea2_identity_edit_v1_2_r64",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/f9c0774ccb7a",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/krea2_identity_edit_v1_2_r64.safetensors"
+     ]
+    },
+    {
+     "id": "f_3434bb84df",
+     "name": "krea2_kidsdrawing",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/907534036c67",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/官/krea2_kidsdrawing.safetensors"
+     ]
+    },
+    {
+     "id": "f_a94b625576",
+     "name": "krea2_neondrip",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/fe8acb96017d",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/官/krea2_neondrip.safetensors"
+     ]
+    },
+    {
+     "id": "f_b2995ae99f",
+     "name": "krea2_rainywindow",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/60b0b7191635",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/官/krea2_rainywindow.safetensors"
+     ]
+    },
+    {
+     "id": "f_33bdc4fd6c",
+     "name": "krea2_raw_int8_convrot",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/cd73c591c900",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/krea2_raw_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_492c846c91",
+     "name": "krea2_retroanime",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/7e5e0a917c47",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/官/krea2_retroanime.safetensors"
+     ]
+    },
+    {
+     "id": "f_5f65cf7d7b",
+     "name": "krea2_softwatercolor",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/668c758e0f89",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/官/krea2_softwatercolor.safetensors"
+     ]
+    },
+    {
+     "id": "f_4a8761f713",
+     "name": "krea2_style_reference",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/abfcae488c9b",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/krea2_style_reference.safetensors"
+     ]
+    },
+    {
+     "id": "f_33c9e99bab",
+     "name": "krea2_sunsetblur",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/4a1a18a9fc7d",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/官/krea2_sunsetblur.safetensors"
+     ]
+    },
+    {
+     "id": "f_556af51a72",
+     "name": "krea2_turbo_lora_rank_64_bf16",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/55efe37289a2",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/官/krea2_turbo_lora_rank_64_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_371f5c1677",
+     "name": "krea2_turbo_openpose_controlnet",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/9af1527bd303",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/krea2_turbo_openpose_controlnet.safetensors"
+     ]
+    },
+    {
+     "id": "f_4877a84ccc",
+     "name": "krea2_vintagetarot",
+     "group": "krea",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/105ab8bbe717",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/官/krea2_vintagetarot.safetensors"
      ]
     }
    ]
@@ -967,7 +1842,7 @@
      "name": "flux2-vae",
      "group": "flux",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/a0f76d36e656",
+     "url": "https://pan.quark.cn/s/5a0c8956b79b",
      "code": "",
      "note": "",
      "files": [
@@ -979,11 +1854,59 @@
      "name": "flux2-vae_small",
      "group": "flux",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/6b5438631424",
+     "url": "https://pan.quark.cn/s/5279cec7ffa0",
      "code": "",
      "note": "",
      "files": [
       "vae/flux2-vae_small.safetensors"
+     ]
+    },
+    {
+     "id": "f_4c19c9d56b",
+     "name": "flux3_image_klein_base_int8_convrot",
+     "group": "flux",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/a0282da56ec7",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/flux3_image_klein_base_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_b47e176336",
+     "name": "flux3_image_klein_sd_bf16",
+     "group": "flux",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/c2b9b59fbf96",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/Flux3/flux3_image_klein_sd_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_152c5cb74f",
+     "name": "flux3_image_klein_sd_int8_convrot",
+     "group": "flux",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/f37e02bc0385",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/flux3_image_klein_sd_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_f2090176e6",
+     "name": "qwen3.5_9b_flux3_prompt_upsampler_w4a8",
+     "group": "flux",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/678c731c7d37",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "text_encoders/Flux3/qwen3.5_9b_flux3_prompt_upsampler_w4a8.safetensors"
      ]
     }
    ]
@@ -997,7 +1920,7 @@
      "name": "moss_image_color_depth_control",
      "group": "moss",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/8b5ee2e8dcbb",
+     "url": "https://pan.quark.cn/s/b3a616f481da",
      "code": "",
      "note": "",
      "files": [
@@ -1009,7 +1932,7 @@
      "name": "moss_image_edit_lora_rank_64_bf16",
      "group": "moss",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/4e5ff7306c68",
+     "url": "https://pan.quark.cn/s/827dd097b6a8",
      "code": "",
      "note": "",
      "files": [
@@ -1021,7 +1944,7 @@
      "name": "moss_image_sft_bf16",
      "group": "moss",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/b8f8869328b7",
+     "url": "https://pan.quark.cn/s/6c142468c7a1",
      "code": "",
      "note": "",
      "files": [
@@ -1033,7 +1956,7 @@
      "name": "moss_image_sft_int8_convrot",
      "group": "moss",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/37d7a9219c53",
+     "url": "https://pan.quark.cn/s/7ad573a7f87a",
      "code": "",
      "note": "",
      "files": [
@@ -1051,7 +1974,7 @@
      "name": "h3_upscaler_lms_v0.1",
      "group": "upscale",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/8548f46334e6",
+     "url": "https://pan.quark.cn/s/0592fb17b223",
      "code": "",
      "note": "",
      "files": [
@@ -1063,7 +1986,7 @@
      "name": "ltx-2.5-22b-ic-lora-pixel-spatial-upscaler-x2-1.0",
      "group": "upscale",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/1b75f38e197d",
+     "url": "https://pan.quark.cn/s/3f6e20665b74",
      "code": "",
      "note": "",
      "files": [
@@ -1075,7 +1998,7 @@
      "name": "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0",
      "group": "upscale",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/8610ea97a857",
+     "url": "https://pan.quark.cn/s/9b7024553188",
      "code": "",
      "note": "",
      "files": [
@@ -1087,7 +2010,7 @@
      "name": "ltx-2.5-latent-temporal-upscaler-x2-bf16-1.0",
      "group": "upscale",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/496c787eda30",
+     "url": "https://pan.quark.cn/s/db12e1dc227e",
      "code": "",
      "note": "",
      "files": [
@@ -1099,7 +2022,7 @@
      "name": "minimax_h3_latent_upscaler_3d_bf16",
      "group": "upscale",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/966ee2ac8379",
+     "url": "https://pan.quark.cn/s/ef3980a9e547",
      "code": "",
      "note": "",
      "files": [
@@ -1111,11 +2034,11 @@
      "name": "minimax_h3_latent_upscaler_3d_conv_v1_bf16 等 2 个",
      "group": "upscale",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/06322672ca5b",
+     "url": "https://pan.quark.cn/s/79fe1d8f7b26",
      "code": "",
      "note": "",
      "files": [
-      "latent_upscale_models/2k/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
+      "latent_upscale_models/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
       "latent_upscale_models/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors"
      ]
     },
@@ -1124,7 +2047,7 @@
      "name": "minimax_h3_latent_upscaler_3d_conv_v1_fp16",
      "group": "upscale",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/c0c6433eb694",
+     "url": "https://pan.quark.cn/s/c02e3da60193",
      "code": "",
      "note": "",
      "files": [
@@ -1136,7 +2059,7 @@
      "name": "minimax_h3_latent_upscaler_3d_fp16",
      "group": "upscale",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/17c80fa259db",
+     "url": "https://pan.quark.cn/s/9d962b224e1c",
      "code": "",
      "note": "",
      "files": [
@@ -1148,7 +2071,7 @@
      "name": "relayvsr_flash_vae_x2_fp32",
      "group": "upscale",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/f39240e8b9d1",
+     "url": "https://pan.quark.cn/s/3e6a022f42f1",
      "code": "",
      "note": "",
      "files": [
@@ -1160,7 +2083,7 @@
      "name": "relayvsr_flash_vae_x4_fp32",
      "group": "upscale",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/ecca250d446b",
+     "url": "https://pan.quark.cn/s/eb9f5d32f0bb",
      "code": "",
      "note": "",
      "files": [
@@ -1172,7 +2095,7 @@
      "name": "relayvsr_x2_lightx2v_int8_convrot",
      "group": "upscale",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/7ba5723bfac6",
+     "url": "https://pan.quark.cn/s/708ead9ea2a1",
      "code": "",
      "note": "",
      "files": [
@@ -1184,11 +2107,191 @@
      "name": "relayvsr_x4_int8_convrot",
      "group": "upscale",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/b74004ea932c",
+     "url": "https://pan.quark.cn/s/b8f7aeb8ee58",
      "code": "",
      "note": "",
      "files": [
       "diffusion_models/放大/relayvsr_x4_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_334ea9f39d",
+     "name": "h3_upscaler_sharpness_2000steps_v0.1_fp32",
+     "group": "upscale",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/449c51ae3de2",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "latent_upscale_models/h3_upscaler_sharpness_2000steps_v0.1_fp32.safetensors"
+     ]
+    },
+    {
+     "id": "f_d3aa9f2ebb",
+     "name": "kandinsky6_sr_latent_upscaler_x2_bf16",
+     "group": "upscale",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/e4e563d8d461",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "latent_upscale_models/kandinsky-sr/kandinsky6_sr_latent_upscaler_x2_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_ccf4ba692d",
+     "name": "kandinsky6_sr_latent_upscaler_x4_bf16",
+     "group": "upscale",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/19894aa59987",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "latent_upscale_models/kandinsky-sr/kandinsky6_sr_latent_upscaler_x4_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_830685be06",
+     "name": "kandinsky6_vsr_2.0_distilled2steps_int8_convrot",
+     "group": "upscale",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/0b6c98daef17",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/kandinsky-sr/kandinsky6_vsr_2.0_distilled2steps_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_021b405c93",
+     "name": "kandinsky_image_sr_2.0_int8_convrot",
+     "group": "upscale",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/0cad4d37b8e3",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/kandinsky-sr/kandinsky_image_sr_2.0_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_cc042fe3aa",
+     "name": "kandinsky_kvae_3d_2.0_t4s16_bf16",
+     "group": "upscale",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/f69b6eb2f5dd",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "vae/kandinsky-sr/kandinsky_kvae_3d_2.0_t4s16_bf16.safetensors"
+     ]
+    },
+    {
+     "id": "f_fbdc176af4",
+     "name": "seedvr2_3b_int8_convrot",
+     "group": "upscale",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/e0f3e65eb74f",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/seedvr/seedvr2_3b_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_0794e4ca05",
+     "name": "seedvr2_7b_int8_convrot",
+     "group": "upscale",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/2111b14336ef",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/seedvr/seedvr2_7b_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_abcf83969f",
+     "name": "seedvr2_ema_vae_fp16",
+     "group": "upscale",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/1c13472f12b9",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "vae/Seed2/seedvr2_ema_vae_fp16.safetensors"
+     ]
+    },
+    {
+     "id": "f_8ec84202f3",
+     "name": "sharp_curve_branches",
+     "group": "upscale",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/2cd577a79059",
+     "code": "",
+     "note": "",
+     "files": [
+      "loras/sharp_curve_branches.safetensors"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "interp",
+   "name": "帧插值 / 补帧",
+   "entries": [
+    {
+     "id": "f_6c8c59ee1c",
+     "name": "rife_v4.26",
+     "group": "interp",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/d40fd5f38c32",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收） | 帧插值(补帧)模型，从放大与超分组独立建类",
+     "files": [
+      "frame_interpolation/rife_v4.26.safetensors"
+     ]
+    },
+    {
+     "id": "f_527bc1688b",
+     "name": "film_net_fp16",
+     "group": "interp",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/741e0ecc69cc",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收） | 帧插值(补帧)模型，从放大与超分组独立建类",
+     "files": [
+      "frame_interpolation/film_net_fp16.safetensors"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bgremove",
+   "name": "抠图 / 去背景",
+   "entries": [
+    {
+     "id": "f_f149b8f4fd",
+     "name": "birefnet",
+     "group": "bgremove",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/846f858b852e",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收） | 抠图/去背景模型，从放大与超分组独立建类",
+     "files": [
+      "background_removal/birefnet.safetensors"
+     ]
+    },
+    {
+     "id": "f_9186777373",
+     "name": "lucida",
+     "group": "bgremove",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/84a170576311",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收） | 抠图/去背景模型，从放大与超分组独立建类",
+     "files": [
+      "background_removal/lucida.safetensors"
      ]
     }
    ]
@@ -1202,7 +2305,7 @@
      "name": "sheetsage2_bf16",
      "group": "audio",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/fcbd64b696b5",
+     "url": "https://pan.quark.cn/s/6e086abb3bac",
      "code": "",
      "note": "",
      "files": [
@@ -1214,7 +2317,7 @@
      "name": "whisper_large_v3_fp16",
      "group": "audio",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/78e528ab994f",
+     "url": "https://pan.quark.cn/s/2253569167bd",
      "code": "",
      "note": "",
      "files": [
@@ -1224,41 +2327,29 @@
    ]
   },
   {
-   "id": "ckpt",
-   "name": "检查点",
+   "id": "music",
+   "name": "音乐生成",
    "entries": [
     {
-     "id": "f_159d601177",
-     "name": "sam3.1_multiplex_int8_convrot_selective_fp16clip_fp32source",
-     "group": "ckpt",
+     "id": "f_fee2ee84e2",
+     "name": "ace_music_v1_flash_int8_convrot",
+     "group": "music",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/97694ae0f582",
+     "url": "https://pan.quark.cn/s/22fdeae5a3f0",
      "code": "",
-     "note": "",
+     "note": "ACE Music V1 Flash 音乐生成完整量化主模型（int8_convrot），口令 /~dcea3cydHs~:/；2026-12-14 按用户指定官方目录从 diffusion_models/ 改为 checkpoints/",
      "files": [
-      "checkpoints/sam3.1_multiplex_int8_convrot_selective_fp16clip_fp32source.safetensors"
-     ]
-    },
-    {
-     "id": "f_4bfe9021ab",
-     "name": "sdpose_wholebody_fp16",
-     "group": "ckpt",
-     "kind": "file",
-     "url": "https://pan.quark.cn/s/bcaf507fb53c",
-     "code": "",
-     "note": "",
-     "files": [
-      "checkpoints/sdpose_wholebody_fp16.safetensors"
+      "checkpoints/ace_music_v1_flash_int8_convrot.safetensors"
      ]
     },
     {
      "id": "f_082cb03afe",
      "name": "yue2_3b_bf16",
-     "group": "ckpt",
+     "group": "music",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/ae1ec97206bd",
+     "url": "https://pan.quark.cn/s/044306102cd1",
      "code": "",
-     "note": "",
+     "note": "YuE2-3B 歌词转歌曲音乐生成模型(m-a-p)，按用户指定归入音乐生成组",
      "files": [
       "checkpoints/yue2_3b_bf16.safetensors"
      ]
@@ -1266,43 +2357,227 @@
     {
      "id": "f_e735855cc2",
      "name": "yue2_3b_int8_convrot",
-     "group": "ckpt",
+     "group": "music",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/d383cd9898e3",
+     "url": "https://pan.quark.cn/s/52e2efd8a65d",
      "code": "",
-     "note": "",
+     "note": "YuE2-3B 歌词转歌曲音乐生成模型(m-a-p)，按用户指定归入音乐生成组",
      "files": [
       "checkpoints/yue2_3b_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_e48cf2d1f7",
+     "name": "ACE Music Flash提示词_Skill分享版",
+     "group": "music",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/cae2f74a3063",
+     "code": "",
+     "note": "ACE Music V1 Flash 提示词 Skill 分享包（非模型权重），口令 /~7c203cyohw~:/；2026-12-14 新增。files 留空：不写官方模型目录 key，不进官方安装目录筛选。",
+     "files": []
+    }
+   ]
+  },
+  {
+   "id": "ideogram",
+   "name": "Ideogram 4.6",
+   "entries": [
+    {
+     "id": "f_fd742bc09b",
+     "name": "ideogram_4.6_int8_convrot",
+     "group": "ideogram",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/2e3341e2edfd",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "diffusion_models/ideogram_4.6_int8_convrot.safetensors"
+     ]
+    },
+    {
+     "id": "f_7dd92074e3",
+     "name": "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16",
+     "group": "ideogram",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/3cf13ad090a4",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors"
      ]
     }
    ]
   },
   {
-   "id": "misc",
-   "name": "其它",
+   "id": "vocals",
+   "name": "人声分离",
    "entries": [
     {
      "id": "f_479f00b5d9",
      "name": "MelBandRoformer_fp16",
-     "group": "misc",
+     "group": "vocals",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/fcaa9dc57902",
+     "url": "https://pan.quark.cn/s/d2038ffe48e5",
      "code": "",
      "note": "",
      "files": [
       "diffusion_models/MelBandRoformer_fp16.safetensors"
      ]
+    }
+   ]
+  },
+  {
+   "id": "scenecut",
+   "name": "场景切分 / 镜头检测",
+   "entries": [
+    {
+     "id": "f_b69f933da0",
+     "name": "OmniShotCut_ckpt",
+     "group": "scenecut",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/980ed2b8f9c7",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "scenecut/OmniShotCut_ckpt.pth"
+     ]
     },
     {
-     "id": "f_8ec84202f3",
-     "name": "sharp_curve_branches",
-     "group": "misc",
+     "id": "f_770b43b509",
+     "name": "dinov3_vitl16_pretrain_lvd1689m",
+     "group": "scenecut",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/60bb5861d32d",
+     "url": "https://pan.quark.cn/s/0678d0575d8e",
      "code": "",
-     "note": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
      "files": [
-      "loras/sharp_curve_branches.safetensors"
+      "clip_vision/dinov3_vitl16_pretrain_lvd1689m.safetensors"
+     ]
+    },
+    {
+     "id": "f_b94d4d0b5b",
+     "name": "sscd_disc_large.torchscript",
+     "group": "scenecut",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/4608a6aeb8da",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "scenecut/sscd_disc_large.torchscript.pt"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vae",
+   "name": "VAE",
+   "entries": [
+    {
+     "id": "f_abd28e5d1c",
+     "name": "ae",
+     "group": "vae",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/534ab2645b8b",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "vae/kandinsky-sr/ae.safetensors"
+     ]
+    },
+    {
+     "id": "f_35801a94c1",
+     "name": "full_encoder_small_decoder",
+     "group": "vae",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/969f4566093d",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "vae/full_encoder_small_decoder.safetensors"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "controlnet",
+   "name": "ControlNet",
+   "entries": [
+    {
+     "id": "f_1a827c862d",
+     "name": "depth-control-lora",
+     "group": "controlnet",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/6fd9bfa60ace",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "loras/Krea/depth-control-lora.safetensors"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "textenc",
+   "name": "文本编码器",
+   "entries": [
+    {
+     "id": "f_ceace6fa54",
+     "name": "gemma4_e2b_it_int8_convrot",
+     "group": "textenc",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/6c0b1c74e68f",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "text_encoders/gemma4_e2b_it_int8_convrot.safetensors"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "segment",
+   "name": "图像分割",
+   "entries": [
+    {
+     "id": "f_a5d5059097",
+     "name": "sam3.1_multiplex_fp16",
+     "group": "segment",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/0869339364b2",
+     "code": "",
+     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "files": [
+      "checkpoints/sam3.1_multiplex_fp16.safetensors"
+     ]
+    },
+    {
+     "id": "f_159d601177",
+     "name": "sam3.1_multiplex_int8_convrot_selective_fp16clip_fp32source",
+     "group": "segment",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/cd6d233b0675",
+     "code": "",
+     "note": "与原 sam3.1_multiplex_fp16 同为图像分割模型，并入图像分割组",
+     "files": [
+      "checkpoints/sam3.1_multiplex_int8_convrot_selective_fp16clip_fp32source.safetensors"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pose",
+   "name": "姿态检测",
+   "entries": [
+    {
+     "id": "f_4bfe9021ab",
+     "name": "sdpose_wholebody_fp16",
+     "group": "pose",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/7bc2e8bd9d87",
+     "code": "",
+     "note": "SDPose 全身姿态检测模型(身体/手/脸关键点，配RT-DETRv4)，官方放 checkpoints/，按身份归姿态检测组",
+     "files": [
+      "checkpoints/sdpose_wholebody_fp16.safetensors"
      ]
     }
    ]

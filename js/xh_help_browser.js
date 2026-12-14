@@ -231,7 +231,7 @@ function injectCSS() {
 .xhhelp-body{display:flex;flex:1;min-height:0}
 
 /* 侧边栏 */
-.xhhelp-side{width:220px;border-right:1px solid var(--xh-border);overflow-y:auto;padding:6px 0;font-size:12.5px;flex:none;background:var(--xh-side)}
+.xhhelp-side{width:220px;border-right:1px solid var(--xh-border);overflow-y:auto;overflow-x:hidden;padding:6px 0;font-size:12.5px;flex:none;background:var(--xh-side)}
 .xhhelp-side .xhhelp-side-home{padding:6px 14px;cursor:pointer;color:var(--xh-text);font-weight:600;display:flex;align-items:center;gap:6px}
 .xhhelp-side .xhhelp-side-home:hover{background:var(--xh-hover)}
 .xhhelp-side .xhhelp-side-home.xhhelp-item-active{color:var(--xh-accent);background:var(--xh-hover)}
@@ -245,7 +245,7 @@ function injectCSS() {
 .xhhelp-side .xhhelp-grp-head .xhhelp-grp-count{font-size:10.5px;color:var(--xh-sub);opacity:.7}
 .xhhelp-side .xhhelp-grp-items{overflow:hidden}
 .xhhelp-side .xhhelp-grp-items.xhhelp-grp-collapsed{display:none}
-.xhhelp-side .xhhelp-item{padding:4px 14px 4px 28px;cursor:pointer;color:var(--xh-text);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xhhelp-side .xhhelp-item{position:relative;isolation:isolate;padding:4px 14px 4px 28px;cursor:pointer;color:var(--xh-text);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .18s ease,opacity .18s ease}
 .xhhelp-side .xhhelp-item:hover{background:var(--xh-hover);opacity:1}
 .xhhelp-side .xhhelp-item.xhhelp-item-active{color:var(--xh-accent);opacity:1;background:var(--xh-hover)}
 /*  2026-11-23 两级折叠：顶层大类 → 子类 → 节点，子类缩进一层、字略小，视觉分层清楚 */
@@ -253,9 +253,9 @@ function injectCSS() {
 .xhhelp-side .xhhelp-sub .xhhelp-item{padding-left:44px}
 
 /* 主区 */
-.xhhelp-main{flex:1;overflow-y:auto;padding:16px 20px}
-.xhhelp-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;background:var(--xh-card);border:1px solid var(--xh-border);margin-bottom:6px;transition:background .12s}
-.xhhelp-card:hover{background:var(--xh-hover);border-color:var(--xh-primary)}
+.xhhelp-main{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px 20px}
+.xhhelp-card{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;background:var(--xh-card);border:1px solid var(--xh-border);margin-bottom:6px;transition:background .2s ease,border-color .2s ease,box-shadow .24s ease,transform .24s cubic-bezier(.22,1,.36,1)}
+.xhhelp-card:hover{background:var(--xh-hover);border-color:color-mix(in srgb,var(--xh-primary,#E8A33C) 55%,var(--xh-border));box-shadow:0 4px 14px rgba(0,0,0,.32);transform:translateY(-2px) scale(1.02);z-index:1}
 .xhhelp-card .xhhelp-card-ic{font-size:22px;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:var(--xh-chip-bg);border-radius:8px;flex:none}
 .xhhelp-card .xhhelp-card-t{flex:1;min-width:0}
 .xhhelp-card .xhhelp-card-n{font-weight:600;color:var(--xh-text);font-size:13px}
@@ -271,9 +271,12 @@ function injectCSS() {
 .xhhelp-btn-primary{background:var(--xh-rest,#1A1613) !important;color:var(--xh-on-rest,#fff) !important;border-color:var(--xh-rest-bd,rgba(255,255,255,.28)) !important}
 .xhhelp-btn-primary:hover{background:var(--xh-primary,#E8A33C) !important;color:var(--xh-on-primary,#1c1c1c) !important;border-color:var(--xh-primary,#E8A33C) !important;filter:none}
 
-/* ★ 2026-11-12：首页顶部「我们的初心」横幅 */
-.xhhelp-about{margin:0 0 14px;padding:11px 14px;border:1px solid var(--xh-primary);border-left:3px solid var(--xh-primary);border-radius:8px;background:color-mix(in srgb,var(--xh-primary) 10%,transparent)}
-.xhhelp-about h3{margin:0 0 4px;font-size:14px;color:var(--xh-primary);font-weight:700}
+/* ★ 2026-11-12：首页顶部「我们的初心」横幅
+   ★ 2026-12-12 档2：静置就给层次（左上浓→右下淡的双色渐变 + 收敛描边），
+   高级感靠「静」，悬停只负责提示「底下那行是个入口」，⛔ 不做大面积漫开谎报整块可点。 */
+.xhhelp-about{position:relative;isolation:isolate;overflow:hidden;margin:0 0 14px;padding:11px 14px;border:1px solid color-mix(in srgb,var(--xh-primary) 42%,var(--xh-border));border-left:3px solid var(--xh-primary);border-radius:8px;background:linear-gradient(135deg,color-mix(in srgb,var(--xh-primary) 18%,transparent) 0%,color-mix(in srgb,var(--xh-primary) 2%,transparent) 80%);transition:border-color .5s ease}
+.xhhelp-about h3{margin:0 0 4px;font-size:14px;color:color-mix(in srgb,var(--xh-primary) 58%,var(--xh-text));font-weight:700}
+/* 2026-12-12：标题不再直接用主色 —— 22% 主色底上主色字对比只有 2.6:1，掺 42% 正文色提亮到 5.5:1 */
 .xhhelp-about p{margin:0;font-size:12.5px;line-height:1.6;color:var(--xh-text)}
 .xhhelp-about a{color:var(--xh-accent);cursor:pointer;font-size:12px;margin-top:6px;display:inline-block}
 
@@ -304,6 +307,28 @@ function injectCSS() {
 .xhhelp-foot .xhhelp-foot-badges{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .xhhelp-foot .xhhelp-foot-fsp{flex:1}
 .xhhelp-foot .xhhelp-foot-ver{font-family:monospace}
+
+/* ★★ 2026-12-12：悬停漫开（第四种动效），与工作流浏览器行、模型管理器、侧栏类型树同源。
+   原理＝径向光斑 scale 放大（不是渐变流动），锚在行首「图标右缘」，父级已备好
+   relative + isolation:isolate + overflow:hidden 三件套，光斑 z-index:-1 压在底色上、文字下。
+   ⛔ 左栏只染不缩：.xhhelp-side 宽 220 + overflow-y:auto，行一旦 scale 就顶出横向滚动条
+      ⇒ 滚条占高 → 鼠标脱离 → :hover 丢失 → 缩回 → 每秒几十次死循环（侧栏抖动同款坑）。
+   帮助是阅读场景 ⇒ 只上「漫开」一种，⛔ 不上扫光 / 长转 / 呼吸。 */
+.xhhelp-card::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:radial-gradient(62% 150% at 4% 50%,color-mix(in srgb,var(--xh-primary,#E8A33C) 12%,transparent) 0%,transparent 70%);transform:scale(.5);transform-origin:4% 50%;opacity:0;transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .5s cubic-bezier(.22,1,.36,1)}
+.xhhelp-card:hover::before{opacity:1;transform:scale(2.1)}
+.xhhelp-side .xhhelp-item::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(72% 190% at 28px 50%,color-mix(in srgb,var(--xh-primary,#E8A33C) 26%,transparent) 0%,transparent 72%);transform:scale(.55);transform-origin:28px 50%;opacity:0;transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .5s cubic-bezier(.22,1,.36,1)}
+/* 当前项：常驻一层淡染当「你在这儿」的标记，但比悬停弱（悬停规则写在其后，压得住） */
+.xhhelp-side .xhhelp-item.xhhelp-item-active::before{opacity:.32;transform:scale(1.1)}
+.xhhelp-side .xhhelp-item:hover::before{opacity:1;transform:scale(1.9)}
+/* 「我们的初心」横幅：悬停时上层再漫一层淡光 + 描边提亮（左边主色条保持原色不参与过渡） */
+.xhhelp-about::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(80% 170% at 0% 12%,color-mix(in srgb,var(--xh-primary,#E8A33C) 14%,transparent) 0%,transparent 74%);transform:scale(.45);transform-origin:0% 0%;opacity:0;transition:opacity .6s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1)}
+.xhhelp-about:hover::before{opacity:1;transform:scale(2.6)}
+.xhhelp-about:hover{border-color:color-mix(in srgb,var(--xh-primary,#E8A33C) 85%,transparent);border-left-color:var(--xh-primary,#E8A33C)}
+@media (prefers-reduced-motion:reduce){
+  .xhhelp-card,.xhhelp-side .xhhelp-item,.xhhelp-about{transition:none}
+  .xhhelp-card:hover{transform:none}
+  .xhhelp-card::before,.xhhelp-side .xhhelp-item::before,.xhhelp-about::before{display:none}
+}
 `;
   const st = document.createElement("style");
   st.id = "xh-help-browser-css";

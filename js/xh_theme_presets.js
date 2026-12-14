@@ -19,6 +19,11 @@
   var LS_PRESET = "XH.Theme.preset";   // 2026-11-19 起默认 pine（松绿），新粉丝拿到就是松绿
   var LS_CUSTOM = "XH.Theme.custom";   // JSON: { "main": "#RRGGBB" }
   var LS_MODE = "XH.Help.theme";       // 明暗开关（settings_panel.js 的既有键）
+  // 2026-12-14：标题栏**质感**开关（与色相/明暗都正交）。
+  //   "gloss" = 金属光泽（默认）｜"flat" = 扁平纯色。
+  //   只写 html[data-xh-gloss] 一个属性，具体渐变由 xh_ui_kit.js 的 XH_TITLE_CSS 接管 ——
+  //   本模块不新增任何色值（三段明暗全部复用预设自带的 title/main/light）。
+  var LS_GLOSS = "XH.Theme.gloss";
   var EVT = "xh-theme-preset-change";
 
   // ── 颜色工具 ──────────────────────────────────────────────────────────
@@ -154,12 +159,18 @@
     } catch (e) { return false; }
   }
 
-  var state = { id: "pine", light: false, colors: null };
+  // 2026-12-14：质感开关。默认 gloss（新粉丝装完第一眼就是金属标题栏）。
+  function readGloss() {
+    try { return (localStorage.getItem(LS_GLOSS) || "gloss") !== "flat"; } catch (e) { return true; }
+  }
+
+  var state = { id: "pine", light: false, colors: null, gloss: true };
 
   // 写出当前生效的一整组 CSS 变量（变量名一律不动）
   function apply() {
     var id = getActiveId();
     var light = isLightMode();
+    var gloss = readGloss();
     var p = getPreset(id);
     var s = light ? p.light : p.dark;
     var onMain = pickOn(s.main);
@@ -175,6 +186,10 @@
     set("--xh-on-rest", "#ffffff");
     set("--xh-rest-bd", "rgba(255,255,255,.28)");
     set("--xh-accent-light", s.light);
+    //  2026-12-14：标题栏光泽层的强度（明暗两档）。浅色主题底色本来就亮，
+    //    再叠 30% 白会过曝、金字看不清 ⇒ 白光减到 14%、压黑减到 12%。
+    set("--xh-gloss-w", light ? "0.16" : "0.40");
+    set("--xh-gloss-d", light ? "0.11" : "0.30");
     // 复刻节点共用的 accent 契约变量（名字是契约，只换值）
     set("--pix-acc", s.main);
     //  标题**字**色：预设可指定（如黑底金字）；留空 ⇒ paintVueHeader 自动黑白。
@@ -182,9 +197,19 @@
     if (s.titleFg) set("--xh-title-fg", s.titleFg);
     else try { document.documentElement.style.removeProperty("--xh-title-fg"); } catch (e) {}
 
+    //  2026-12-14 质感：只挂一个属性，让 XH_TITLE_CSS 里那条规则决定标题栏怎么画。
+    //    ⛔ 不动 node.color / node.bgcolor —— 那两个会写进工作流 JSON，
+    //    改了粉丝用老存档打开就变样了。这里纯 CSS 层，存档零字节变化。
+    try {
+      var de = document.documentElement;
+      if (gloss) de.setAttribute("data-xh-gloss", "1");
+      else de.removeAttribute("data-xh-gloss");
+    } catch (e) {}
+
     state = {
       id: id,
       light: light,
+      gloss: gloss,
       colors: {
         main: s.main, title: s.title, light: s.light, deep: s.deep,
         onMain: onMain,
@@ -214,6 +239,13 @@
     return true;
   }
 
+  /** 2026-12-14：切标题栏质感（true=光泽 / false=扁平）。整包立刻生效，无需重画节点。 */
+  function setGloss(on) {
+    try { localStorage.setItem(LS_GLOSS, on ? "gloss" : "flat"); } catch (e) {}
+    apply();
+    return true;
+  }
+
   var API = {
     PRESETS: PRESETS,
     EVT: EVT,
@@ -222,6 +254,8 @@
     apply: apply,
     setPreset: setPreset,
     setCustom: setCustom,
+    setGloss: setGloss,
+    gloss: function () { return readGloss(); },
     getActiveId: getActiveId,
     getActiveName: function () { return getPreset(getActiveId()).name; },
     isLightMode: isLightMode,

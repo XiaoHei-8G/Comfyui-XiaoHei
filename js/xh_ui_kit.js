@@ -493,7 +493,10 @@ export function refreshVueTitles() {
                 // 这样即便 header 被重建、class 丢了，加粗 CSS 依然命中。
                 try {
                     const root = el.closest?.(".lg-node") || el.closest?.("[data-node-id]");
-                    if (root && root.dataset) root.dataset.xhFamily = "1";
+                    //  🔴 2026-12-12：值没变就别写。`dataset.x = 同一个值` 照样产生 mutation 记录，
+                    //    本函数被 observer 驱动的刷新链路每 200~300ms 调一次 ⇒ 白白让浏览器
+                    //    重算一遍 `[data-xh-family="1"]` 的样式规则（节点多时肉眼可见地卡）。
+                    if (root && root.dataset && root.dataset.xhFamily !== "1") root.dataset.xhFamily = "1";
                 } catch (e) { /* noop */ }
                 try { paintVueUnifiedTitle(el, cat); } catch (e) { /* 装饰失败不影响节点 */ }
             } else {
@@ -1285,9 +1288,10 @@ export const XH_BTN_ICON_WORDS = [
     [/^每次随机|^Random/i, "刷新"],
     [/^生成固定值|^Roll fixed/i, "锁定"],
     [/^用上次|^Reuse last/i, "历史"],
-    [/^起跑|^Start/i, "播放"],
+    [/^起点|^起始|^起跑|^Start|^From/i, "map-pin"],   //  2026-12-12 提示词表「起点 N」：图标用定位钉（12px 真机实测唯一既清楚又不像「按了就开跑」的）
     [/^分割|^Split/i, "拆分"],
-    [/^清空|^Clear/i, "删除"],
+    //  2026-12-12：`清` 单字也纳入（提示词表那颗原来纯文字，跟带图案的「起跑」不对称）
+    [/^清空?|^Clear/i, "删除"],
     [/^编辑|^Edit/i, "编辑"],
     [/^更新|^Update/i, "刷新"],
     [/^添加|^加|^Add/i, "加"],
@@ -1589,7 +1593,7 @@ export function ensureToolbarButtonCSS() {
     const st = document.createElement("style");
     st.id = "xh-tb-btn-css";
     st.textContent = `
-/* ── XiaoHei 家族顶栏按钮（门面 / 帮助 / 工作流 / 对齐线 四颗共用同一份样式）── */
+/* ── XiaoHei 家族顶栏按钮（门面 / 帮助 / 工作流 / 模型管理器 四颗共用同一份样式）── */
 /*  2026-11-11：常态配色 1:1 照抄 ComfyUI 官方顶栏按钮，用官方变量跟随主题。
    深色主题 = 底 #262729（近黑）+ 图案 #fff；浅色主题自动翻，不再硬编码自造灰。 */
 .comfyui-button.xh-tb{
@@ -3647,6 +3651,34 @@ const XH_TITLE_CSS = `
       外部 !important 胜过无 !important 的 inline ⇒ 哪怕页面没重启、旧 JS 还在画，
       这道黄条也立刻消失。官方 header surface 本来就没有背景图 ⇒ 零副作用。 */
 .bg-node-component-header-surface { background-image: none !important; }
+/* ② 2026-12-14 标题栏「质感」：光泽 = 在同一块底色上叠两层黑白半透明。
+      ⛔ 不换色、不新增色值 —— 底色还是节点自己的 header 底色（统一色 / 手动色），
+        只往上叠「竖向白顶+黑底」（金属圆面）和「斜向镜面亮带」（反光）。
+        所以色相区分、浅色主题、手动选过色的节点，全部照旧。
+      ⛔ 必须挂在 .lg-node-header（实测 h=28、radius=12、自身透明）上，**不能**挂
+         .bg-node-header —— 那个实测 h=739 是整节点容器，渐变会被拉成 739px 高的
+         一条竖渐变，标题栏只占顶部 4% ⇒ 反而更平（2026-12-14 踩过）。
+      ⛔ 不写 inline（paintVueUnifiedTitle 会主动清 inline 的 linear-gradient），
+        一律走这条 CSS 规则。
+      ⛔ 必须带 [data-xh-family="1"] / .xh-family-header 双重兜底：官方节点零影响。
+      开关 = html[data-xh-gloss="1"]，由 xh_theme_presets.js 的 apply() 写。 */
+[data-xh-gloss="1"] .lg-node[data-xh-family="1"] .lg-node-header,
+[data-xh-gloss="1"] .lg-node .lg-node-header.xh-family-header {
+  background-image:
+    linear-gradient(180deg,
+      rgba(255,255,255,var(--xh-gloss-w,.40)) 0%,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.40) * 0.26)) 33%,
+      rgba(255,255,255,0) 54%,
+      rgba(0,0,0,var(--xh-gloss-d,.30)) 100%),
+    linear-gradient(98deg,
+      rgba(0,0,0,calc(var(--xh-gloss-d,.30) * 1.25)) 0%,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.40) * 0.62)) 19%,
+      rgba(255,255,255,0) 45%,
+      rgba(0,0,0,calc(var(--xh-gloss-d,.30) * 0.8)) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.24),
+    inset 0 -1px 0 rgba(0,0,0,.30);
+}
 /* ② 家族唯一保留的差异：标题字加粗。font-weight 不改盒模型，不会把字推离重心。 */
 .lg-node-header.xh-family-header [data-testid="node-title"],
 .lg-node-header.xh-family-header [data-testid="node-title"] *,

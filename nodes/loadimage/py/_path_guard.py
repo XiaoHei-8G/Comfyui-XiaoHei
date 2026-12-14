@@ -526,24 +526,25 @@ def denied_message(path: str) -> str:
         # the last step covers a ComfyUI used from ANOTHER computer (--listen, a service): Browse
         # then opens its window on the ComfyUI PC's screen (review round 1, 2026-10-09)
         steps = (
-            "  - Workflow from someone else? Their folder is not on your PC: click Browse "
-            "on the node and pick a folder of your own.\n"
-            "  - Your own folder? Click Browse and pick it once. After that it always works.\n"
-            "  - No folder window opens (ComfyUI runs on another computer)? Add the folder to "
-            "\"folders\" in\n"
+            "  - 别人的工作流？对方的文件夹不在你这台电脑上：点节点上的「浏览」，"
+            "选一个你自己的文件夹。\n"
+            "  - 就是你自己的文件夹？点「浏览」选一次，之后一直能用。\n"
+            "  - 弹不出文件夹窗口（ComfyUI 跑在别的电脑上）？把文件夹加到\n"
             "    {config}\n"
+            "    里的 \"folders\" 那一项。\n"
         ).format(config=_config_path())
     else:
         steps = (
-            "  - Workflow from someone else? Their folder is not on your PC: type the path "
-            "of a folder of your own inside ComfyUI's input or output folder.\n"
-            "  - Your own folder somewhere else? This install has no folder dialog, so allow "
-            "it by hand: add it to \"folders\" (or set \"allow_any\": true) in\n"
+            "  - 别人的工作流？对方的文件夹不在你这台电脑上：直接手打一个你自己的"
+            "文件夹路径，放在 ComfyUI 的 input 或 output 文件夹里。\n"
+            "  - 是你自己的文件夹，但装在别处？这个环境没有文件夹选择窗口，只能手动放行："
+            "把它加到\n"
             "    {config}\n"
+            "    里的 \"folders\"（或把 \"allow_any\" 设成 true）。\n"
         ).format(config=_config_path())
     return (
-        "[XiaoHei] This folder is not approved on this PC, so it was not used:\n"
+        "[XiaoHei] 这个文件夹没在这台电脑上被放行，所以没有使用：\n"
         "  {path}\n".format(path=path)
         + steps
-        + "  ComfyUI's own input, output and temp folders always work."
+        + "  ComfyUI 自己的 input、output、temp 文件夹永远能用。"
     )

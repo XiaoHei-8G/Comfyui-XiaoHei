@@ -39,6 +39,7 @@ from PIL import ImageColor
 from nodes import MAX_RESOLUTION
 from comfy.utils import common_upscale
 from comfy import model_management
+from comfy_api.latest import io
 
 try:
     from server import PromptServer
@@ -119,38 +120,56 @@ def string_to_color(color_string: str) -> List[int]:
     return color_list
 
 
-class XHImageBatchMulti:
+class XHImageBatchMulti(io.ComfyNode):
     """动态输入口：不再有 inputcount / 「更新输入口」按钮。
 
     前端最后一个 image_N 口接上线即自动追加 image_(N+1)；后端按实际传进来的
     image_N 编号决定合并张数。未接线的中间口仍按原版补黑图（保持帧数），
     拼接算法与原版 KJNodes Image Batch Multi 逐字节一致。
+
+    2026-12-13 修：原先只有 image_1 / image_2 两个口声明在 INPUT_TYPES 里，
+    前端 JS 却能把第 3、4… 个口长出来 —— 但 execution.get_input_data 是按
+    INPUT_TYPES 过滤的（`elif input_category is not None`），没声明的键**直接
+    丢弃**，所以第 3 张起接上去也白接，输出只有前 2 张，静默错图。
+      ⇒ 改 V3 节点 + accept_all_inputs=True（KJNodes 官方同一场景也是这么做的，
+        ComfyUI 官方为「JS 动态加口」专设的开关），第 3..N 张照收。
+    界面上没有任何变化：仍然只有 image_1/image_2 两个常驻口，接一个长一个。
     """
     MAX_IMAGES = 1000  # 与原 inputcount 上限一致，防止端口无限增长
 
     @classmethod
-    def INPUT_TYPES(s):
-        return {
-            "required": {
-                "image_1": ("IMAGE", {"tooltip": "【 第 1 张图】必填。输出尺寸以它为基准。 | English: image_1"}),
-            },
-            "optional": {
-                "image_2": ("IMAGE", {"tooltip": "【 第 2 张图】可选，不接就以黑图占位（保持帧数）。 | English: image_2"}),
-            }
-    }
-
-    RETURN_TYPES = ("IMAGE",)
-    RETURN_NAMES = ("images",)
-    FUNCTION = "combine"
-    CATEGORY = "XiaoHei/Image"
-    DESCRIPTION = """【 图像批量合并】把多张图按顺序拼成一个 batch（批次）。
+    def define_schema(cls):
+        return io.Schema(
+            node_id="XHImageBatchMulti",
+            display_name="图像批量合并 XiaoHei",
+            category="XiaoHei/图像/批量对比与信息",
+            description="""【 图像批量合并】把多张图按顺序拼成一个 batch（批次）。
 输入口自动增长：最后一个图像口接上线，就自动多出一个空口，不用填数量、不用点按钮。
 尺寸不一致的图会自动缩放到和第 1 张一样大，会补成全画幅。
  这是「批次」不是「拼版」—— 每张图仍独立存在，不会被拼进同一画面。
-（拼接算法与原版 KJNodes Image Batch Multi 逐字节一致）"""
+（拼接算法与原版 KJNodes Image Batch Multi 逐字节一致）""",
+            # 前端 JS 会在最后一个已接线口后动态追加 image_3..image_N；
+            # 这些口不在 inputs 里，必须开这个开关，否则会被执行器过滤掉。
+            accept_all_inputs=True,
+            inputs=[
+                io.Image.Input("image_1",
+                    tooltip="【 第 1 张图】必填。输出尺寸以它为基准。 | English: image_1"),
+                io.Image.Input("image_2", optional=True,
+                    tooltip="【 第 2 张图】可选，不接就以黑图占位（保持帧数）。 | English: image_2"),
+            ],
+            outputs=[
+                io.Image.Output("images"),
+            ],
+        )
 
-    def combine(self, **kwargs):
-        first = kwargs.get("image_1")
+    @classmethod
+    def execute(cls, image_1, image_2=None, **kwargs) -> io.NodeOutput:
+        # 已声明的两个口不在 kwargs 里（V3 会把它们当具名参数传），手动补回去
+        kwargs["image_1"] = image_1
+        if image_2 is not None:
+            kwargs["image_2"] = image_2
+
+        first = image_1
         if first is None:
             raise ValueError("XHImageBatchMulti: 必须接上 image_1（第 1 张图）")
 
@@ -162,7 +181,7 @@ class XHImageBatchMulti:
             suffix = key[len("image_"):]
             if suffix.isdigit():
                 idx = int(suffix)
-                if 1 <= idx <= self.MAX_IMAGES:
+                if 1 <= idx <= cls.MAX_IMAGES:
                     wired[idx] = val
         count = max(wired.keys(), default=1)
         h, w = first.shape[1], first.shape[2]
@@ -196,7 +215,7 @@ class XHImageBatchMulti:
             offset += n
             del img
 
-        return (out.cpu(),)
+        return io.NodeOutput(out.cpu())
 
 
 class XHImageResizeV2:

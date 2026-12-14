@@ -37,7 +37,7 @@ class XHLoadImageMini:
 
         "图片也可以来自你自己的文件夹：在齿轮面板或文件选择器的「+ 文件夹」里添加。"
 
-        "只输出 image 和一个小小的 image_info 包。需要遮罩 / 宽 / 高 / 文件名时，把 image_info 接到「小黑·图片信息」节点 —— 这样加载器本身保持小巧。"
+        "只输出图片和一个小小的信息包。需要遮罩 / 宽 / 高 / 文件名时，把「图片信息」接到「图片信息 XiaoHei」节点 —— 这样加载器本身保持小巧。"
     )
 
     @classmethod
@@ -69,8 +69,8 @@ class XHLoadImageMini:
     RETURN_TYPES = ("IMAGE", "PIX_IMAGE_INFO")
     RETURN_NAMES = ("image", "image_info")
     OUTPUT_TOOLTIPS = (
-        "The loaded image, after any resize set in the gear panel.",
-        "A small bundle (mask, width, height, filename) for Image Info XiaoHei.",
+        "加载好的图，齿轮面板里设的缩放已经套上了。",
+        "一个小包（遮罩、宽、高、文件名），给「图片信息 XiaoHei」节点用。",
     )
     FUNCTION = "load_image"
 

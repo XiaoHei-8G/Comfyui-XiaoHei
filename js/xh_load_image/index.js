@@ -4,6 +4,9 @@ import { hideJsonWidget, BRAND, installResizeFloor,
   installCanvasZoomPassthrough, installNodeAccent, registerNodeAccent, accentOf, accentRgba,
 } from "../shared/index.mjs";
 import { isGraphLoading } from "../shared/graph_loading.mjs";
+import { xhLabelOutputs } from "../shared/output_labels.mjs";
+import { t } from "./i18n.mjs";
+import { onLangChanged } from "../xh_ui_kit.js";
 import { applyAdaptiveCanvasOnly, isVueNodes, canvasBackingScale, installZoomRepaint } from "../shared/nodes2.mjs";
 import { onRendererChange, refreshVueNodeSlots } from "../shared/renderer_switch.mjs";
 import { isLiveNode } from "../shared/live_node.mjs";
@@ -33,7 +36,7 @@ function refreshDropdown(node) {
   // A picture from one of the user's folders reads "Photos / cat.png", not
   // the long name of its copy in input/xh_folders.
   const fromFolder = folderContext(node);
-  if (ddName) ddName.textContent = value ? (isFolderCopy(value) ? folderCopyLabel(value) : value) : "— no image —";
+  if (ddName) ddName.textContent = value ? (isFolderCopy(value) ? folderCopyLabel(value) : value) : t().noImage;
   const ddEl = root.querySelector('[data-role="dropdown"]');
   if (ddEl) ddEl.title = fromFolder ? `${fromFolder.folder}\n${fromFolder.file}` : "";
   // Counter "3 / 247" tells the user where they are when arrow-stepping.
@@ -128,7 +131,7 @@ function getCardInfo(node) {
   const img = node.imgs?.[0];
   const W = img?.naturalWidth || 0;
   const H = img?.naturalHeight || 0;
-  if (!W || !H) return { mode: "msg", text: "Upload or pick an image" };
+  if (!W || !H) return { mode: "msg", text: t().pickHint };
   const state = readState(node);
   const { w: outW, h: outH } = previewResize(W, H, state);
   return { mode: "dual", inW: W, inH: H, outW, outH };
@@ -210,8 +213,8 @@ function paintCardsInto(ctx, node, leftPad, midY, pairW) {
   };
 
   const changed = info.inW !== info.outW || info.inH !== info.outH;
-  drawContent(L1, "INPUT", info.inW, info.inH, false);
-  drawContent(L2, "OUTPUT", info.outW, info.outH, changed);
+  drawContent(L1, t().cardIn, info.inW, info.inH, false);
+  drawContent(L2, t().cardOut, info.outW, info.outH, changed);
 
   ctx.strokeStyle = "#9a9a9a"; ctx.lineWidth = 1;
   ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -460,7 +463,7 @@ installLoaderPaste(() => _activeLoadImageNode, {
   afterUpload: (node, saved) => { if (saved) refreshDropdown(node); },
   onError: (err) => {
     console.error("[XHLoadImage] paste failed", err);
-    alert("Paste failed: " + err.message);
+    alert(t().pasteFailed(err.message));
   },
 });
 
@@ -846,6 +849,15 @@ function setupLoadImageNode(node) {
   // the loaded image's aspect (issue #1; onImageReady consumes _pixLiFitPending).
   node._pixLiOnImageLoaded = () => onImageReady();
 
+  // 切中英文：下拉占位、尺寸卡片、输出端口名都跟着换。不重建 DOM，
+  // 只重刷文字并重绘画布。
+  node._pixLiLangOff = onLangChanged(() => {
+    refreshDropdown(node);
+    xhLabelOutputs(node);
+    updateInfoBar(node);
+    node.setDirtyCanvas?.(true, true);
+  }, { tag: "XiaoHei.LoadImage.Lang" });
+
   // Refresh info bar once node.imgs[0] is loaded — covers both the
   // workflow-restore path (image_upload hook fetches the saved image
   // AFTER nodeCreated runs, so node.imgs starts empty and arrives
@@ -984,7 +996,7 @@ function setupLoadImageNode(node) {
       if (saved) { node._pixLiFitPending = true; refreshDropdown(node); }
     } catch (err) {
       console.error("[XHLoadImage] upload failed", err);
-      alert("Upload failed: " + err.message);
+      alert(t().uploadFailed(err.message));
     }
   });
 
@@ -1021,7 +1033,7 @@ function setupLoadImageNode(node) {
       refreshDropdown(node);
     } catch (err) {
       console.error("[XHLoadImage] drop upload failed", err);
-      alert("Upload failed: " + err.message);
+      alert(t().uploadFailed(err.message));
     }
   });
 
@@ -1189,6 +1201,8 @@ app.registerExtension({
     const _origConfigure = nodeType.prototype.onConfigure;
     nodeType.prototype.onConfigure = function (info) {
       const r = _origConfigure?.apply(this, arguments);
+      // 老工作流的 outputs 里存着英文名，configure 会覆盖回来 —— 再钉一次中文。
+      xhLabelOutputs(this);
       // Drop any saved widget-input slots on load (Pattern #17). Synchronous so
       // it lands before the change-tracker snapshots the loaded graph.
       stripInputs(this);
@@ -1230,6 +1244,8 @@ app.registerExtension({
       this._pixLiZoomRaf = null;
       try { this._pixLiFloorOff?.(); } catch {}
       this._pixLiFloorOff = null;
+      try { this._pixLiLangOff?.(); } catch {}
+      this._pixLiLangOff = null;
       if (_activeLoadImageNode === this) _activeLoadImageNode = null;
       return _origRemoved?.apply(this, arguments);
     };
@@ -1237,6 +1253,7 @@ app.registerExtension({
 
   nodeCreated(node) {
     if (node.comfyClass !== "XHLoadImage") return;
+    xhLabelOutputs(node);
     setupLoadImageNode(node);
   },
 });
@@ -1333,15 +1350,16 @@ app.graphToPrompt = async function (...args) {
 // The colour option: a right-click "Load Image settings" entry, the gear in the
 // selection toolbar, and the shared colour panel behind both.
 registerNodeAccent("XHLoadImage", {
-  title: "加载图片",
+  title: () => t().gearTitle,
   // The INPUT->OUTPUT cards are painted into a canvas this node owns, which a
   // canvas-redraw request does not reach in Nodes 2.0 - repaint it by hand or
   // the cards keep the old colour until the node is resized or reloaded.
   onChange: (node) => renderLoadPreviewCanvas(node),
   rows: [
     { kind: "combo", setting: "XiaoHei.LoadImage.ThumbSize", options: ["Small", "Large"],
-      defaultValue: "Large", label: "缩略图大小",
-      hint: "文件下拉列表里图片显示多大" },
+      defaultValue: "Large", label: () => t().thumbSize,
+      hint: () => t().thumbSizeHint,
+      optionLabels: () => ({ Small: t().thumbSmall, Large: t().thumbLarge }) },
   ],
   // Your own picture folders (shared with Load Image Mini; kept per person).
   sections: () => buildFoldersSection(),

@@ -9,6 +9,7 @@
 //     request can make the window appear, but only a person can pick and OK.
 //   * A picture taken from a folder is COPIED into input/xh_folders by the
 //     import route, and the node holds that ordinary input name. So the preview,
+import { t } from "./i18n.mjs";
 //     Mask Editor, clipspace, validation and saved workflows all keep working
 //     exactly as they do for an uploaded file. At Run the node refreshes the copy
 //     from the original (nodes/_folder_source.py).
@@ -94,16 +95,16 @@ export async function addFolderViaDialog() {
       await setFolders(list);
     }
     if (r.remembered === false) {
-      return { ok: true, path: r.path, message: "Added, but the approval could not be saved, so pictures from it may be refused. Check that ComfyUI's user folder is writable." };
+      return { ok: true, path: r.path, message: t().addedNotSaved };
     }
     return { ok: true, path: r.path };
   }
   if (r?.cancelled) return { ok: false, cancelled: true };
-  if (r?.busy) return { ok: false, message: "A folder window is already open. Finish with that one first." };
+  if (r?.busy) return { ok: false, message: t().folderBusy };
   if (r?.unavailable) {
-    return { ok: false, message: "This ComfyUI cannot open a folder window (it runs on another computer, or without a screen). Its own input and output folders always work; see Help for approving another folder by hand." };
+    return { ok: false, message: t().noDialog };
   }
-  return { ok: false, message: r?.message || "Could not open the folder window." };
+  return { ok: false, message: r?.message || t().cantOpenWindow };
 }
 
 // ── listing a folder ───────────────────────────────────────────────────────
@@ -133,7 +134,7 @@ export async function folderFiles(node, folder, { fresh = false } = {}) {
     return { ok: true, files: c.files };
   }
   const r = await listFolder(folder, true);
-  if (!r?.ok) return { ok: false, files: [], message: r?.message || "Could not read the folder.", denied: !!r?.denied };
+  if (!r?.ok) return { ok: false, files: [], message: r?.message || t().cantReadFolder, denied: !!r?.denied };
   const files = (r.files || []).filter((f) => f && typeof f.file === "string").sort(byPath);
   if (node) node._pixLiFolderFiles = { folder, files, at: Date.now() };
   return { ok: true, files };
@@ -161,8 +162,8 @@ async function importFromFolder(folder, file) {
  */
 export async function pickFromFolder(node, folder, file) {
   const r = await importFromFolder(folder, file);
-  if (!r?.ok || !r.name) return { ok: false, message: r?.message || "Could not take the picture." };
-  if (!node.graph) return { ok: false, message: "The node was removed." };
+  if (!r?.ok || !r.name) return { ok: false, message: r?.message || t().cantTakePicture };
+  if (!node.graph) return { ok: false, message: t().nodeRemoved };
   if (!node.properties) node.properties = {};
   // Before setSelectedImage, whose change capture then includes it.
   node.properties.pixLiFolderPick = { folder, file, name: r.name };
@@ -174,7 +175,7 @@ export async function pickFromFolder(node, folder, file) {
  *  scene pictures): -> { ok, name } or { ok: false, message }. */
 export async function takeFolderPicture(folder, file) {
   const r = await importFromFolder(folder, file);
-  if (!r?.ok || !r.name) return { ok: false, message: r?.message || "Could not take the picture." };
+  if (!r?.ok || !r.name) return { ok: false, message: r?.message || t().cantTakePicture };
   return { ok: true, name: r.name };
 }
 
@@ -285,12 +286,10 @@ export function buildFoldersSection({ onChanged } = {}) {
   wrap.className = "pix-lifold";
   const h = document.createElement("div");
   h.className = "pix-lifold-h";
-  h.textContent = "图片文件夹";
+  h.textContent = t().foldersTitle;
   const hint = document.createElement("div");
   hint.className = "pix-lifold-hint";
-  hint.textContent = "这里列出来的文件夹会出现在选图窗口里，排在 ComfyUI 的 input 文件夹旁边。"
-    + "在文件夹窗口里挑一个就加进来了，同时也算授权通过。你在这里选的图会复制一份到 input 文件夹，"
-    + "每次运行都从原位置重新读一遍。";
+  hint.textContent = t().foldersBody;
   const list = document.createElement("div");
   list.className = "pix-lifold-list";
   const msg = document.createElement("div");
@@ -298,8 +297,8 @@ export function buildFoldersSection({ onChanged } = {}) {
   const add = document.createElement("button");
   add.type = "button";
   add.className = "pix-lifold-add";
-  add.textContent = "添加文件夹…";
-  add.title = "在跑 ComfyUI 的这台电脑上打开文件夹窗口";
+  add.textContent = t().addFolderEllipsis;
+  add.title = t().addFolderEllipsisTip;
 
   const render = () => {
     list.replaceChildren();
@@ -307,7 +306,7 @@ export function buildFoldersSection({ onChanged } = {}) {
     if (!folders.length) {
       const e = document.createElement("div");
       e.className = "pix-lifold-empty";
-      e.textContent = "还没有添加文件夹。";
+      e.textContent = t().noFolders;
       list.appendChild(e);
       return;
     }
@@ -327,8 +326,8 @@ export function buildFoldersSection({ onChanged } = {}) {
       const x = document.createElement("button");
       x.type = "button";
       x.className = "pix-lifold-x";
-      x.innerHTML = xhIconHTML("删除", { size: 12, color: "current" });
-      x.title = "从列表里移除。文件夹和里面的图片都不会被删。";
+      x.innerHTML = xhIconHTML(t().removeOne, { size: 12, color: "current" });
+      x.title = t().removeOneTip;
       x.addEventListener("click", async (e) => {
         e.stopPropagation();
         await removeFolder(f);

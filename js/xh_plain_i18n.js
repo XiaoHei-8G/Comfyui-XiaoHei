@@ -239,7 +239,11 @@ const PLAIN = {
             widgets: {
                 text1: "标题1", text2: "标题2", text3: "标题3", size_base: "基准图",
                 text_color: "文字颜色", bg_color: "背景色", font_size: "字号",
-                image1: "图1", image2: "图2", image3: "图3",
+                //  2026-12-13：扩到 12 口 + 横排/网格。新增参数一律排在老参数之后（存档位置不能动）
+                text4: "标题4", text5: "标题5", text6: "标题6",
+                compare_layout: "版式", grid_cols: "列数（仅网格）",
+                image1: "图1", image2: "图2", image3: "图3", image4: "图4", image5: "图5", image6: "图6",
+                image7: "图7", image8: "图8", image9: "图9", image10: "图10", image11: "图11", image12: "图12",
             },
             slots: { IMAGE: "拼图" },
         },
@@ -248,7 +252,11 @@ const PLAIN = {
             widgets: {
                 text1: "Title 1", text2: "Title 2", text3: "Title 3", size_base: "Base",
                 text_color: "Text Color", bg_color: "BG Color", font_size: "Font Size",
-                image1: "Image 1", image2: "Image 2", image3: "Image 3",
+                text4: "Title 4", text5: "Title 5", text6: "Title 6",
+                compare_layout: "Layout", grid_cols: "Columns (grid only)",
+                image1: "Image 1", image2: "Image 2", image3: "Image 3", image4: "Image 4",
+                image5: "Image 5", image6: "Image 6", image7: "Image 7", image8: "Image 8",
+                image9: "Image 9", image10: "Image 10", image11: "Image 11", image12: "Image 12",
             },
             slots: { IMAGE: "Image" },
         },

@@ -1017,6 +1017,29 @@ function injectCSS() {
 .xhwb-row {
   display: flex; align-items: center; gap: 9px; padding: 5px 7px; border-radius: 5px;
   cursor: pointer; font-size: ${z(11.5)}; color: var(--xh-text); border: 1px solid transparent;
+  /*  2026-12-12 A 档：悬停「左扩散」（照官方开始页卡片那套，见 skill §13.98）。
+      position+isolation+overflow 三件套缺一不可：
+        relative 给光斑定位；isolation 建独立层叠上下文，让 z-index:-1 的光斑
+        压在行底色之上、文字之下；overflow 把放大后的光斑裁在圆角里。 */
+  position: relative; isolation: isolate; overflow: hidden;
+}
+/*  光斑本体：锚在缩略图处（5% 50%），静止时缩到 .5 且透明。
+    悬停放大 1.9 倍 ⇒ 软边推到行尾、右端还剩淡出 = 看着像「颜色从左边漫过来」。
+    为什么不是官方那个 2.6：行只有 38px 高、586px 宽，2.6 会把整行铺成一块实心绿，
+    比「选中态（12% 底色 + 主色描边）」还抢眼 —— 悬停必须弱于选中，所以浓度压到 20%、缩放降到 1.9。
+    ⛔ 纯 transform/opacity，不动 background-position，不逐帧重算。 */
+.xhwb-row::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 5px;
+  background: radial-gradient(70% 180% at 5% 50%,
+    color-mix(in srgb, var(--xh-primary, #E8A33C) 20%, transparent), transparent 72%);
+  transform: scale(.5); transform-origin: 5% 50%; opacity: 0;
+  transition: transform .45s cubic-bezier(.22, 1, .36, 1), opacity .25s ease;
+  pointer-events: none;
+}
+.xhwb-row:hover::before,
+.xhwb-row:focus-visible::before { transform: scale(1.9); opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .xhwb-row::before { transition: none; }
 }
 .xhwb-row:hover { background: var(--xh-hover); color: var(--xh-text-strong, #1c1c1c); }
 .xhwb-row.sel { border-color: var(--xh-primary); background: color-mix(in srgb, var(--xh-primary) 12%, transparent); color: var(--xh-text-strong, #1c1c1c); }

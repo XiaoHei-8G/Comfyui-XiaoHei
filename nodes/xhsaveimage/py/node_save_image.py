@@ -121,8 +121,8 @@ _PREVIEW_FILES = OrderedDict()  # temp filename -> (run context, batch index)
 _PREVIEW_FILES_CAP = 256
 _PREVIEW_NAME_RE = re.compile(r"^xh_save_preview_[0-9a-f]{32}\.png$")
 _PREVIEW_GONE = (
-    "This preview can no longer be saved: only the latest previews are kept, and "
-    "ComfyUI empties its temp folder when it restarts. Run again, then Save now."
+    "这份预览存不了了：只保留最近几次的预览，ComfyUI 重启时会清空自己的 temp 目录。"
+    "再跑一次，然后点「立即保存」。"
 )
 
 
@@ -468,7 +468,7 @@ def _write_frames(frames, state, name, w, h, prompt, extra_pnginfo, unique_id,
             os.makedirs(target_dir, exist_ok=True)
         except Exception as e:
             raise RuntimeError(
-                f"小黑·保存图片: cannot create folder '{target_dir}': {e}"
+                f"保存图片：建不了目录「{target_dir}」：{e}"
             )
 
         has_counter = "%counter%" in base_tpl
@@ -505,13 +505,13 @@ def _write_frames(frames, state, name, w, h, prompt, extra_pnginfo, unique_id,
                     suffix += 1
                 if counter > 99999999 or suffix > 99999999:
                     raise RuntimeError(
-                        "小黑·保存图片: could not find a free filename (counter overflow)"
+                        "保存图片：找不到可用的文件名（编号溢出了）"
                     )
             except OSError as e:
                 # read-only folder, AV lock, dead network share, ... -
                 # a clear message instead of a raw traceback
                 raise RuntimeError(
-                    f"小黑·保存图片: cannot write in '{target_dir}': {e}"
+                    f"保存图片：写不进「{target_dir}」：{e}"
                 )
         if has_counter:
             counters[key] = counter + 1
@@ -635,7 +635,7 @@ def save_now(data):
     unchanged since that run.
     """
     if not isinstance(data, dict) or not isinstance(data.get("files"), list):
-        raise ValueError("Save now needs the pictures from the last run.")
+        raise ValueError("「立即保存」只认上一次运行留下的图。")
     temp_dir = folder_paths.get_temp_directory()
     # One preview can hold SEVERAL runs: a list input upstream (Prompt Each,
     # Load Images from Folder, any OUTPUT_IS_LIST node) runs this node once per
@@ -650,7 +650,7 @@ def save_now(data):
         path = safe_join(temp_dir, fname) if rec else None
         if not rec or not path or not os.path.isfile(path):
             raise ValueError(_PREVIEW_GONE if ok_name else
-                             "Save now can only save pictures this node showed in Preview.")
+                             "「立即保存」只能存这个节点在「预览」模式里显示过的图。")
         if fname in seen:
             continue
         seen.add(fname)
@@ -660,7 +660,7 @@ def save_now(data):
             groups.append(group)
         group[1].append((rec[1], path))
     if not groups:
-        raise ValueError("Save now needs the pictures from the last run.")
+        raise ValueError("「立即保存」只认上一次运行留下的图。")
 
     state = _parse_state(data.get("state"))
     typed = state.get("pattern")

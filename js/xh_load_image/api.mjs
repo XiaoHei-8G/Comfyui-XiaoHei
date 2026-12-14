@@ -1,4 +1,5 @@
 import { app } from "../../../scripts/app.js";
+import { t } from "./i18n.mjs";
 import { pixApiUrl } from "../shared/api_url.mjs";
 import { notifyGraphChanged } from "../shared/graph_changed.mjs";
 import { isGraphLoading } from "../shared/graph_loading.mjs";
@@ -305,11 +306,11 @@ export async function uploadImageToInput(node, file, filenameHint = null) {
   const resp = await fetch(pixApiUrl("/upload/image"), { method: "POST", body: form });
   if (!resp.ok) {
     const text = await resp.text().catch(() => "");
-    throw new Error(`Upload failed (${resp.status}): ${text || resp.statusText}`);
+    throw new Error(t().uploadHttp(resp.status, text || resp.statusText));
   }
   const json = await resp.json();
   const saved = json?.name;
-  if (!saved) throw new Error("Upload succeeded but response had no filename");
+  if (!saved) throw new Error(t().uploadNoName);
 
   // Route through setSelectedImage so we hit ALL the same side effects as
   // dropdown/arrow picks (cache, preview, label refresh, dirty canvas).
@@ -351,7 +352,7 @@ export function pickAndUploadFile(node) {
 // installLoaderPaste below and never asks.
 export async function pasteFromClipboard(node) {
   if (!navigator.clipboard?.read) {
-    throw new Error("Clipboard read not supported in this browser");
+    throw new Error(t().noClipboardApi);
   }
   const items = await navigator.clipboard.read();
   for (const item of items) {

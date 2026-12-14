@@ -113,7 +113,7 @@ class XH_ChainPromptSelector:
             {
                 "default": "",
                 "multiline": False,
-                "placeholder": " 文件夹路径（例：D:\\素材\\婉儿提示词），点工具栏「 文件夹」选，或粘贴后回车",
+                "placeholder": " 文件夹路径（例：D:\\素材\\婉儿提示词），点右侧小图标选目录，或粘贴后回车",
                 "tooltip": (
                     "文件夹模式下的提示词来源：每个 .txt / .md 文件 = 一段提示词。\n"
                     "空文件会被跳过、不占段序（和文本框里空框一样）。\n"
@@ -137,15 +137,15 @@ class XH_ChainPromptSelector:
                 ),
             },
         )
-        #  2026-10-19 新增：起跑偏移（工具条「▶ 起跑 N」按钮写的就是它）
+        #  2026-10-19 新增：起始偏移（工具条「▶ 起点 N」按钮写的就是它）
         #    与「起始段」的区别：它**永远叠加**，且不受「起始段口接线」影响 ⇒
-        #    接了线也能用按钮选起跑段（这正是加它的原因）。
+        #    接了线也能用按钮选起始段（这正是加它的原因）。
         required["start_offset"] = (
             "INT",
             {
                 "default": 0, "min": 0, "max": MAX_PROMPT_SLOTS - 1, "step": 1,
                 "tooltip": (
-                    "起跑偏移（建议直接用工具条「▶ 起跑 N」按钮选，别手填）。\n"
+                    "起始偏移（建议直接用工具条「▶ 起点 N」按钮选，别手填）。\n"
                     "· 循环体里：第 1 轮 = 第 (偏移+1) 段，之后依次往后。\n"
                     "· 「起始段」口接了线时：线上传来的值 + 这个偏移 = 实际用哪段。\n"
                     "· 0 = 不偏移（默认；老工作流行为完全不变）。"
@@ -176,7 +176,7 @@ class XH_ChainPromptSelector:
                     "在 XiaoHei-循环体里自动跟随轮次（推荐保持开启）。\n"
                     "· 开：进循环体后，第 1 轮读第 1 段、第 2 轮读第 2 段……\n"
                     "  一根线都不用接，也不用再给「起始段」接循环的 index。\n"
-                    "  此时段号 = 轮次 + 起始段 + 起跑偏移（两个都为 0 就是纯逐段）。\n"
+                    "  此时段号 = 轮次 + 起始段 + 起始偏移（两个都为 0 就是纯逐段）。\n"
                     "· 关：回到老做法 —— 段号只看「起始段」（需要自己接 XiaoHei-循环开始 的 index）。\n"
                     "不在循环体里时，这个开关没有任何影响。"
                 ),
@@ -209,7 +209,7 @@ class XH_ChainPromptSelector:
                 "tooltip": (
                     "「从头跑」的开关：把这个数字改一下（比如 0 改成 1），\n"
                     "段号就会归零重来。只影响循环体外「反复 Queue」的用法。\n"
-                    " 只想从中间某段接着跑，用工具条的「▶ 起跑 N」更直观。"
+                    " 只想从中间某段接着跑，用工具条的「▶ 起点 N」更直观。"
                 ),
             },
         )
@@ -294,7 +294,7 @@ class XH_ChainPromptSelector:
         if not folder or not os.path.isdir(root):
             raise NotADirectoryError(
                 f"文件夹不存在或路径为空：{folder}\n"
-                "（点工具栏「 文件夹」选一个，或在「文件夹路径」那行粘贴后回车）"
+                "（点「文件夹路径」行右侧的小图标选一个，或在那行粘贴后回车）"
             )
         files = []
         for fn in os.listdir(root):
@@ -327,6 +327,28 @@ class XH_ChainPromptSelector:
         print(f"[XiaoHei-提示词表]  文件夹模式读取 {root} → {len(texts)} 段"
               f"（第 1 段：{files[0][0]}）")
         return texts, box_indices
+
+    @staticmethod
+    def _push_progress(unique_id, pos, total, batch=False):
+        """把「这次执行的是第几段」推给前端（节点工具条上的运行态指示）。
+
+        · 段号是**后端算出来的真相**（已处理空框跳过、文件夹排序、起跑偏移、循环轮次），
+          前端不需要自己复刻这套逻辑；
+        · ⚠️ 纯提示性质：任何异常都必须吞掉 —— 推送失败绝不能影响出图。
+        """
+        try:
+            from server import PromptServer
+            srv = getattr(PromptServer, "instance", None)
+            if srv is None:
+                return
+            srv.send_sync("xh-cp-run", {
+                "node": "" if unique_id is None else str(unique_id),
+                "index": 0 if batch else int(pos) + 1,
+                "total": int(total),
+                "batch": bool(batch),
+            })
+        except Exception:
+            pass
 
     def execute(self, start_index=0, restart_index=0, loop=False,
                 follow_loop_turn=True, all_segments=False, unique_id=None,
@@ -416,6 +438,7 @@ class XH_ChainPromptSelector:
         #    若这里也吐全部段 ⇒ 每轮下游再跑 N 次 = N×N，错。
         #    turn is not None 即「在循环体里的副本」（ID 形如 2_391），直接跳过批量逻辑。
         if all_segments and turn is None:
+            self._push_progress(unique_id, 0, len(texts), batch=True)
             return (texts, box_indices, texts)
 
         #  2026-10-15 新增：「起始索引」口**有连线**时以它为准（= 跳过前 N 段 / 只重跑第 N 段）
@@ -443,6 +466,7 @@ class XH_ChainPromptSelector:
             # 「起始段」口接了线 ⇒ 线传来的值 + 起跑偏移
             f2 = max(0, forced) + start_offset
             pos = (f2 % n) if loop else min(f2, n - 1)
+            self._push_progress(unique_id, pos, n)
             return ([texts[pos]], [box_indices[pos]], [texts[pos]])
 
         # 2-A) 在循环体里（turn 有值 = XiaoHei 注入的真实轮次，或 follow_loop_turn 开的兜底）⇒ 段号 = 轮次，**无状态**
@@ -454,6 +478,7 @@ class XH_ChainPromptSelector:
             off = max(0, min(int(start_index), n - 1))
             t2 = turn + off + start_offset
             pos = (t2 % n) if loop else min(t2, n - 1)
+            self._push_progress(unique_id, pos, n)
             return ([texts[pos]], [box_indices[pos]], [texts[pos]])
 
         # 2-B) 老逻辑（循环体外，或关掉了「自动跟随循环轮次」）—— 一字未改
@@ -483,6 +508,7 @@ class XH_ChainPromptSelector:
         #  三个口都返回「长度为 1 的列表」—— 兼容 OUTPUT_IS_LIST=(True,True,True)，
         #    下游跑 1 遍，行为和改造前（标量输出）完全一致。
         #    segment_index 用物理框号（box_indices[idx]），和界面「第 N 段」标签一致。
+        self._push_progress(unique_id, idx, len(texts))
         return ([text], [box_indices[idx]], [text])
 
 
@@ -628,8 +654,110 @@ def register_routes():
             except Exception as e:
                 return web.json_response({"ok": False, "error": str(e)}, status=400)
 
+        # ---------------------------------------------------------------- 目录浏览器（2026-12-12）
+        #  🔴 为什么必须有它：Electron 32+ 移除了 `File.path`（改走 webUtils.getPathForFile，
+        #     只在预加载脚本能调）。所以 `<input type=file webkitdirectory>` 在桌面版里选完
+        #     只剩文件名、`f.path` 是 undefined ⇒ 前端拿不到绝对路径 ⇒ 路径框永远填不进去
+        #     （用户实测：「点了上传，框里没有任何反应」）。
+        #  ⇒ 改成只读列目录 + 前端自己画面板，不依赖浏览器沙箱给路径。
+
+        def _xh_roots():
+            if os.name == "nt":
+                import string
+                return [f"{c}:\\" for c in string.ascii_uppercase if os.path.isdir(f"{c}:\\")]
+            return ["/"]
+
+        # ---------------------------------------------------------------- 浏览面板降噪（2026-12-13）
+        #  🔴 用户原话：「点文件夹出来的导航全是英文，作为中国人第一眼直接懵」。
+        #     真相：那些英文是**他自己硬盘上的真实目录名**（Program Files / Users / Windows…），
+        #     不能翻译（翻了就点错、还会和真实路径对不上）。所以不做翻译，改做「降噪 + 指路」：
+        #       ① 不列系统/隐藏目录 —— 资源管理器默认也不显示，我们以前全露出来
+        #          （$Recycle.Bin、$WinREAgent、Config.Msi、System Volume Information、ProgramData…），
+        #          第一眼全是看不懂的垃圾项，点进去还常常权限报错；
+        #       ② 每个子目录带上「这里面有几个 .txt/.md」—— 用户真正要找的是装提示词的文件夹，
+        #          有数字徽章的才值得点，没数字的一律跳过（把「认名字」变成「看标记」）。
+        _ATTR_HIDDEN = 0x2
+        _ATTR_SYSTEM = 0x4
+
+        def _xh_is_hidden(entry):
+            """系统/隐藏属性的目录不列（Windows）。$ 开头的一律当系统目录。"""
+            name = entry.name or ""
+            if name.startswith(".") or name.startswith("$"):
+                return True
+            if os.name != "nt":
+                return False
+            try:
+                attrs = getattr(entry.stat(follow_symlinks=False), "st_file_attributes", 0) or 0
+            except OSError:
+                return False            # 拿不到属性 ⇒ 不藏（宁可多列，不能凭空吞掉用户的文件夹）
+            return bool(attrs & _ATTR_HIDDEN) or bool(attrs & _ATTR_SYSTEM)
+
+        def _xh_count_txt(path, limit=500):
+            """数这个子目录里直接放的提示词文件数（不递归）。到 limit 就停，防巨型目录拖慢面板。"""
+            n = 0
+            try:
+                for e in os.scandir(path):
+                    try:
+                        if e.is_dir():
+                            continue
+                        if os.path.splitext(e.name)[1].lower() in _TXT_EXT:
+                            n += 1
+                            if n >= limit:
+                                break
+                    except OSError:
+                        continue
+            except OSError:
+                return 0
+            return n
+
+        def _xh_start_dir():
+            try:
+                import folder_paths
+                d = folder_paths.get_input_directory()
+                if os.path.isdir(d):
+                    return os.path.abspath(d)
+            except Exception:
+                pass
+            return os.path.abspath(os.getcwd())
+
+        @routes.get("/xh/promptlist/browse")
+        async def _xh_promptlist_browse(request):
+            q = request.rel_url.query
+            raw = (q.get("dir") or "").strip()
+            cur = os.path.abspath(raw) if raw else _xh_start_dir()
+            if not os.path.isdir(cur):
+                #  路径无效（手填一半 / 删掉了）⇒ 退回默认目录，并把原因带回去
+                return web.json_response(
+                    {"ok": False, "error": f"不是有效文件夹：{raw}", "dir": _xh_start_dir()},
+                    status=400,
+                )
+            try:
+                dirs, txt = [], 0
+                for entry in os.scandir(cur):
+                    try:
+                        if entry.is_dir():
+                            if _xh_is_hidden(entry):
+                                continue
+                            dirs.append({"name": entry.name, "path": entry.path,
+                                         "txt": _xh_count_txt(entry.path)})
+                        elif os.path.splitext(entry.name)[1].lower() in _TXT_EXT:
+                            txt += 1
+                    except OSError:
+                        continue          # 单个条目没权限就跳过，不整页失败
+                dirs.sort(key=lambda d: _natural_key(d["name"]))
+                parent = os.path.dirname(cur)
+                if os.path.normcase(os.path.abspath(parent)) == os.path.normcase(cur):
+                    parent = None         # 已到根（C://// 或 /）
+                return web.json_response({
+                    "ok": True, "dir": os.path.abspath(cur),
+                    "parent": parent, "dirs": dirs, "txt": txt,
+                    "roots": [p for p in _xh_roots() if os.path.isdir(p)],
+                })
+            except Exception as e:
+                return web.json_response({"ok": False, "error": str(e)}, status=400)
+
         _ROUTES_DONE = True
-        print("[XiaoHei-提示词表]  本机文件夹提示词接口已注册：/xh/promptlist/list")
+        print("[XiaoHei-提示词表]  本机文件夹提示词接口已注册：/xh/promptlist/list, /xh/promptlist/browse")
     except Exception as e:
         print(f"[XiaoHei-提示词表]  本机文件夹提示词接口注册失败"
               f"（「 文件夹」预览不可用，出图读取不受影响）：{e}")

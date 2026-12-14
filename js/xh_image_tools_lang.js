@@ -8,7 +8,7 @@
 // 只改 label / title，绝不改 name —— 后端按 name 取参数，改了会坏。
 // 工具条走 addDOMWidget({serialize:false}) 且只 append，禁止 unshift（会顶乱 widgets_values 下标）。
 const { app } = window.comfyAPI.app;
-import { ensureLangBridge, makeXHToolbar, onLangChanged, releaseButtons, applyComboLabels, showXHPicker, fixWidgetValuesFromSaved , paintBarBtn, xhPlaceBeside, xhFollowAnchor, xhIconHTML, xhDecorateButton} from "./xh_ui_kit.js";
+import { ensureLangBridge, makeXHToolbar, onLangChanged, releaseButtons, applyComboLabels, showXHPicker, fixWidgetValuesFromSaved , paintBarBtn, xhPlaceBeside, xhFollowAnchor, xhIconHTML, xhDecorateButton, pinWidgetToTop, lockDomWidgetHeight } from "./xh_ui_kit.js";
 //  XiaoHei-图像对比拼图：文字色 / 背景色 用家族完整取色画板（36 色卡 + SV 平面 + 色相条 + Hex）
 import { opeXHColorPickerPopup, XH_PICKER_PALETTE } from "./xh_color_picker.js";
 //  2026-11-08：1:1 复刻的 WepeNerd 24 个节点接进家族中/EN 三表（专属词条，不污染家族原有词条）
@@ -812,6 +812,11 @@ const COMBO_LABELS = {
         vertical: "纵向排列",
         grid: "网格",
     },
+    //  2026-12-13 图像对比拼图：横排 / 网格（值 = 存档值 horizontal|grid，只换显示）
+    compare_layout: {
+        horizontal: "横排",
+        grid: "网格",
+    },
     resize_mode: {
         shorter_dimension: "按短边缩放",
         longer_dimension: "按长边缩放",
@@ -929,6 +934,9 @@ function slotLabel(name, lang) {
     if (!name) return null;
     const m = /^image_(\d+)$/.exec(name);
     if (m) return lang === "zh" ? `图像 ${m[1]}` : `image_${m[1]}`;
+    //  2026-12-13：图像对比拼图的动态口 image1..image12（无下划线，AILab 契约不动）
+    const m2 = /^image(\d+)$/.exec(name);
+    if (m2) return lang === "zh" ? `图 ${m2[1]}` : `Image ${m2[1]}`;
     const pack = XH_I18N[lang];
     return (pack && pack.slots[name]) || null;
 }
@@ -1839,6 +1847,12 @@ function applyLangToNode(node) {
         // 下拉框显示中文（值不变）
         applyComboLabels(node, lang, _wn ? WN_COMBO : (_qe ? QE_COMBO : (_g6 ? G6_COMBO : COMBO_LABELS)));
 
+        //  版式分段开关是 DOM 控件，原生 widget 的 label 链管不到 ⇒ 单独重画一次文字/提示
+        if (normalizeType(node.type) === "XHImageCompare") {
+            try { paintCmpSwitch(node); } catch (e) {}
+            try { applyCmpVisibility(node); } catch (e) {}
+        }
+
         // Nodes 2.0 的端口标签走「快照」渲染，改完必须显式触发一次重建才看得见
         try {
             node.graph?.trigger?.("node:slot-label:changed", { nodeId: node.id, slotType: 1 });
@@ -2114,12 +2128,17 @@ function _xhFinalTextPass() {
 }
 
 
-// ─── 自动增长输入槽（XHImageBatchMulti）────────────────────────────
+// ─── 自动增长输入槽（XHImageBatchMulti / XHImageCompare）──────────────
 // 2026-11-16 用户拍板：删掉「输入口数量」数字框 +「更新输入口」按钮。
 // 改为家族惯例：最后一个 image_N 口接上线 ⇒ 立刻追加 image_(N+1) 空口。
 // 与 xh_chainprompt.js 的 syncJoinInputs 同范式：每次连接事件全量对齐、幂等；
 // 工作图加载时的连线回放也会走这里，只补空口、绝不删已有线。
-function setupAutoGrowInputs(node, { type, prefix, min = 2, max = 1000, slotOptions } = {}) {
+//
+// 2026-12-13 扩给「图像对比拼图」用的两处升级：
+//   · max 可以传**函数**：对比拼图的横排封 6、网格封 12，切换版式上限就变；
+//   · 上限**降下来**时，把超出上限的**未接线**尾口收回去（静默加出来的口，本来就不用）；
+//     🔴 只收「没线」的口 —— 有线的一律不动，否则用户切一下版式就掉线。
+function setupAutoGrowInputs(node, { type, prefix, min = 2, max = 1000, slotOptions, trimToWired = false } = {}) {
     const slotsOf = () => (node.inputs || []).filter(
         (i) => i && typeof i.name === "string" && i.name.startsWith(prefix));
     const lastIndex = (slots) => slots.reduce((m, i) => {
@@ -2127,20 +2146,55 @@ function setupAutoGrowInputs(node, { type, prefix, min = 2, max = 1000, slotOpti
         return Number.isFinite(n) ? Math.max(m, n) : m;
     }, 0);
     const isWired = (inp) => !!inp && inp.link != null;
+    const capOf = () => {
+        const v = (typeof max === "function") ? max() : max;
+        const n = parseInt(v, 10);
+        return Number.isFinite(n) && n > 0 ? n : 1000;
+    };
+    //  2026-12-13 23:56 trimToWired：后端把 image1..image12 **全声明** 之后，前端建节点时
+    //  会按声明一次性把 12 个口全建出来（不是我们加的）。原逻辑只收到 cap（横排 6）就停，
+    //  于是新节点/读档一出来就是 **6 个空口排排站**，看着毫无「动态」可言。
+    //  正确口径：只留「最后一个已接线口 + 1 个空口」（不少于 min、不超过 cap）。
+    const keepOf = (slots) => {
+        const cap = capOf();
+        if (!trimToWired) return cap;
+        let wiredMax = 0;
+        for (const s of slots) {
+            const n = parseInt(s.name.slice(prefix.length), 10);
+            if (isWired(s) && Number.isFinite(n)) wiredMax = Math.max(wiredMax, n);
+        }
+        return Math.max(min, Math.min(cap, wiredMax + 1));
+    };
 
     const sync = () => {
         if (!node.inputs) node.inputs = [];
+        const cap = capOf();
         let slots = slotsOf();
         let changed = false;
+        // 收缩：超过 keep 的尾口，**且没接线**，才摘掉（从尾部往前，一次一个）
+        //  keep = trimToWired ? max(min, min(cap, 最后已接线号+1)) : cap
+        //  🔴 读档瞬间先别收（node._xhAutoGrowHold）：onConfigure 里 links 可能还没解析出来，
+        //     这时所有口看着都「没接线」⇒ 会把用户接好的线连口一起摘掉（不可恢复的数据损坏）。
+        while (slots.length && !node._xhAutoGrowHold) {
+            const last = slots[slots.length - 1];
+            const n = parseInt(last.name.slice(prefix.length), 10);
+            if (!Number.isFinite(n) || n <= keepOf(slots)) break;
+            if (isWired(last)) break;
+            const idx = node.inputs.indexOf(last);
+            if (idx < 0) break;
+            node.removeInput(idx);
+            changed = true;
+            slots = slotsOf();
+        }
         // 保底：至少 min 个口（第 1 个必填 + 1 个空口），编号连续
-        while (lastIndex(slots) < min && slots.length < max) {
+        while (lastIndex(slots) < min && slots.length < cap) {
             node.addInput(`${prefix}${lastIndex(slots) + 1}`, type, slotOptions);
             changed = true;
             slots = slotsOf();
         }
         // 核心：最后一个口接上线 → 自动多出下一个空口
         const last = slots[slots.length - 1];
-        if (isWired(last) && slots.length < max) {
+        if (isWired(last) && slots.length < cap) {
             node.addInput(`${prefix}${lastIndex(slots) + 1}`, type, slotOptions);
             changed = true;
         }
@@ -2162,8 +2216,14 @@ function setupAutoGrowInputs(node, { type, prefix, min = 2, max = 1000, slotOpti
     // 存档恢复：inputs 数量随存档走，这里只补齐空缺 + 确保末尾空口
     const origConfigure = node.onConfigure;
     node.onConfigure = function (...args) {
+        //  读档瞬间挂 hold：此刻 link 可能还没解析，收缩会把有线口误判成空口摘掉
+        try { node._xhAutoGrowHold = true; } catch (e) {}
         const r = origConfigure ? origConfigure.apply(this, args) : undefined;
         try { sync(); } catch (e) {}
+        setTimeout(() => {
+            try { node._xhAutoGrowHold = false; } catch (e) {}
+            try { sync(); } catch (e) {}
+        }, 260);
         return r;
     };
     // 新前端插线的回调路径不保证触发 onConnectionsChange ⇒ 低频轮询兜底
@@ -2180,6 +2240,308 @@ function setupAutoGrowInputs(node, { type, prefix, min = 2, max = 1000, slotOpti
     };
 
     sync();
+    return sync;
+}
+
+// ─── 图像对比拼图：版式开关置顶 + 参数按版式分组显隐（2026-12-13 夜 v2）──────
+// 用户拍板两件事：① 版式选择必须**放顶部**，当选择入口；② 选横排就只出横排的参数、
+//   选网格就只出网格的，**不许把两组参数全罗列出来**。
+//
+// 🔴 2026-12-13 深夜实测**推翻**上一版「hidden 活不过重渲染 ⇒ 只能常显」的结论：
+//    真正原因是**节点高度不够、下面几行被裁掉**（13 行 widget 塞进 height=560 的节点，
+//    前端只渲染前 9 行 ⇒ 字号/版式/列数全看不见，看着像「藏起来了」，其实是「裁掉了」）。
+//    实测：`w.hidden = true` 设上后**立刻从 DOM 消失，连续采样 4s 一直不回来**
+//    ⇒ 原生 widget 的 hidden 是稳定的，可以放心按版式藏。
+//
+// 版式自上而下：工具条 → 版式开关（DOM 两格：横排 / 网格）→ 该版式的参数
+//   · 共有：基准图 / 文字颜色 / 背景色 / 字号
+//   · 只横排：标题 1..6
+//   · 只网格：列数
+//
+// 三条铁律：
+//   ① `compare_layout` 原生下拉**永久隐藏当值仓**（UI 由 DOM 开关接管）——
+//      widget 本体绝不删：它在 widgets_values 里占一格，删了后面全体前移，老工作流全错位；
+//   ② 空口上限跟着版式变（横排 6 / 网格 12），但**已接线的口永不自动摘掉**；
+//   ③ 显隐只在 applyCmpVisibility 一处收口 —— ⛔ 别在别处再写一份并行逻辑。
+function cmpIsGrid(node) {
+    const w = (node && node.widgets || []).find((x) => x && x.name === "compare_layout");
+    return !!w && String(w.value).toLowerCase() === "grid";
+}
+
+/** 已接线图片口里**最大的图号**（0 = 一张都没接）。
+ *  用「最大编号」而不是「个数」：中间空一格（接了 image1 / image3）时，
+ *  图3 的标题也得能填。 */
+function cmpWiredMax(node) {
+    let m = 0;
+    for (const inp of (node && node.inputs) || []) {
+        if (!inp || typeof inp.name !== "string" || inp.name.slice(0, 5) !== "image") continue;
+        if (inp.link === null || inp.link === undefined) continue;
+        const n = parseInt(inp.name.slice(5), 10);
+        if (Number.isFinite(n) && n > m) m = n;
+    }
+    return m;
+}
+
+/** 按版式 + **已接图数**重排显隐（纯视觉：widget 本体不删，值照存、照参与执行）。唯一收口。
+ *  🔴 2026-12-14：用户在横排下只接了图1、图2，却看到「标题1…标题6」六行全罗列，
+ *     原话「我接入几个它蹦出来几个行不行」⇒ 标题行改成**跟接线数走**：
+ *     接 2 张就只出 2 行（最少留 1 行给第一个必须接的口），接第 3 张自动蹦出第 3 行。
+ *     网格同理，但标题只有 text1..text6 六个（第 7 张起用序号角标），所以封顶 6。
+ *     端口数那边是「已接线 + 1 个空口」（trimToWired），这里刻意**不带那个空口**：
+ *     空口还没图，给它一行标题没有意义。 */
+function applyCmpVisibility(node) {
+    if (!node) return;
+    //  读档瞬间 links 还没解析 ⇒ 所有口看着都「没接线」，这时收会误藏（等 420ms 那轮再刷）
+    if (node._xhAutoGrowHold) return;
+    const grid = cmpIsGrid(node);
+    const nText = Math.max(1, Math.min(6, cmpWiredMax(node)));
+    const put = (name, hide) => {
+        const w = (node.widgets || []).find((x) => x && x.name === name);
+        if (!w) return;
+        try { w.hidden = !!hide; } catch (e) {}
+    };
+    put("compare_layout", true);                        // 值仓：永远藏
+    for (let i = 1; i <= 6; i++) put("text" + i, i > nText);  // 标题行 = 已接图数
+    put("grid_cols", !grid);                            // 列数只网格用
+}
+
+//  ⛔ 2026-12-14 试过「行数变了让节点高度自动贴合 computeSize()」，实测**不能用**，别再加：
+//     ① Nodes 2.0 下 `node.computeSize()` 返回的只有 [210,240]，跟 DOM 真实内容完全脱钩
+//        ⇒ 照它设高会把 5 行的参数区裁掉；
+//     ② 改按 DOM 实测高也不行 —— 那是 prompt_stack v1.59.0 踩过的坑：
+//        量出来的内容高会被当成尺寸下限，用户拉高后**缩不回去**（Skill §13.46）。
+//     ⇒ 节点高度维持「新建给够 + 用户自己拖」，这里只负责行显隐。
+
+//  🔴🔴 2026-12-13 深夜真机实测：Vue（Nodes 2.0）在节点**挂载时按 hidden 求值一次就当定了**，
+//     之后 `hidden=false` 那行**永远建不出来**（v-if 已定死，DOM 里连节点都没有）：
+//       · grid_cols 载入时是可见的 ⇒ 之后 hide/show 来回切都对；
+//       · text1..6 载入时就被藏 ⇒ 切到横排设 false 也**始终不出现**
+//         （试过 hidden 复位、setSize ±1、setDirtyCanvas、完整切换链路，全无效）。
+//     ⇒ 所以挂载时必须**先全显一次**让 Vue 把行建出来，晚一拍再按版式藏。
+//       之后行一直存在，hidden 切换才每次都生效（与 grid_cols 同一条路）。
+const CMP_TOGGLE_NAMES = ["text1", "text2", "text3", "text4", "text5", "text6", "grid_cols"];
+
+/** 挂载前「全显」一次（只为让 Vue 建行，随后 applyCmpVisibility 会立刻藏回去）。 */
+function primeCmpParams(node) {
+    if (!node) return;
+    for (const name of CMP_TOGGLE_NAMES) {
+        const w = (node.widgets || []).find((x) => x && x.name === name);
+        if (!w) continue;
+        try { w.hidden = false; } catch (e) {}
+    }
+}
+
+const CMP_DEFS = [
+    { v: "horizontal", icon: "columns-3", zh: "横排", en: "Row" },
+    { v: "grid", icon: "grid-3x3", zh: "网格", en: "Grid" },
+];
+
+/** 两格分段开关本体（样式与「提示词表」的分段开关同源：胶囊槽 + 激活格淡主色）。 */
+function makeCmpLayoutSwitch(node) {
+    const wrap = document.createElement("div");
+    wrap.className = "__xh_cmp_layout";
+    wrap.style.cssText =
+        "display:flex;align-items:center;gap:6px;width:100%;height:26px;box-sizing:border-box;" +
+        "padding:2px 6px;background:transparent;";
+    const mk = (def) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.dataset.v = def.v;
+        b.style.cssText =
+            "flex:1 1 0;min-width:0;height:22px;box-sizing:border-box;padding:0 8px;" +
+            "display:inline-flex;align-items:center;justify-content:center;gap:5px;overflow:hidden;" +
+            "font-family:var(--font-sans,ui-sans-serif,system-ui,sans-serif);" +
+            "font-size:11px;line-height:1;border-radius:6px;";
+        //  🔴 文字 span 自己带 class：xhIconHTML 返回的<b>就是 span.xh-icon-mask</b>，
+        //    querySelector("span") 会抓到图标、把字写进图标里（真机踩过）。
+        b.innerHTML = xhIconHTML(def.icon, { size: 12, color: "current" }) +
+            '<span class="__xh_cmp_tx" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>';
+        b.__xhTx = b.querySelector(".__xh_cmp_tx");
+        // 画布里全是拖拽手势：按钮不吃事件就会带着节点跑
+        ["pointerdown", "mousedown", "dblclick", "keydown", "click"].forEach((ev) =>
+            b.addEventListener(ev, (e) => e.stopPropagation()));
+        b.onclick = (e) => { e.stopPropagation(); setCmpLayout(node, def.v); };
+        return b;
+    };
+    const bs = CMP_DEFS.map(mk);
+    wrap.append(...bs);
+    wrap.__xhBtns = bs;
+    return wrap;
+}
+
+/** 上色 + 换字（幂等：切版式 / 切语言 / 读档都要跑）。
+ *  🔴 必须先 paintBarBtn 再覆写 flex/height/font-size —— 它用 cssText 整体重写。 */
+function paintCmpSwitch(node) {
+    const el = node && node._xhCmpSwitchEl;
+    if (!el || !el.__xhBtns) return;
+    const zh = (window.XH_LANG || "zh") === "zh";
+    const grid = cmpIsGrid(node);
+    el.__xhBtns.forEach((b) => {
+        const def = CMP_DEFS.find((d) => d.v === b.dataset.v) || CMP_DEFS[0];
+        const on = (b.dataset.v === "grid") === grid;
+        try { paintBarBtn(b, "neutral"); } catch (e) {}
+        b.style.flex = "1 1 0";
+        b.style.minWidth = "0";
+        b.style.height = "22px";
+        b.style.fontSize = "11px";
+        b.style.borderRadius = "6px";
+        b.style.background = on
+            ? "color-mix(in srgb, var(--xh-primary,#E8A33C) 16%, transparent)"
+            : "transparent";
+        b.style.borderColor = on
+            ? "color-mix(in srgb, var(--xh-primary,#E8A33C) 46%, transparent)"
+            : "color-mix(in srgb, var(--border,#494a50) 80%, transparent)";
+        //  🔴 激活格用**前景字**，不用主色字：深色预设（勃艮第 1.72:1 / 石墨 1.80:1）在淡底上读不出来
+        b.style.color = on
+            ? "var(--foreground,#fff)"
+            : "color-mix(in srgb, var(--muted-foreground,#8a8a8a) 42%, var(--foreground,#fff))";
+        b.style.fontWeight = on ? "700" : "600";
+        if (b.__xhTx) b.__xhTx.textContent = zh ? def.zh : def.en;
+        b.title = zh
+            ? (b.dataset.v === "grid" ? "网格：等分格子 + 8px 沟槽，最多 12 张" : "横排：逐张并排 + 每格标题，最多 6 张")
+            : (b.dataset.v === "grid" ? "Grid: equal cells with 8px gutters, up to 12" : "Row: side by side with per-cell titles, up to 6");
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+}
+
+/** 点开关 ⇒ 写原生 compare_layout 值 ⇒ 走唯一显隐链路 + 口数上限重算。 */
+function setCmpLayout(node, val) {
+    if (!node) return;
+    const lw = (node.widgets || []).find((w) => w && w.name === "compare_layout");
+    const old = lw ? String(lw.value) : "";
+    if (lw && old !== val) {
+        try { lw.value = val; } catch (e) {}
+        // 走官方通道：core 用它清 Missing Inputs，Vue 用它同步受控值
+        try { node.onWidgetChanged?.(lw.name, val, old, lw); } catch (e) {}
+        try { if (typeof lw.callback === "function") lw.callback(val, node); } catch (e) {}
+    }
+    try { applyCmpVisibility(node); } catch (e) {}
+    try { paintCmpSwitch(node); } catch (e) {}
+    try { node._xhCmpResync?.(); } catch (e) {}
+}
+
+/** 挂动态口（上限随版式变）+ 顶部版式开关 + 显隐收口；返回 resync */
+// ─── 参数行「视觉顺序」重排（2026-12-14 00:30 用户要求）──────────────────────
+// 用户原话：「标题一、标题二、标题三下面就是基准图和字号了，为什么把标题四、标题五隔开？
+//            你为什么不把那两个东西放在下面？」
+// 🔴 为什么声明顺序天生是「标题1..3 → 基准图/字号 → 标题4..6」：
+//    老版本只有 text1..text3，text4..text6 / compare_layout / grid_cols 都是后来追加的；
+//    `widgets_values` 是**按位置存**的数组 ⇒ 新参数只能追加在**末尾**，不能插到中间，
+//    否则所有老工作流的参数整体错位（字号被读成"图4"这种）。
+//    ⇒ 后端声明顺序 = text1,text2,text3,size_base,text_color,bg_color,font_size,text4..text6
+//      ⇒ 参数区看起来就是「标题1-3 → 基准图/字号 → 标题4-6」。
+//
+// ✅ 解法：**不动 widgets 数组**（序列化位序一格不动），只用 CSS `order` 重排**视觉顺序**。
+//    新版前端每个参数行是 node-body 的 flex item（中间那层是 display:contents，
+//    子元素直接参与祖父的 flex 布局）⇒ order 立刻生效，且 Vue 重渲染也洗不掉（样式表常驻）。
+//    作用域用 `:has([data-widget-name="size_base"])` 锁死在本节点（size_base 全家族唯一）；
+//    浏览器不支持 :has 只是「顺序保持原样」，不影响功能。
+const CMP_ORDER_SEQ = [
+    ["text1", 1], ["text2", 2], ["text3", 3], ["text4", 4], ["text5", 5], ["text6", 6],
+    ["size_base", 7], ["text_color", 8], ["bg_color", 9], ["font_size", 10], ["grid_cols", 11],
+];
+function ensureCmpOrderCss() {
+    try {
+        if (document.getElementById("xh-cmp-order-css")) return;
+        const P = '.lg-node:has([data-widget-name="size_base"]) ';
+        const css = CMP_ORDER_SEQ.map(([n, o]) => `${P}[data-widget-name="${n}"]{order:${o}}`).join("\n");
+        const st = document.createElement("style");
+        st.id = "xh-cmp-order-css";
+        st.textContent = css;
+        document.head.appendChild(st);
+    } catch (e) {}
+}
+
+function setupCompareLayout(node) {
+    try { ensureCmpOrderCss(); } catch (e) {}
+    const maxSlots = () => (cmpIsGrid(node) ? 12 : 6);
+    const sync = setupAutoGrowInputs(node, {
+        type: "IMAGE",
+        prefix: "image",
+        min: 2,
+        max: maxSlots,
+        slotOptions: { shape: 7 },
+        trimToWired: true,   // 只留「最后已接线口 + 1 个空口」—— 这才是用户要的「接一个蹦下一个」
+    });
+    node._xhCmpResync = () => {
+        try { sync(); } catch (e) {}
+        try { applyCmpVisibility(node); } catch (e) {}
+    };
+    //  接线变化 ⇒ 标题行跟着增减。
+    //  🔴 2026-12-14：套在 setupAutoGrowInputs 的包装**外层**（它已拦过 onConnectionsChange），
+    //    先让它把口长/缩完，再按最新的接线数决定显示几行标题。
+    try {
+        const oc = node.onConnectionsChange;
+        node.onConnectionsChange = function (...args) {
+            const r = oc ? oc.apply(this, args) : undefined;
+            try { applyCmpVisibility(this); } catch (e) {}
+            return r;
+        };
+    } catch (e) {}
+    //  新前端插线的回调路径不保证触发 onConnectionsChange（端口那边已有同款兜底）
+    //  ⇒ 600ms 低频补刷一次；hidden 设成相同值 Vue 不会重渲染，代价为零。
+    if (!node._xhCmpVisTimer) {
+        node._xhCmpVisTimer = setInterval(() => {
+            if (!node || node._xhBatchDead) {
+                try { clearInterval(node._xhCmpVisTimer); } catch (e) {}
+                node._xhCmpVisTimer = null;
+                return;
+            }
+            try { applyCmpVisibility(node); } catch (e) {}
+        }, 600);
+    }
+
+    // ① 版式开关 = DOM widget（不占 widgets_values）
+    if (!node._xhCmpSwitchEl) {
+        try {
+            const el = makeCmpLayoutSwitch(node);
+            const w = node.addDOMWidget("xh_cmp_layout", "custom", el, { serialize: false });
+            node._xhCmpSwitchEl = el;
+            //  置顶：先 pin 自己 → 再 pin 工具条 ⇒ 最终顺序 [工具条, 版式开关, …参数…]
+            try { pinWidgetToTop(node, w); } catch (e) {}
+            const bar = (node.widgets || []).find((x) => x && x.name === "xh_ui_bar");
+            if (bar) try { pinWidgetToTop(node, bar); } catch (e) {}
+            try { lockDomWidgetHeight(w, 26); } catch (e) {}
+        } catch (e) { console.warn("[XiaoHei ImageTools] 版式开关挂载失败:", e); }
+    }
+
+    // ② 原生下拉 callback 兜底：API / 其它入口改了值也要跟着走
+    const lw = (node.widgets || []).find((x) => x && x.name === "compare_layout");
+    if (lw && !lw.__xhCmpWrapped) {
+        lw.__xhCmpWrapped = true;
+        const prev = lw.callback;
+        lw.callback = function (...args) {
+            const r = prev ? prev.apply(this, args) : undefined;
+            try { applyCmpVisibility(node); } catch (e) {}
+            try { paintCmpSwitch(node); } catch (e) {}
+            try { node._xhCmpResync(); } catch (e) {}
+            return r;
+        };
+    }
+
+    //  ① 先全显一次（Vue 只在挂载时建行，藏了以后就再也建不出来）→ ② 晚一拍再按版式藏
+    try { primeCmpParams(node); } catch (e) {}
+    try { paintCmpSwitch(node); } catch (e) {}
+
+    //  ③ 新建节点给一个够装下当前版式参数的默认高度：
+    //    前端给新节点的默认尺寸只有一百来像素，13 行参数被裁到只剩 5 行 ——
+    //    用户会以为「标题 / 基准图 / 字号 这些参数没了」（实测确实如此）。
+    //    读档时 onConfigure 会用存档里的 size 覆盖回来，所以不会动用户拉过的节点。
+    try {
+        const grid = cmpIsGrid(node);
+        const needH = grid ? 430 : 660;
+        const curH = node.size ? node.size[1] : 0;
+        if (curH < needH) node.setSize([Math.max(node.size?.[0] || 0, 430), needH]);
+    } catch (e) {}
+
+    [140, 420, 900, 1600].forEach((d) => setTimeout(() => {
+        //  新建节点时 node.type / widgets 可能比 onNodeCreated 晚一拍才就位，
+        //  标签链（applyLangToNode）当场跑会落空 ⇒ 参数行渲染成「没名字的输入框」
+        //  （真机：新建后只见 图1..图6 的值，标题1/基准图/字号 全没有）。这里补刷。
+        try { applyLangToNode(node); } catch (e) {}
+        try { applyCmpVisibility(node); } catch (e) {}
+        try { paintCmpSwitch(node); } catch (e) {}
+    }, d));
     return sync;
 }
 
@@ -3929,6 +4291,10 @@ app.registerExtension({
                 let appendNodes = [];
                 let prependNodes = [];
                 if (normalizeType(nodeData.name) === "XHImageCompare") {
+                    //  2026-12-13：动态口（接一个长一个）+ 横排 6 / 网格 12 两档上限 + 版式联动
+                    try { setupCompareLayout(this); } catch (e) {
+                        console.warn("[XiaoHei ImageTools] 对比拼图动态口失败:", e);
+                    }
                     // 文字色 / 背景色：家族完整画板 + 各自一组案例色（用户 2026-11-16 要求）
                     const tc = mkCompareColorBox(this, "text_color",
                         "文字颜色", "Text color", "#000000",
@@ -3994,6 +4360,19 @@ app.registerExtension({
                 if (normalizeType(nodeData.name) === "XHIdentityColorize") {
                     try { buildIdColorControl(this); } catch (e) { console.warn("[XiaoHei ImageTools] 身份色板挂载失败:", e); }
                 }
+                //  图像对比拼图：版式开关是**工具条下一行**（用户 2026-12-13 拍板「版式放顶部」）。
+                //   setupsCompareLayout 在工具条之前跑（见上方），这里在 makeXHToolbar 之后再钉一次，
+                //    确保最终顺序 = [工具条, 版式开关, …参数…]，不被工具条内部的 unshift 打乱。
+                if (normalizeType(nodeData.name) === "XHImageCompare") {
+                    try {
+                        const sw = (this.widgets || []).find((w) => w && w.name === "xh_cmp_layout");
+                        const bar = (this.widgets || []).find((w) => w && w.name === "xh_ui_bar");
+                        if (sw) pinWidgetToTop(this, sw);
+                        if (bar) pinWidgetToTop(this, bar);
+                        primeCmpParams(this);      //  ⛔ 这里绝不能直接 apply —— 会把这些行永久藏死
+                        paintCmpSwitch(this);
+                    } catch (e) {}
+                }
                 // 万能遮罩：折叠只由四个分区按钮管（默认全折），不再有工具条总折叠键
                 if (normalizeType(nodeData.name) === "XHSmartFaceMask") {
                     xhSMF_restoreState(this);     //  恒定展开，参数显隐交给分区状态
@@ -4030,6 +4409,17 @@ app.registerExtension({
                     xhSMF_restoreState(this);    //  v1.48.0 折叠状态从 properties 恢复
                     applySMFMode(this);
                     xhSMF_scheduleApply(this);   //  Vue computed 缓存 ⇒ 多帧重试
+                }
+                //  2026-12-13 夜：读档后按存档里的版式重排显隐（值已回填完，顺序放最后）
+                //    ⚠️ 必须先 prime（全显）再延迟 apply：Vue 挂载时按 hidden 定死 v-if，
+                //       先藏后显的行永远建不出来（实测见 applyCmpVisibility 上方注释）。
+                if (normalizeType(nodeData.name) === "XHImageCompare") {
+                    primeCmpParams(this);
+                    paintCmpSwitch(this);
+                    [140, 420, 900, 1600].forEach((d) => setTimeout(() => {
+                        try { applyCmpVisibility(this); } catch (e) {}
+                        try { paintCmpSwitch(this); } catch (e) {}
+                    }, d));
                 }
             } catch (e) {}
             return r;

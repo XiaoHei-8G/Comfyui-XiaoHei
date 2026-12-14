@@ -19,6 +19,10 @@ import { hideJsonWidget, installResizeFloor, installCanvasZoomPassthrough } from
 import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { registerNodeSettings } from "../shared/node_settings.mjs";
 import { registerNodeHelp } from "../shared/help.mjs";
+import { xhLabelOutputs } from "../shared/output_labels.mjs";
+import { t } from "./i18n.mjs";
+import { xhI18n, xhApplyI18n } from "../shared/i18n_dom.mjs";
+import { onLangChanged } from "../xh_ui_kit.js";
 import { LOAD_IMAGE_MINI_HELP } from "./help.mjs";
 
 registerNodeHelp("XHLoadImageMini", LOAD_IMAGE_MINI_HELP);
@@ -186,11 +190,14 @@ function buildRoot() {
   up.type = "button";
   up.className = "pix-lm-upload";
   up.dataset.role = "upload";
-  up.innerHTML = ICONS.upload + '<span class="lbl">上传</span>';
-  const paste = ibtn("paste", "从剪贴板粘贴（Ctrl+V）");
+  up.innerHTML = ICONS.upload + '<span class="lbl"></span>';
+  xhI18n(up.querySelector(".lbl"), () => t().upload);
+  const paste = ibtn("paste");
   paste.dataset.role = "paste";
-  const gear = ibtn("gear", "尺寸与设置");
+  xhI18n(paste, () => t().pasteTip, "title");
+  const gear = ibtn("gear");
   gear.dataset.role = "gear";
+  xhI18n(gear, () => t().gearTip, "title");
   bar.append(up, paste, gear);
   inner.appendChild(bar);
 
@@ -199,13 +206,15 @@ function buildRoot() {
   fileRow.className = "pix-lm-filerow";
   const prev = document.createElement("button");
   prev.type = "button"; prev.className = "pix-lm-nav"; prev.dataset.role = "prev";
-  prev.title = "上一张（PageUp）"; prev.innerHTML = xhIconHTML("chevron-left", { size: 15, color: "current" });
+  prev.innerHTML = xhIconHTML("chevron-left", { size: 15, color: "current" });
+  xhI18n(prev, () => t().prevTip, "title");
   const dd = document.createElement("div");
   dd.className = "pix-lm-dropdown"; dd.dataset.role = "dropdown";
-  dd.innerHTML = '<span class="name">— no image —</span><span class="counter" data-role="counter"></span><span class="arrow">▼</span>';
+  dd.innerHTML = '<span class="name"></span><span class="counter" data-role="counter"></span><span class="arrow">▼</span>';
   const next = document.createElement("button");
   next.type = "button"; next.className = "pix-lm-nav"; next.dataset.role = "next";
-  next.title = "下一张（PageDown）"; next.innerHTML = xhIconHTML("chevron-right", { size: 15, color: "current" });
+  next.innerHTML = xhIconHTML("chevron-right", { size: 15, color: "current" });
+  xhI18n(next, () => t().nextTip, "title");
   fileRow.append(prev, dd, next);
   inner.appendChild(fileRow);
 
@@ -231,7 +240,7 @@ function currentImage(node) {
 // ── INPUT -> OUTPUT cards (painted, Outpaint style) ──────────────────────────
 function cardsInfo(node) {
   const img = currentImage(node);
-  if (!img) return { mode: "msg", text: "Upload or pick an image" };
+  if (!img) return { mode: "msg", text: t().pickHint };
   const inW = img.naturalWidth, inH = img.naturalHeight;
   const { w: outW, h: outH } = previewResize(inW, inH, readState(node));
   return { mode: "dual", inW, inH, outW, outH, changed: inW !== outW || inH !== outH };
@@ -276,8 +285,8 @@ function paintCardsInto(ctx, node, leftPad, midY, pairW) {
     ctx.font = "bold 11px " + fam; ctx.fillStyle = accent ? acc : "#cfcfcf";
     ctx.fillText(w + " × " + h, cx, y + 25, cardW - 8);
   };
-  card(leftPad, "INPUT", info.inW, info.inH, false);
-  card(leftPad + cardW + GAP, "OUTPUT", info.outW, info.outH, info.changed);
+  card(leftPad, t().cardIn, info.inW, info.inH, false);
+  card(leftPad + cardW + GAP, t().cardOut, info.outW, info.outH, info.changed);
   const ax = leftPad + cardW + GAP / 2;
   ctx.strokeStyle = info.changed ? acc : "#8a8a8a"; ctx.lineWidth = 1.5;
   ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -425,7 +434,7 @@ function refreshDropdown(node) {
   const ddName = root.querySelector('[data-role="dropdown"] .name');
   const counter = root.querySelector('[data-role="counter"]');
   const value = w?.value || "";
-  if (ddName) ddName.textContent = value ? splitFilenameSubfolder(value).filename : "— no image —";
+  if (ddName) ddName.textContent = value ? splitFilenameSubfolder(value).filename : t().noImage;
   // A picture from one of the user's folders: its folder + path on hover, and
   // the counter + arrows follow that folder (see ../xh_load_image/folders.mjs).
   // Copies are not counted among the input pictures; they belong to a folder.
@@ -699,6 +708,15 @@ function setupNode(node) {
   node._pixLiOnImageLoaded = () => onImageReady();
   node._pixLiOnFilenameChanged = () => refreshDropdown(node);
 
+  // 切中英文：按钮文字、提示、下拉占位、尺寸卡片、输出端口名一起换。
+  node._pixLmLangOff = onLangChanged(() => {
+    xhApplyI18n(node._pixLmRoot);
+    refreshDropdown(node);
+    renderCards(node);
+    xhLabelOutputs(node);
+    node.setDirtyCanvas?.(true, true);
+  }, { tag: "XiaoHei.LoadImageMini.Lang" });
+
   function onImageReady() {
     renderCards(node);
     updatePreview(node);
@@ -766,12 +784,12 @@ function setupNode(node) {
   root.querySelector('[data-role="upload"]')?.addEventListener("click", async (e) => {
     e.stopPropagation();
     try { const saved = await pickAndUploadFile(node); if (saved) refreshDropdown(node); }
-    catch (err) { console.error("[Load Image Mini] upload failed", err); alert("Upload failed: " + err.message); }
+    catch (err) { console.error("[Load Image Mini] upload failed", err); alert(t().uploadFailed(err.message)); }
   });
   root.querySelector('[data-role="paste"]')?.addEventListener("click", async (e) => {
     e.stopPropagation();
     try { const saved = await pasteFromClipboard(node); if (saved) refreshDropdown(node); }
-    catch (err) { console.error("[Load Image Mini] paste failed", err); alert("Paste failed: " + err.message); }
+    catch (err) { console.error("[Load Image Mini] paste failed", err); alert(t().pasteFailed(err.message)); }
   });
   root.querySelector('[data-role="gear"]')?.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -788,7 +806,7 @@ function setupNode(node) {
     const file = e.dataTransfer?.files?.[0];
     if (!file || !file.type.startsWith("image/")) return;
     try { await uploadImageToInput(node, file); refreshDropdown(node); }
-    catch (err) { console.error("[Load Image Mini] drop failed", err); alert("Upload failed: " + err.message); }
+    catch (err) { console.error("[Load Image Mini] drop failed", err); alert(t().uploadFailed(err.message)); }
   });
 
   // Dropdown + arrows.
@@ -897,6 +915,7 @@ app.registerExtension({
     const _origConfigure = nodeType.prototype.onConfigure;
     nodeType.prototype.onConfigure = function () {
       const r = _origConfigure?.apply(this, arguments);
+      xhLabelOutputs(this);   // 老工作流里的英文端口名钉回中文
       stripInputs(this);
       // ONE truth on restore: the widget value, which ComfyUI loads from THIS
       // workflow's JSON. node.imgs / app.nodeOutputs are keyed by node id, and
@@ -943,6 +962,8 @@ app.registerExtension({
       try { this._pixLmCardsSnap?.dispose(); } catch {}
       try { this._pixLmImageSnap?.dispose(); } catch {}
       this._pixLmCardsSnap = this._pixLmImageSnap = null;
+      try { this._pixLmLangOff?.(); } catch {}
+      this._pixLmLangOff = null;
       try { this._pixLmFloorOff?.(); } catch {}
       this._pixLmFloorOff = null;
       try { this._pixLmRendererOff?.(); } catch {}
@@ -955,11 +976,12 @@ app.registerExtension({
 
   getNodeMenuItems(node) {
     if (node?.comfyClass !== CLASS) return [];
-    return [null, { content: "尺寸与设置", callback: () => openMiniSettings(node, { onChange: () => refreshFace(node) }) }];
+    return [null, { content: t().gearTip, callback: () => openMiniSettings(node, { onChange: () => refreshFace(node) }) }];
   },
 
   nodeCreated(node) {
     if (node.comfyClass !== CLASS) return;
+    xhLabelOutputs(node);
     setupNode(node);
   },
 });
@@ -1055,7 +1077,7 @@ if (!app._pixLmPromptPatched) {
 // The gear in the node selection toolbar opens the same panel the right-click
 // entry does. ownMenuItem: this node already adds its own menu line.
 registerNodeSettings(CLASS, {
-  title: "轻量加载图片",
+  title: () => t().gearTitle,
   // paints from its OWN --acc var - run its own render (see Control Panel)
   onChange: (node) => refreshFace(node),
   ownMenuItem: true,

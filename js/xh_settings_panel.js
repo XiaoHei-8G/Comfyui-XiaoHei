@@ -450,6 +450,25 @@ function buildPanel() {
     ? window.XH_iconHTML(name, { size: 14, color: "current" }) : "";
 
   root.innerHTML =
+    //  2026-12-12 A 档：配色色卡的悬停「左扩散」（照官方开始页卡片，skill §13.98）。
+    //    光斑用伪元素 + z-index:-1 压在按钮底色之上、色块/文字之下；
+    //    --xh-pal-tint 由每个按钮内联写入（= 该预设的主色），所以扩散出来的
+    //    就是「这个预设自己的颜色」—— 悬停即预览，不是统一刷一层金。
+    //  2026-12-14 色卡改「整块渐变大卡」后，卡片底色不再透明 ⇒ 原 z-index:-1 的
+    //    光斑被卡底盖住（等于失效）。改成叠在卡面之上、文字之下的白色光斑：
+    //    卡本身已经是该预设的主色，再刷一层主色只会糊，白光才有「被照亮」的感觉。
+    //    §13.98 铁律：悬停必须弱于选中态 ⇒ 白光 30%、不加缩放。
+    '<style>' +
+    '#xh-sp-root .xh-sp-pal-cell{transition:box-shadow .22s ease}' +
+    '#xh-sp-root .xh-sp-pal-cell::before{content:"";position:absolute;inset:0;z-index:1;border-radius:9px;' +
+    'background:radial-gradient(80% 160% at 12% 0%,rgba(255,255,255,.32),transparent 70%);' +
+    'transform:scale(.5);transform-origin:12% 0%;opacity:0;pointer-events:none;' +
+    'transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .28s ease}' +
+    '#xh-sp-root .xh-sp-pal-cell:hover::before,#xh-sp-root .xh-sp-pal-cell:focus-visible::before{transform:scale(2.4);opacity:1}' +
+    '#xh-sp-root .xh-sp-pal-cell:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.38),0 4px 14px rgba(0,0,0,.30)}' +
+    '#xh-sp-root .xh-sp-pal-cell:focus-visible{outline:none}' +
+    '@media (prefers-reduced-motion:reduce){#xh-sp-root .xh-sp-pal-cell::before{transition:none}}' +
+    '</style>' +
     '<div id="xh-sp-box" style="width:min(640px,92vw);max-height:86vh;background:' + C.SURFACE +
     ";border:1px solid " + C.BORDER + ";border-radius:12px;display:flex;flex-direction:column;overflow:hidden;color:" + C.TEXT + ';">' +
     '  <div id="xh-sp-head" style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid ' + C.BORDER + ';">' +
@@ -604,31 +623,36 @@ function renderPaletteBlock(C) {
   const T = (typeof window !== "undefined") ? window.XH_THEME : null;
   if (!T) return "";
   const active = T.getActiveId();
+  //  2026-12-14：色卡预览跟随「质感」开关 —— 选光泽时，色卡上那条标题条本身就是金属小样，
+  //    用户选色时看到的就是最终效果（避免"选完才发现标题栏不是这样"）。
+  const glossOn = (typeof T.gloss === "function") ? !!T.gloss() : true;
   const order = ["pine", "navy", "qqblue", "graphite", "burgundy", "iris"];
   let cells = "";
   order.forEach((id) => {
     const p = T.PRESETS[id];
     if (!p) return;
     const on = id === active;
-    const main = p.dark.main, title = p.dark.title, light = p.dark.light || p.dark.main;
+    const main = p.dark.main, title = p.dark.title;
     cells +=
-      //  data-xh-icon-done=1：豁免 xh_icon_fill.js 全页 sweep（它见中文+前导空白就清空
-      //    textContent 重排图标，会把色卡里的色条 span 一起抹掉 ⇒ 色卡只剩文字）。
+      //  2026-12-14 用户拍板换成「整块渐变大卡」（他点名喜欢这个版式，替换掉
+      //    2026-11-26 的「上深条 + 下彩块」小卡）：整卡 linear-gradient(152deg)
+      //    main→title、右上角一枚白点、左下名称 + 色号。3 列网格，卡更高更耐看。
+      //  data-xh-icon-done=1：豁免 xh_icon_fill.js 全页 sweep（见旧注释）。
       '<button type="button" class="xh-sp-pal-cell" data-pal="' + id + '" data-xh-icon-done="1" ' +
       ' title="' + esc(p.name) + '" ' +
-      ' style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 3px;' +
-      'cursor:pointer;border-radius:8px;border:' + (on ? '2px solid ' + C.PRIMARY : '1px solid ' + C.BORDER) + ';' +
-      'background:' + (on ? 'color-mix(in srgb,' + C.PRIMARY + ' 12%,transparent)' : 'transparent') + ';">' +
-      //  色卡 = 上下分层（2026-11-26 用户从 4 个候选里选 C）：
-      //    上 10px 深色标题条（title）＋ 下 16px 主色块（main）＋ 主色块里一小段亮色（light）。
-      //    原方案是「一块主色 + 偏下一条深色横杠」，22px 太矮、横杠像瑕疵，已废弃。
-      '  <span style="width:100%;height:26px;border-radius:5px;overflow:hidden;display:block;">' +
-      '    <span style="display:block;height:10px;background:' + title + ';"></span>' +
-      '    <span style="display:flex;align-items:center;height:16px;padding:0 5px;box-sizing:border-box;background:' + main + ';">' +
-      '      <span style="display:block;width:26%;height:4px;border-radius:2px;background:' + light + ';"></span>' +
-      '    </span>' +
-      '  </span>' +
-      '  <span style="font-size:12px;color:' + C.TEXT + ';font-weight:' + (on ? '700' : '500') + ';">' + esc(p.name) + '</span>' +
+      ' style="position:relative;isolation:isolate;overflow:hidden;height:64px;box-sizing:border-box;' +
+      '--xh-pal-tint:' + main + ';display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;' +
+      'padding:8px 11px;cursor:pointer;text-align:left;' +
+      'border-radius:9px;border:' + (on ? '2px solid ' + C.PRIMARY : '1px solid rgba(255,255,255,.08)') + ';' +
+      'background:linear-gradient(152deg,' + main + ' 0%,' + main + ' 34%,' + title + ' 97%);' +
+      (glossOn ? 'box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.22);' : '') +
+      '">' +
+      '  <span style="position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:50%;z-index:2;' +
+      'background:rgba(255,255,255,.80);box-shadow:0 1px 3px rgba(0,0,0,.35);"></span>' +
+      '  <span style="position:relative;z-index:2;font-size:12.5px;font-weight:700;color:#fff;' +
+      'text-shadow:0 1px 3px rgba(0,0,0,.45);">' + esc(p.name) + '</span>' +
+      '  <span style="position:relative;z-index:2;font-size:9px;color:rgba(255,255,255,.46);margin-top:1px;' +
+      'font-family:ui-monospace,monospace;letter-spacing:.2px;">' + esc(title) + '</span>' +
       '</button>';
   });
   const customOn = active === "custom";
@@ -641,18 +665,19 @@ function renderPaletteBlock(C) {
   const customTitle = _xhShadeHex(customMain, 0.30);
   cells +=
     '<button type="button" class="xh-sp-pal-cell" data-pal="custom" title="自定义色板" data-xh-icon-done="1" ' +
-    ' style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 3px;' +
-    'cursor:pointer;border-radius:8px;border:' + (customOn ? '2px solid ' + C.PRIMARY : '1px dashed ' + C.BORDER) + ';' +
-    'background:' + (customOn ? 'color-mix(in srgb,' + C.PRIMARY + ' 12%,transparent)' : 'transparent') + ';">' +
-    //  2026-11-26 起与预设格统一成「上深下彩」：上 10px 用 main×0.30 的深色，下 16px 主色 + 滴管。
-    //    滴管按 WCAG 取对比色（不再是灰底+彩图标）。
-    '  <span style="width:100%;height:26px;border-radius:5px;overflow:hidden;display:block;">' +
-    '    <span style="display:block;height:10px;background:' + customTitle + ';"></span>' +
-    '    <span style="display:flex;align-items:center;justify-content:center;height:16px;background:' + customMain + ';">' +
-    '      <span style="display:inline-flex;color:' + (window.XH_THEME ? window.XH_THEME.pickOn(customMain) : '#fff') + ';">' + _xhPaletteIco("pipette", 12) + '</span>' +
-    '    </span>' +
-    '  </span>' +
-    '  <span style="font-size:12px;color:' + C.TEXT + ';font-weight:' + (customOn ? '700' : '500') + ';">自定义</span>' +
+    ' style="position:relative;isolation:isolate;overflow:hidden;grid-column:1 / -1;height:42px;box-sizing:border-box;' +
+    '--xh-pal-tint:' + customMain + ';display:flex;flex-direction:row;align-items:center;gap:10px;' +
+    'padding:0 12px;cursor:pointer;text-align:left;' +
+    'border-radius:9px;border:' + (customOn ? '2px solid ' + C.PRIMARY : '1px dashed rgba(255,255,255,.22)') + ';' +
+    'background:linear-gradient(152deg,' + customMain + ' 0%,' + customMain + ' 34%,' + customTitle + ' 97%);' +
+    (glossOn ? 'box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.22);' : '') +
+    '">' +
+    '  <span style="position:relative;z-index:2;font-size:12.5px;font-weight:700;color:#fff;' +
+    'text-shadow:0 1px 3px rgba(0,0,0,.45);">自定义</span>' +
+    '  <span style="position:relative;z-index:2;font-size:9px;color:rgba(255,255,255,.5);' +
+    'font-family:ui-monospace,monospace;letter-spacing:.2px;">' + esc(customMain) + '</span>' +
+    '  <span style="position:relative;z-index:2;margin-left:auto;display:inline-flex;' +
+    'color:rgba(255,255,255,.85);">' + _xhPaletteIco("pipette", 13) + '</span>' +
     '</button>';
 
   return '<div style="margin-top:6px;padding:10px 12px;border-radius:9px;border:1px solid ' + C.BORDER + ';' +
@@ -661,7 +686,26 @@ function renderPaletteBlock(C) {
     '    <span style="display:inline-flex;color:' + C.PRIMARY + ';">' + _xhPaletteIco("palette", 15) + '</span>配色方案' +
     '    <span style="margin-left:auto;font-weight:400;font-size:11px;color:' + C.SUB + ';">选一个，全家族一起变</span>' +
     '  </div>' +
-    '  <div style="display:flex;gap:7px;">' + cells + '</div>' +
+    '  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;">' + cells + '</div>' +
+    //  2026-12-14 质感行（与色相正交）：色相管「什么色」，质感管「怎么上色」。
+    //    ⛔ 不并入色卡 —— 否则 6×2=12 个卡，用户会把「光泽」当成第 7 种颜色。
+    //    两格本身就是微缩样品，用当前预设色渲染，点一下整包立刻生效，无需重画节点。
+    (function () {
+      const curTitle = (typeof T.title === "function") ? T.title() : "#0D3527";
+      const curMain = (typeof T.main === "function") ? T.main() : "#2E7D5B";
+      const curLight = (typeof T.accentLight === "function") ? T.accentLight() : "#52B788";
+      const mk = (key, label, bg, isOn) =>
+        '<button type="button" class="xh-sp-gloss-cell" data-gloss="' + key + '" data-xh-icon-done="1"' +
+        ' style="flex:0 1 116px;height:27px;border-radius:6px;cursor:pointer;overflow:hidden;padding:0;' +
+        'font-size:11.5px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.65);' +
+        'border:2px solid ' + (isOn ? C.PRIMARY : C.BORDER) + ';' +
+        'background:' + bg + ';">' + label + '</button>';
+      return '  <div style="display:flex;align-items:center;gap:8px;margin-top:9px;">' +
+        '    <span style="font-size:12px;color:' + C.TEXT + ';flex:0 0 auto;">质感</span>' +
+        mk("flat", "扁平", curTitle, !glossOn) +
+        mk("gloss", "光泽", _xhMetalBar(curTitle, curMain, curLight), glossOn) +
+        '  </div>';
+    })() +
     '  <div id="xh-sp-custom-row" style="' + (customOn ? '' : 'display:none;') + 'margin-top:10px;padding-top:9px;border-top:1px solid ' + C.BORDER + ';display:' + (customOn ? 'flex' : 'none') + ';align-items:center;gap:10px;flex-wrap:wrap;">' +
     '    <span style="font-size:12px;color:' + C.TEXT + ';">主色</span>' +
     '    <input type="color" id="xh-sp-custom-color" value="' + esc(customMain) + '" style="width:38px;height:28px;padding:0;border:1px solid ' + C.BORDER + ';border-radius:5px;background:transparent;cursor:pointer;">' +
@@ -671,6 +715,24 @@ function renderPaletteBlock(C) {
     '</div>';
 }
 function mainColorSafe(hex) { return /^#[0-9a-f]{6}$/i.test(String(hex)) ? hex : "#E8A33C"; }
+
+//  2026-12-14 标题栏质感：色卡上那条 10px 标题条 + 质感行的小样，都用同一套公式渲染，
+//    保证「色卡里看到的」= 「节点标题栏实际长的」。参数顺序 (title, main, light)。
+//    ⛔ 这是预览专用的本地公式，真机渲染在 xh_ui_kit.js 的 XH_TITLE_CSS 里（黑白叠层），
+//      两边观感对齐即可 —— 底色色相来自同一对 title/main，明暗结构一致。
+function _xhMetalBar(title, main, light) {
+  return 'linear-gradient(180deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.06) 34%,rgba(0,0,0,.20) 100%),' +
+    'linear-gradient(96deg,' + title + ' 0%,' + light + ' 22%,' + main + ' 48%,' + title + ' 100%)';
+}
+// 往白混 k（0~1），给自定义色板凑一个「light」色，别去改 presets 的公式。
+function _xhLiftHex(hex, k) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));
+  if (!m) return "#8b8f96";
+  const n = parseInt(m[1], 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+    .map((v) => Math.max(0, Math.min(255, Math.round(v + (255 - v) * k))));
+  return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+}
 // 与 xh_theme_presets.js 的 darken() 同一公式（逐通道 × f），只给自定义色卡算标题条色。
 //  ⛔ 别换成 color-mix：系数一偏，色卡预览就和应用后的真实标题栏对不上。
 function _xhShadeHex(hex, f) {
@@ -706,6 +768,13 @@ function bindPaletteBlock() {
       if (input && T.setCustom(input.value)) renderBody();
     };
   }
+  //  2026-12-14 质感格：切纯 CSS 开关，整包立刻变，重渲染面板只为把选中框和色卡小样刷对。
+  body.querySelectorAll(".xh-sp-gloss-cell").forEach((btn) => {
+    btn.onclick = () => {
+      const want = btn.getAttribute("data-gloss") === "gloss";
+      if (typeof T.setGloss === "function") { T.setGloss(want); renderBody(); }
+    };
+  });
 }
 
 function renderBody() {

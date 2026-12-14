@@ -1,4 +1,5 @@
 import { app } from "../../../scripts/app.js";
+import { t } from "./i18n.mjs";
 import { pixApiUrl, pixAsset } from "../shared/api_url.mjs";
 import { BRAND } from "../shared/index.mjs";
 import { xhIconHTML } from "../xh_ui_kit.js";
@@ -662,14 +663,14 @@ export function buildRoot() {
   const ico = document.createElement("span");
   ico.className = "ico";
   const lbl = document.createElement("span");
-  lbl.textContent = "上传图片";
+  lbl.textContent = t().uploadTitle;
   btn.append(ico, lbl);
   const gear = document.createElement("button");
   gear.type = "button";
   gear.className = "pix-li-gear";
   gear.dataset.role = "gear";
   gear.dataset.pixSettingsGear = "1";   // the settings panel lets this toggle it
-  gear.title = "设置：图片文件夹、缩略图大小、颜色";
+  gear.title = t().settingsTip;
   top.append(btn, gear);
   root.appendChild(top);
 
@@ -692,7 +693,7 @@ export function buildRoot() {
   prev.type = "button";
   prev.className = "pix-li-nav";
   prev.dataset.role = "prev";
-  prev.title = "上一张（PageUp）";
+  prev.title = t().prevTip;
   prev.innerHTML = xhIconHTML("chevron-left", { size: 15, color: "current" });
 
   const dd = document.createElement("div");
@@ -704,7 +705,7 @@ export function buildRoot() {
   next.type = "button";
   next.className = "pix-li-nav";
   next.dataset.role = "next";
-  next.title = "下一张（PageDown）";
+  next.title = t().nextTip;
   next.innerHTML = xhIconHTML("chevron-right", { size: 15, color: "current" });
 
   fileRow.append(prev, dd, next);
@@ -865,7 +866,7 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
   popup._pixClose = closePopup; // so a later open can detach our listeners
 
   // (An empty input folder used to get a bare "(no images uploaded yet)" box
-  // with nothing else in it. It now gets the full picker, so the "+ 文件夹"
+  // with nothing else in it. It now gets the full picker, so the t().addFolder
   // button is reachable before anything was ever uploaded; the input pane says
   // the same sentence.)
   const groups = groupValuesByFolder(values); // [{folder, files:[{full,name}]}], root first
@@ -899,7 +900,7 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
   mag.className = "pix-li-pop-mag";
   const input = document.createElement("input");
   input.type = "text";
-  input.placeholder = "筛选图片…";
+  input.placeholder = t().filterPlaceholder;
   const sizeToggle = document.createElement("div");
   sizeToggle.className = "pix-li-pop-sizetoggle";
   const segS = document.createElement("span"); segS.textContent = "小"; segS.title = "小缩略图";
@@ -909,8 +910,8 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
   // computer running ComfyUI; picking there is also what approves the folder.
   const addFolderBtn = document.createElement("span");
   addFolderBtn.className = "pix-li-pop-addfolder";
-  addFolderBtn.textContent = "+ 文件夹";
-  addFolderBtn.title = "添加一个图片文件夹。会弹出文件夹窗口，你选的文件夹会显示在左侧。";
+  addFolderBtn.textContent = t().addFolder;
+  addFolderBtn.title = t().addFolderTip;
   const extra = (target?.actions || []).map((a) => {
     const b = document.createElement("span");
     b.className = "pix-li-pop-addfolder" + (a.cls ? " " + a.cls : "");
@@ -1016,7 +1017,7 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
       e.stopPropagation();
       if (taking) return;
       taking = true;
-      footer.textContent = "正在取图…";
+      footer.textContent = t().taking;
       let r;
       try {
         r = target ? await takeFolderPicture(path, f.file) : await pickFromFolder(node, path, f.file);
@@ -1026,7 +1027,7 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
         closePopup();
         if (onPick) onPick(r.name);
       } else {
-        footer.textContent = r.message || "Could not take the picture.";
+        footer.textContent = r.message || t().cantTakePicture;
       }
     });
     return row;
@@ -1037,7 +1038,7 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
     m.textContent = text;
     return m;
   };
-  const folderLabel = (key) => (key === "" ? "root" : key);
+  const folderLabel = (key) => (key === "" ? t().rootFolder : key);
   // Scroll the current image's row into view (deferred so the pane is laid out).
   // Called on every non-search render so a folder switch / search-clear re-centers it.
   const scrollCurrentIntoView = () => {
@@ -1052,7 +1053,7 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
     sidebar.replaceChildren();
     // With folders present the first entry means "ComfyUI's input folder", so
     // it says so; without them it keeps its old name.
-    const entries = [["__all", folders.length ? "Input" : "All", values.length]];
+    const entries = [["__all", folders.length ? t().allWithFolders : t().allOnly, values.length]];
     if (hasSubfolders) for (const g of groups) entries.push([g.folder, folderLabel(g.folder), g.files.length]);
     if (folders.length) entries.push(null);         // the "Folders" heading
     for (const p of folders) {
@@ -1063,7 +1064,7 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
       if (entry === null) {
         const h = document.createElement("div");
         h.className = "pix-li-bfold-h";
-        h.textContent = "文件夹";
+        h.textContent = t().foldersHeading;
         sidebar.appendChild(h);
         continue;
       }
@@ -1099,7 +1100,7 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
   const renderFolderPane = () => {
     const path = activeFolder.slice(4);
     if (!loaded || !sameFolder(loaded.path, path)) {
-      pane.appendChild(makeMsg("Loading…"));
+      pane.appendChild(makeMsg(t().loading));
       footer.textContent = folderName(path);
       const my = ++folderReq;
       folderFiles(target ? null : node, path, { fresh: true }).then((res) => {
@@ -1112,10 +1113,10 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
     }
     const res = loaded.res;
     if (!res.ok) {
-      pane.appendChild(makeMsg(res.message || "Could not read this folder."));
+      pane.appendChild(makeMsg(res.message || t().cantReadFolder));
       const rm = document.createElement("span");
       rm.className = "pix-li-pop-link";
-      rm.textContent = "从列表里移除";
+      rm.textContent = t().removeFromList;
       rm.addEventListener("click", async (e) => {
         e.stopPropagation();
         await removeFolder(path);
@@ -1127,14 +1128,14 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
         renderPane();
       });
       pane.appendChild(rm);
-      footer.textContent = folderName(path) + " · not available";
+      footer.textContent = folderName(path) + t().unavailableSuffix;
       return;
     }
     const q = query.trim().toLowerCase();
     const files = q ? res.files.filter((f) => (f.name || f.file).toLowerCase().includes(q)) : res.files;
     if (!files.length) {
-      pane.appendChild(makeMsg(q ? "（没有匹配的）" : "（这个文件夹里没有图片）"));
-      footer.textContent = `0 张 · ${folderName(path)}`;
+      pane.appendChild(makeMsg(q ? t().noMatch : t().noneInFolder));
+      footer.textContent = t().countZero(folderName(path));
       return;
     }
     // Group by subfolder inside the folder, under the same sticky headers the
@@ -1163,8 +1164,8 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
     scrollTarget = null;
     if (isSrc(activeFolder)) { renderFolderPane(); return; }
     if (values.length === 0) {
-      pane.appendChild(makeMsg("（还没上传图片）"));
-      footer.textContent = "0 张";
+      pane.appendChild(makeMsg(t().noneUploaded));
+      footer.textContent = t().zeroCount;
       return;
     }
     const q = query.trim().toLowerCase();
@@ -1182,7 +1183,7 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
       if (matches === 0) {
         const none = document.createElement("div");
         none.className = "pix-li-pop-empty";
-        none.textContent = "（没有匹配的）";
+        none.textContent = t().noMatch;
         pane.appendChild(none);
       }
       footer.textContent = `${matches} 个匹配`;
@@ -1246,7 +1247,7 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
     e.stopPropagation();
     if (addFolderBtn.classList.contains("busy")) return;
     addFolderBtn.classList.add("busy");
-    footer.textContent = "在弹出的文件夹窗口里选一个目录…";
+    footer.textContent = t().pickDialogHint;
     let r;
     try { r = await addFolderViaDialog(); } finally { addFolderBtn.classList.remove("busy"); }
     if (popup._pixClosed) return;       // added all the same; it is there next time
@@ -1300,20 +1301,24 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
   return popup;
 }
 
-const MODE_CHIPS = [
-  { id: "off",          label: "不缩放",   title: "不缩放。（下面设了取整倍数仍会取整）" },
-  { id: "max_mp",       label: "限制像素", title: "缩到总像素不超过这个上限，保持宽高比。" },
-  { id: "longest_side", label: "限制长边", title: "缩到长边等于这个像素数，保持宽高比。" },
-  { id: "scale_factor", label: "按倍数",   title: "宽高同时乘一个倍数，保持宽高比。" },
-  { id: "fit_inside",   label: "完整放入", title: "缩到整张图都放进 宽×高 里，不裁剪，保持宽高比。" },
-  { id: "cover",        label: "裁剪填满", title: "缩放到正好 宽×高。填满 = 先缩放再裁掉多出来的；裁剪 = 直接切一块 1:1 像素。锚点决定保留哪一块。" },
-  { id: "match_ratio",  label: "限定比例", title: "把图裁成目标宽高比（不缩放）。" },
-  { id: "pad",          label: "扩边",     title: "在指定边加一圈像素，新加的区域会作为重绘遮罩（白色）用。" },
-];
+// 每次构建按当前语言取，切语言重建面板就是新语言（不缓存）。
+function modeChips() {
+  const L = t();
+  return [
+    { id: "off",          label: L.modeOff,     title: L.modeOffTip },
+    { id: "max_mp",       label: L.modeMaxMp,   title: L.modeMaxMpTip },
+    { id: "longest_side", label: L.modeLongest, title: L.modeLongestTip },
+    { id: "scale_factor", label: L.modeScale,   title: L.modeScaleTip },
+    { id: "fit_inside",   label: L.modeFit,     title: L.modeFitTip },
+    { id: "cover",        label: L.modeCover,   title: L.modeCoverTip },
+    { id: "match_ratio",  label: L.modeRatio,   title: L.modeRatioTip },
+    { id: "pad",          label: L.modePad,     title: L.modePadTip },
+  ];
+}
 export function renderChips(state) {
   const wrap = document.createElement("div");
   wrap.className = "pix-li-chips";
-  for (const c of MODE_CHIPS) {
+  for (const c of modeChips()) {
     const el = document.createElement("div");
     el.className = "pix-li-chip" + (state.mode === c.id ? " active" : "");
     el.dataset.modeId = c.id;
@@ -1325,13 +1330,16 @@ export function renderChips(state) {
 }
 
 const SNAP_OPTIONS = [0, 8, 16, 32, 64];
-const RESAMPLE_OPTIONS = [
-  { id: "auto",     label: "自动",      hint: "缩小用 Lanczos，放大用 Bilinear" },
-  { id: "nearest",  label: "最近邻",    hint: "像素级精准，不做平滑" },
-  { id: "bilinear", label: "双线性",    hint: "快，平滑" },
-  { id: "bicubic",  label: "双三次",    hint: "稍慢，更锐" },
-  { id: "lanczos",  label: "Lanczos",   hint: "最慢，最锐" },
-];
+function resampleOptions() {
+  const L = t();
+  return [
+    { id: "auto",     label: L.rsAuto,     hint: L.rsAutoHint },
+    { id: "nearest",  label: L.rsNearest,  hint: L.rsNearestHint },
+    { id: "bilinear", label: L.rsBilinear, hint: L.rsBilinearHint },
+    { id: "bicubic",  label: L.rsBicubic,  hint: L.rsBicubicHint },
+    { id: "lanczos",  label: L.rsLanczos,  hint: L.rsLanczosHint },
+  ];
+}
 // Custom resample dropdown popup. Same look as the file dropdown popup —
 // fixed-position list anchored to the row, click an item to commit.
 function openResamplePopup(anchorEl, currentValue, onPick) {
@@ -1345,7 +1353,7 @@ function openResamplePopup(anchorEl, currentValue, onPick) {
   popup.style.top  = `${rect.bottom + 2}px`;
   popup.style.width = `${rect.width}px`;
 
-  for (const opt of RESAMPLE_OPTIONS) {
+  for (const opt of resampleOptions()) {
     const item = document.createElement("div");
     item.className = "pix-li-rs-item" + (opt.id === currentValue ? " active" : "");
     const lbl = document.createElement("span");
@@ -1403,15 +1411,14 @@ export function renderGlobalControls(node, state, writeState, onChange) {
   snap.appendChild(icon);
   const lbl = document.createElement("span");
   lbl.className = "pix-li-snap-lbl";
-  lbl.textContent = "取整";
+  lbl.textContent = t().snapLabel;
   snap.appendChild(lbl);
   for (const v of SNAP_OPTIONS) {
     const b = document.createElement("div");
     b.className = "pix-li-schip" + (v === (state.snap || 0) ? " active" : "");
     b.dataset.v = String(v);
-    b.textContent = v === 0 ? "Off" : String(v);
-    b.title = v === 0 ? "No snapping."
-      : `Round the output dimensions down to a multiple of ${v} px (keeps latents aligned).`;
+    b.textContent = v === 0 ? t().snapOff : String(v);
+    b.title = v === 0 ? t().snapOffTip : t().snapTip(v);
     snap.appendChild(b);
   }
   foot.appendChild(snap);
@@ -1421,36 +1428,36 @@ export function renderGlobalControls(node, state, writeState, onChange) {
   const rsRow = document.createElement("div");
   rsRow.className = "pix-li-rs2-row";
   const prev = document.createElement("button");
-  prev.type = "button"; prev.className = "pix-li-rs2-nav"; prev.title = "上一个缩放算法"; prev.innerHTML = xhIconHTML("chevron-left", { size: 15, color: "current" });
+  prev.type = "button"; prev.className = "pix-li-rs2-nav"; prev.title = t().prevAlgorithm; prev.innerHTML = xhIconHTML("chevron-left", { size: 15, color: "current" });
   const dd = document.createElement("div");
   dd.className = "pix-li-rs2-dd";
-  dd.title = "缩放时用哪种算法。点一下选，或用两边箭头翻。";
+  dd.title = t().resampleTip;
   const rsValue = document.createElement("span");
   rsValue.className = "pix-li-rs2-value";
-  rsValue.textContent = "缩放算法：" + resampleLabel(state.resample || "auto");
+  rsValue.textContent = t().resampleLabel + resampleLabel(state.resample || "auto");
   const rsArrow = document.createElement("span");
   rsArrow.className = "pix-li-rs2-arrow"; rsArrow.textContent = "▼";
   dd.append(rsValue, rsArrow);
   const next = document.createElement("button");
-  next.type = "button"; next.className = "pix-li-rs2-nav"; next.title = "下一个缩放算法"; next.innerHTML = xhIconHTML("chevron-right", { size: 15, color: "current" });
+  next.type = "button"; next.className = "pix-li-rs2-nav"; next.title = t().nextAlgorithm; next.innerHTML = xhIconHTML("chevron-right", { size: 15, color: "current" });
   rsRow.append(prev, dd, next);
   wrap.appendChild(rsRow);
 
   // Upscaling toggle button.
   const upBtn = document.createElement("button");
   upBtn.type = "button";
-  upBtn.title = "允许把图放得比原尺寸更大。关闭 = 永不放大。";
+  upBtn.title = t().upTip;
   const upOn = state.allow_upscale !== false;
   upBtn.className = "pix-li-upbtn" + (upOn ? " is-on" : "");
-  upBtn.textContent = upOn ? "Upscaling: On" : "Upscaling: Off";
+  upBtn.textContent = upOn ? t().upOn : t().upOff;
   wrap.appendChild(upBtn);
 
   // ── events ──
-  const RESAMPLE_IDS = RESAMPLE_OPTIONS.map((o) => o.id);
+  const RESAMPLE_IDS = resampleOptions().map((o) => o.id);
   const setResample = (id) => {
     const s = readStateLocal(node);
     writeState(node, { ...s, resample: id });
-    rsValue.textContent = "缩放算法：" + resampleLabel(id);
+    rsValue.textContent = t().resampleLabel + resampleLabel(id);
     onChange?.();
   };
   const cycleResample = (delta) => {
@@ -1479,7 +1486,7 @@ export function renderGlobalControls(node, state, writeState, onChange) {
     const on = !(readStateLocal(node).allow_upscale !== false);
     writeState(node, { ...readStateLocal(node), allow_upscale: on });
     upBtn.classList.toggle("is-on", on);
-    upBtn.textContent = on ? "Upscaling: On" : "Upscaling: Off";
+    upBtn.textContent = on ? t().upOn : t().upOff;
     onChange?.();
   });
 
@@ -1494,6 +1501,7 @@ function readStateLocal(node) {
 
 // Map a resample id to its display label.
 function resampleLabel(id) {
-  const o = RESAMPLE_OPTIONS.find((x) => x.id === id) || RESAMPLE_OPTIONS[0];
+  const list = resampleOptions();
+  const o = list.find((x) => x.id === id) || list[0];
   return o.label;
 }
