@@ -24,7 +24,9 @@ export function readState(node) {
     text: typeof s.text === "string" ? s.text : "",
     order: s.order === "wired" ? "wired" : "mine",
     sep: typeof s.sep === "string" ? s.sep : ", ",
-    showExpanded: s.showExpanded !== false,
+    // 2026-12-16 用户拍板：新建节点默认「不显示展开预览」（以前缺省是开，拖出来就占一块高度）。
+    // 存档里明确写过 true/false 的照旧，点脸上「预览」按钮 / 设置里开关随时能打开。
+    showExpanded: s.showExpanded === true,
   };
 }
 export function writeState(node, patch) {

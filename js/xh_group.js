@@ -1020,7 +1020,11 @@ app.registerExtension({
                 //  定位按钮：家族实心有力箭头 arrow-big-right（用户点名原 arrow-right 太飘），
                 //    品牌金色，点击行为不变（centerOnNode 跳到该分组）。
                 //  ⛔ 别再写死 SVG / emoji / 路径；换图案只改语义表或直接传 Lucide 名，调用处一行不动。
-                navBtn.innerHTML = xhIconHTML("arrow-big-right", { size: 15, color: "brand" });
+                //  2026-12-16 跟随右键按键色优先、没设过再跟全局主题主色（与节点按键同一优先级）。
+                //  2026-12-16 图标前景走 --xh-acc-tx（按按键色亮度自动深/浅），不再跟底色同色写死 --xh-acc：
+                //    选了浅色按键色时按钮底色=--xh-acc（浅）而图标也=--xh-acc（浅）⇒ 白底白箭头看不清。
+                //    无手选色时 --xh-acc-tx 未定义 ⇒ 回退 --xh-acc → 主题主色，跟以前完全一致。
+                navBtn.innerHTML = xhIconHTML("arrow-big-right", { size: 15, color: "var(--xh-acc-tx,var(--xh-acc,var(--xh-primary,#E8A33C)))" });
                 navBtn.title = lang === "en" ? "Center on this group" : "定位到该分组";
                 paintBarBtn(navBtn, "neutral");   // 定位按钮：中性档
                 navBtn.style.cssText = navBtn.style.cssText
@@ -1043,7 +1047,7 @@ app.registerExtension({
                 const toggle = document.createElement("div");
                 toggle.style.cssText = `position:relative;flex:none;width:54px;height:26px;border-radius:13px;`
                     + `cursor:pointer;transition:background ${T.DUR}ms ease;`
-                    + `background:${isOn ? "var(--xh-primary,#E8A33C)" : "rgba(255,255,255,0.14)"};`;
+                    + `background:${isOn ? "var(--xh-acc,var(--xh-primary,#E8A33C))" : "rgba(255,255,255,0.14)"};`;
                 toggle.title = isOn ? L.on : L.off;
                 toggle.onclick = (e) => {
                     e.stopPropagation();
@@ -1051,8 +1055,10 @@ app.registerExtension({
                     this._toggleEntry(g);
                 };
                 const knob = document.createElement("span");
+                //  2026-12-16 圆点跟随 --xh-acc-tx（深按键色→白点；浅按键色→深墨点，如选白色时白底白点看不见）。
                 knob.style.cssText = `position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:50%;`
-                    + `background:#fff;transition:transform ${T.DUR}ms ease;`
+                    + `background:${isOn ? "var(--xh-acc-tx,#fff)" : "#fff"};transition:transform ${T.DUR}ms ease;`
+                    + `box-shadow:0 1px 2px rgba(0,0,0,.28),0 0 0 1px rgba(0,0,0,.14);`
                     + (isOn ? "transform:translateX(32px);" : "");
                 toggle.appendChild(knob);
                 card.appendChild(toggle);

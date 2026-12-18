@@ -18,10 +18,6 @@ group_controller / timer 是**纯前端**节点：py 侧只注册一个空壳类
     tone_compensate.py   ← XHToneCompensate     XiaoHei-色调补偿        1 节点（真后端，修接缝色调）
     segment_table.py     ← XHSegmentTable       XiaoHei-分段表          1 节点（真后端，按索引取起始秒/时长；
                                                                      批量粘贴 ⇄ 逐段填写一键互切）
-    resolution_select.py ← XHResolutionSelect   XiaoHei-分辨率选择器    1 节点（真后端，算法照抄官方
-                                                                     comfy_extras/nodes_resolution.py 的
-                                                                     ResolutionSelector；参数/输出与官方
-                                                                     逐字一致，可直接替换）
     show_text.py         ← XHShowText           预览任意                1 节点（2026-11-14 起逐行复刻
                                                                      官方 comfy_extras/nodes_preview_any.py
                                                                      的 PreviewAny：source(*)→STRING；
@@ -53,6 +49,10 @@ group_controller / timer 是**纯前端**节点：py 侧只注册一个空壳类
                                                 靠官方 Boolean.Input 的 label_on/label_off
                                                 把机翻的「为真实/为假实」改成「开/关」；
                                                 界面＝一行左右滑动的滑块，开绿关红）
+    switch.py            ← XHSwitch             XiaoHei-多路开关       1 节点（真后端，1:1 复刻
+                                                ComfyUI-Pixaroma 的 Switch Pixaroma：
+                                                最多 32 路任意类型输入，点行切换激活路，
+                                                只算激活那一路（lazy），自动长行 / 改名）
     audio_trim_frames.py ← XHAudioTrimFrames    XiaoHei-按帧裁音频     1 节点（真后端，2026-10-30 新增：
                                                                      按【帧】裁音频，画面第 N 帧
                                                                      就是音频第 N 帧；官方
@@ -140,17 +140,9 @@ from .segment_table import (
     NODE_CLASS_MAPPINGS as _M_SEG,
     NODE_DISPLAY_NAME_MAPPINGS as _D_SEG,
 )
-from .resolution_select import (
-    NODE_CLASS_MAPPINGS as _M_RES,
-    NODE_DISPLAY_NAME_MAPPINGS as _D_RES,
-)
-from .resolution_quick import (
-    NODE_CLASS_MAPPINGS as _M_RESQ,
-    NODE_DISPLAY_NAME_MAPPINGS as _D_RESQ,
-)
-from .sizes import (
-    NODE_CLASS_MAPPINGS as _M_SIZES,
-    NODE_DISPLAY_NAME_MAPPINGS as _D_SIZES,
+from .resolution_hub import (
+    NODE_CLASS_MAPPINGS as _M_RES_HUB,
+    NODE_DISPLAY_NAME_MAPPINGS as _D_RES_HUB,
 )
 from .seed import (
     NODE_CLASS_MAPPINGS as _M_SEED,
@@ -160,9 +152,17 @@ from .boolean import (
     NODE_CLASS_MAPPINGS as _M_BOOL,
     NODE_DISPLAY_NAME_MAPPINGS as _D_BOOL,
 )
+from .switch import (
+    NODE_CLASS_MAPPINGS as _M_SW,
+    NODE_DISPLAY_NAME_MAPPINGS as _D_SW,
+)
 from .show_text import (
     NODE_CLASS_MAPPINGS as _M_STXT,
     NODE_DISPLAY_NAME_MAPPINGS as _D_STXT,
+)
+from .layout_boxes import (
+    NODE_CLASS_MAPPINGS as _M_LYB,
+    NODE_DISPLAY_NAME_MAPPINGS as _D_LYB,
 )
 from .beat_cue import (
     NODE_CLASS_MAPPINGS as _M_CUE,
@@ -208,12 +208,12 @@ NODE_CLASS_MAPPINGS.update(_M_MATHF)
 NODE_CLASS_MAPPINGS.update(_M_CALC)
 NODE_CLASS_MAPPINGS.update(_M_TONE)
 NODE_CLASS_MAPPINGS.update(_M_SEG)
-NODE_CLASS_MAPPINGS.update(_M_RES)
-NODE_CLASS_MAPPINGS.update(_M_RESQ)
-NODE_CLASS_MAPPINGS.update(_M_SIZES)
+NODE_CLASS_MAPPINGS.update(_M_RES_HUB)
 NODE_CLASS_MAPPINGS.update(_M_SEED)
 NODE_CLASS_MAPPINGS.update(_M_BOOL)
+NODE_CLASS_MAPPINGS.update(_M_SW)
 NODE_CLASS_MAPPINGS.update(_M_STXT)
+NODE_CLASS_MAPPINGS.update(_M_LYB)
 NODE_CLASS_MAPPINGS.update(_M_CUE)
 NODE_CLASS_MAPPINGS.update(_M_AL)
 NODE_CLASS_MAPPINGS.update(_M_AFV)
@@ -231,12 +231,12 @@ NODE_DISPLAY_NAME_MAPPINGS.update(_D_MATHF)
 NODE_DISPLAY_NAME_MAPPINGS.update(_D_CALC)
 NODE_DISPLAY_NAME_MAPPINGS.update(_D_TONE)
 NODE_DISPLAY_NAME_MAPPINGS.update(_D_SEG)
-NODE_DISPLAY_NAME_MAPPINGS.update(_D_RES)
-NODE_DISPLAY_NAME_MAPPINGS.update(_D_RESQ)
-NODE_DISPLAY_NAME_MAPPINGS.update(_D_SIZES)
+NODE_DISPLAY_NAME_MAPPINGS.update(_D_RES_HUB)
 NODE_DISPLAY_NAME_MAPPINGS.update(_D_SEED)
 NODE_DISPLAY_NAME_MAPPINGS.update(_D_BOOL)
+NODE_DISPLAY_NAME_MAPPINGS.update(_D_SW)
 NODE_DISPLAY_NAME_MAPPINGS.update(_D_STXT)
+NODE_DISPLAY_NAME_MAPPINGS.update(_D_LYB)
 NODE_DISPLAY_NAME_MAPPINGS.update(_D_CUE)
 NODE_DISPLAY_NAME_MAPPINGS.update(_D_AL)
 NODE_DISPLAY_NAME_MAPPINGS.update(_D_AFV)

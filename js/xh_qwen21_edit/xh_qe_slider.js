@@ -75,6 +75,24 @@ app.registerExtension({
       let framesA = [], framesB = [], idxA = 0, idxB = 0;
       const frameSrc = (f) => f ? `data:${f.type || "image/webp"};base64,${f.base64}` : "";
 
+      // ===== 对比模式（2026-12-18 复刻 Pixaroma 的 6 模式 + 不透明度）=====
+      //  小黑原有只有「左右分割」一种；这里补齐 Pixaroma Image Compare 的全部模式，
+      //  并全部中文化（用户看不懂 Show 1 / Difference 这些英文键）。
+      //  默认沿用旧行为「左右」，老工作流刷新后外观不变。
+      const MODES = [
+        { key: "single",  zh: "单图",  en: "Show",        tipZh: "只看一张图：点它在 图A → 图B → 返回对比 之间切换", tipEn: "View one image; click cycles A / B / back" },
+        { key: "lr",      zh: "左右",  en: "Left Right",  tipZh: "左右分屏，悬停/拖动分割线查看（左A 右B）", tipEn: "Side by side, drag divider (A left, B right)" },
+        { key: "rl",      zh: "右左",  en: "Right Left",  tipZh: "左右分屏但左右对调（左B 右A）", tipEn: "Side by side swapped (B left, A right)" },
+        { key: "ud",      zh: "上下",  en: "Up Down",     tipZh: "上下分屏，悬停/拖动分割线查看（上A 下B）", tipEn: "Top / bottom, drag divider (A top, B bottom)" },
+        { key: "overlay", zh: "叠加",  en: "Overlay",     tipZh: "两张图重叠，拖「不透明度」滑块淡入淡出图B", tipEn: "Overlay both; opacity slider fades image B" },
+        { key: "diff",    zh: "差异",  en: "Difference",  tipZh: "差异模式：只高亮两张图不同的像素", tipEn: "Highlight only pixels that differ" },
+      ];
+      let cmpMode = "lr";       // 当前模式；默认沿用旧的左右分割
+      let singleWhich = 1;      // 单图模式显示哪张：1=A, 2=B
+      let opacity = 0.6;        // 叠加模式不透明度（对齐 Pixaroma 截图 60%）
+      const isSplitMode = () => cmpMode === "lr" || cmpMode === "rl" || cmpMode === "ud";
+      const isVerticalSplit = () => cmpMode === "lr" || cmpMode === "rl";
+
       // 家族真矢量 chevron-left / chevron-right（家族图标库同款 lucide path）
       const CHEV_L = '<path d="m15 18-6-6 6-6" />';
       const CHEV_R = '<path d="m9 18 6-6-6-6" />';
@@ -192,6 +210,39 @@ app.registerExtension({
         will-change: left, box-shadow;
         pointer-events: none;
       `;
+
+      // 2026-12-18：分割线中点圆形拖柄（取经 KJNodes ImageCompare 的 24px 圆环 + 暗圈描边）。
+      //   固定屏幕尺寸：节点内按画布 zoom 反向补偿（与线宽同一套算法），全屏 1:1；
+      //   悬停 / 拖动时提亮，告诉用户「这条线能抓」，顺手把可抓范围扩到圆柄半径。
+      const KNOB_PX = 24;
+      const KNOB_BG = "rgba(255,255,255,.18)";
+      const KNOB_BG_HOT = "rgba(255,255,255,.34)";
+      const KNOB_BD = "rgba(255,255,255,.95)";
+      const handle = document.createElement("div");
+      handle.className = "xh-cmp-knob";
+      handle.setAttribute("aria-hidden", "true");
+      handle.style.cssText = `
+        position: absolute; left: 0; top: 50%;
+        width: ${KNOB_PX}px; height: ${KNOB_PX}px;
+        box-sizing: border-box; border-radius: 50%;
+        transform: translate(-50%, -50%);
+        background: ${KNOB_BG};
+        border: 1.5px solid ${KNOB_BD};
+        box-shadow: 0 0 0 1.5px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.35);
+        pointer-events: none;
+        transition: background .14s ease, border-color .14s ease;
+        will-change: transform;
+      `;
+      divider.appendChild(handle);
+      let knobScale = 1;
+      let knobHot = false;
+      const setKnobHot = (on) => {
+        on = !!on;
+        if (knobHot === on) return;
+        knobHot = on;
+        handle.style.background = on ? KNOB_BG_HOT : KNOB_BG;
+        handle.style.borderColor = on ? "#ffffff" : KNOB_BD;
+      };
 
       // ===== 角标 =====
       //  2026-12-04：角标底色/字色跟底部尺寸行同步（A 青蓝 / B 琥珀金），
@@ -343,42 +394,277 @@ app.registerExtension({
         return (clientX - r.left) / (s || 1);
       };
 
+      //  client → stage 本地 Y（上下分屏用）
+      const toStageLocalY = (clientY) => {
+        const r = stage.getBoundingClientRect();
+        const s = r.height / (stage.offsetHeight || 1);
+        return (clientY - r.top) / (s || 1);
+      };
+
       //  全屏放大后左键有两种活：线附近 = 拖分割线，其余 = 拖图片平移（A/B 同步）。
       //  100% 时不平移，左键行为保持原样（整块区域都是拖线）。
       const isFsZoomed = () => zoomBadge.style.display !== "none" && zoom > 1.0001;
-      const nearDivider = (clientX) => {
+      //  分割线的可抓范围：左右模式量 X、上下模式量 Y；叠加/差异/单图没有分割线
+      const nearDivider = (clientX, clientY) => {
+        if (!isSplitMode()) return false;
+        const hit = Math.max(14, (KNOB_PX * knobScale) / 2 + 4);
+        if (cmpMode === "ud") {
+          const sh = stage.clientHeight;
+          return sh > 0 && Math.abs(toStageLocalY(clientY) - ratio * sh) <= hit;
+        }
         const sw = stage.clientWidth;
-        return sw > 0 && Math.abs(toStageLocalX(clientX) - ratio * sw) <= 14;
+        return sw > 0 && Math.abs(toStageLocalX(clientX) - ratio * sw) <= hit;
       };
 
+      //  统一渲染入口：按当前模式画 A/B 两层的裁剪 / 混合 / 分割线方向。
+      //  先清零叠加/差异/单图留下的样式，避免来回切模式时「串味」。
       const applyRatio = () => {
-  const sw = stage.clientWidth;
-  if (sw <= 0) return;
+        const sw = stage.clientWidth, sh = stage.clientHeight;
+        if (sw <= 0 || sh <= 0) return;
 
-  // 同一整数像素：裁剪与滑块严格对齐
-  const x = Math.round(ratio * sw);
+        layerB.style.opacity = "";
+        layerB.style.mixBlendMode = "";
+        layerA.style.display = "";
+        layerB.style.display = "";
+        layerB.style.clipPath = "";
 
-  layerB.style.clipPath = `inset(0 0 0 ${x}px)`;
-  divider.style.left = `${x}px`;
+        //  全屏时没有画布 transform，画布 zoom 补偿不再适用 ⇒ 用固定补偿；
+        //  节点内按画布 zoom 反向补偿，保证放大缩小时线宽 / 圆柄视觉一致。
+        const inFull = document.fullscreenElement === element;
+        const cs = Math.max(app?.canvas?.ds?.scale || 1, 0.01);
+        const spread = inFull ? 0.75 : 0.5 / cs;
+        knobScale = inFull ? 1 : Math.min(1.5, Math.max(0.62, 1 / cs));
+        handle.style.transform = `translate(-50%, -50%) scale(${knobScale})`;
+        divider.style.boxShadow = `0 0 0 ${spread}px rgba(255,255,255,.85)`;
 
-  //  全屏时没有画布 transform，画布 zoom 补偿不再适用 ⇒ 用固定 1.5px（屏大也看得清）；
-  //  节点内仍按画布 zoom 反向补偿，保证放大缩小时线宽视觉一致。
-  const inFull = document.fullscreenElement === element;
-  const spread = inFull ? 0.75 : 0.5 / Math.max(app?.canvas?.ds?.scale || 1, 0.01);
-  divider.style.boxShadow = `0 0 0 ${spread}px rgba(255,255,255,.85)`;
-};
+        if (cmpMode === "overlay") {
+          layerB.style.opacity = String(opacity);
+          divider.style.display = "none";
+          stage.style.cursor = "";
+          return;
+        }
+        if (cmpMode === "diff") {
+          layerB.style.mixBlendMode = "difference";
+          divider.style.display = "none";
+          stage.style.cursor = "";
+          return;
+        }
+        if (cmpMode === "single") {
+          if (singleWhich === 1) layerB.style.display = "none";
+          else layerA.style.display = "none";
+          divider.style.display = "none";
+          stage.style.cursor = "";
+          return;
+        }
+
+        // ── 分屏：左右 / 右左 = 竖直刀；上下 = 水平刀 ──
+        divider.style.display = "block";
+        const knobT = `translate(-50%, -50%) scale(${knobScale})`;
+        if (cmpMode === "ud") {
+          const y = Math.round(ratio * sh);
+          layerB.style.clipPath = `inset(${y}px 0 0 0)`;           // B 露在上面
+          divider.style.top = `${y}px`; divider.style.bottom = "auto";
+          divider.style.left = "0"; divider.style.right = "0";
+          divider.style.width = "auto"; divider.style.height = "0";
+          divider.style.cursor = "ns-resize";
+          handle.style.top = "0"; handle.style.left = "50%";
+          handle.style.transform = knobT;
+        } else {
+          const x = Math.round(ratio * sw);
+          // 同一整数像素：裁剪与滑块严格对齐
+          layerB.style.clipPath = cmpMode === "lr"
+            ? `inset(0 0 0 ${x}px)`                    // 左右：B 在右半
+            : `inset(0 ${sw - x}px 0 0)`;              // 右左：B 在左半
+          divider.style.left = `${x}px`; divider.style.right = "auto";
+          divider.style.top = "0"; divider.style.bottom = "0";
+          divider.style.width = "0"; divider.style.height = "auto";
+          divider.style.cursor = "ew-resize";
+          handle.style.left = "0"; handle.style.top = "50%";
+          handle.style.transform = knobT;
+        }
+      };
 
       //  分割线比例随拖动写进 properties ⇒ 刷新工作流后能回到调好的位置
-      const setRatioFromClientX = (clientX) => {
-  const sw = stage.clientWidth;
-  if (sw <= 0) return;
-  const localX = toStageLocalX(clientX);
-  ratio = Math.min(1, Math.max(0, localX / sw));
-  if (this.properties) this.properties.cmpRatio = ratio;
-  applyRatio();
-};
+      const setRatioFromClient = (clientX, clientY) => {
+        if (cmpMode === "ud") {
+          const sh = stage.clientHeight;
+          if (sh <= 0) return;
+          ratio = Math.min(1, Math.max(0, toStageLocalY(clientY) / sh));
+        } else {
+          const sw = stage.clientWidth;
+          if (sw <= 0) return;
+          ratio = Math.min(1, Math.max(0, toStageLocalX(clientX) / sw));
+        }
+        if (this.properties) this.properties.cmpRatio = ratio;
+        applyRatio();
+      };
 
       const resync = () => applyRatio();
+
+      // ===== 模式工具条（2026-12-18 复刻 Pixaroma）=====
+      //  6 个中文模式按钮 + 叠加模式的不透明度滑块 + 单图模式的保存/复制。
+      //  样式全走家族 --xh-* 变量，跟随配色方案切换；中文为主、英文跟着 XH_LANG。
+      const modeBar = document.createElement("div");
+      modeBar.className = "xh-cmp-modebar";
+      modeBar.style.cssText = `
+        flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px;
+        padding: 3px 4px; user-select: none;
+        background: var(--xh-bar-bg, rgba(0,0,0,.25));
+        border-bottom: 1px solid var(--xh-border, #333);
+      `;
+      const btnRow = document.createElement("div");
+      btnRow.style.cssText = `display: flex; flex-wrap: wrap; gap: 3px;`;
+      const modeBtns = [];
+      const singleLabel = () => {
+        const en = (window.XH_LANG || "zh") === "en";
+        if (cmpMode === "single")
+          return en ? (singleWhich === 1 ? "Show A" : "Show B")
+                    : (singleWhich === 1 ? "单图 A" : "单图 B");
+        return en ? "Show" : "单图";
+      };
+      const updateModeBtns = () => {
+        for (const b of modeBtns) {
+          const on = b._key === cmpMode;
+          b.style.background = on ? "var(--xh-primary,#E8A33C)" : "var(--xh-card,#252525)";
+          b.style.color = on ? "#fff" : "var(--xh-text,#e8e8e8)";
+          b.style.borderColor = on ? "var(--xh-primary,#E8A33C)" : "var(--xh-border,#444)";
+          if (b._key === "single") b.textContent = singleLabel();
+        }
+      };
+      //  saveModeProps 在下方定义；此处只在事件回调里调用（运行时已初始化）
+      const setMode = (key) => {
+        if (key === "single") {
+          if (cmpMode !== "single") { cmpMode = "single"; singleWhich = 1; }
+          else if (singleWhich === 1) singleWhich = 2;
+          else { cmpMode = "lr"; singleWhich = 1; }   // 单图 A→B→返回对比
+        } else {
+          cmpMode = key;
+        }
+        updateModeBtns();
+        opacityRow.style.display = (cmpMode === "overlay") ? "flex" : "none";
+        actRow.style.display = (cmpMode === "single") ? "flex" : "none";
+        saveModeProps();
+        applyRatio();
+      };
+      for (const m of MODES) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b._key = m.key;
+        b.textContent = (window.XH_LANG || "zh") === "en" ? m.en : m.zh;
+        b.title = (window.XH_LANG || "zh") === "en" ? m.tipEn : m.tipZh;
+        b.style.cssText = `
+          flex: 1 1 auto; min-width: 44px; padding: 3px 4px;
+          font-family: inherit; font-size: 11px; font-weight: 500; line-height: 1.3;
+          cursor: pointer; border: 1px solid var(--xh-border,#444); border-radius: 3px;
+          background: var(--xh-card,#252525); color: var(--xh-text,#e8e8e8);
+        `;
+        b.addEventListener("pointerdown", (e) => e.stopPropagation());
+        b.addEventListener("click", (e) => { e.stopPropagation(); setMode(m.key); });
+        btnRow.appendChild(b);
+        modeBtns.push(b);
+      }
+      modeBar.appendChild(btnRow);
+
+      // 不透明度滑块（仅叠加模式显示）— 对齐 Pixaroma「不透明度 60%」
+      const opacityRow = document.createElement("div");
+      opacityRow.style.cssText = `
+        display: none; align-items: center; gap: 6px; padding: 2px;
+        font-family: inherit; font-size: 11px; color: var(--xh-sub,#8a8a8a);
+      `;
+      const opLabel = document.createElement("span");
+      opLabel.textContent = (window.XH_LANG || "zh") === "en" ? "Opacity" : "不透明度";
+      opLabel.style.cssText = `flex: 0 0 auto;`;
+      const opRange = document.createElement("input");
+      opRange.type = "range"; opRange.min = "0"; opRange.max = "100"; opRange.step = "1";
+      opRange.value = String(Math.round(opacity * 100));
+      opRange.style.cssText = `
+        flex: 1 1 auto; min-width: 60px; height: 14px; cursor: pointer;
+        accent-color: var(--xh-primary,#E8A33C);
+      `;
+      const opVal = document.createElement("span");
+      opVal.textContent = Math.round(opacity * 100) + "%";
+      opVal.style.cssText = `flex: 0 0 36px; text-align: right; color: var(--xh-primary,#E8A33C); font-weight: 600;`;
+      opRange.addEventListener("pointerdown", (e) => e.stopPropagation());
+      opRange.addEventListener("input", () => {
+        opacity = Number(opRange.value) / 100;
+        opVal.textContent = opRange.value + "%";
+        saveModeProps();
+        applyRatio();
+      });
+      opacityRow.append(opLabel, opRange, opVal);
+      modeBar.appendChild(opacityRow);
+
+      // 单图模式：保存 / 复制当前显示的那张（对齐 Pixaroma Save D / Copy）
+      const actRow = document.createElement("div");
+      actRow.style.cssText = `display: none; align-items: center; gap: 4px; padding: 2px;`;
+      const currentFrame = () => {
+        const f = singleWhich === 1 ? framesA[idxA] : framesB[idxB];
+        return f ? { url: frameSrc(f), ext: (f.type === "image/png" ? "png" : "webp") } : null;
+      };
+      const mkActBtn = (label, tip, fn) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = label; b.title = tip;
+        b.style.cssText = `
+          flex: 1 1 auto; padding: 3px 4px; font-family: inherit;
+          font-size: 11px; font-weight: 500; cursor: pointer;
+          border: 1px solid var(--xh-border,#444); border-radius: 3px;
+          background: var(--xh-card,#252525); color: var(--xh-text,#e8e8e8);
+        `;
+        b.addEventListener("pointerdown", (e) => e.stopPropagation());
+        b.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
+        return b;
+      };
+      const saveAct = mkActBtn("保存", "保存当前图片到本地", () => {
+        const c = currentFrame(); if (!c) return;
+        const a = document.createElement("a");
+        a.href = c.url; a.download = `xh_compare_${singleWhich === 1 ? "A" : "B"}.${c.ext}`;
+        document.body.appendChild(a); a.click(); a.remove();
+      });
+      const copyAct = mkActBtn("复制", "复制当前图片到剪贴板", async () => {
+        const c = currentFrame(); if (!c) return;
+        try {
+          const blob = await (await fetch(c.url)).blob();
+          await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+        } catch (err) { console.error("[XiaoHei] 对比复制失败:", err); }
+      });
+      actRow.append(saveAct, copyAct);
+      modeBar.appendChild(actRow);
+
+      // 工具条插到对比区上方（DOM 顺序 = flex 顺序）
+      element.insertBefore(modeBar, stage);
+
+      // 模式状态持久化：刷新工作流后回到同一模式 / 不透明度 / 单图侧
+      const saveModeProps = () => {
+        if (!this.properties) this.properties = {};
+        this.properties.cmpMode = cmpMode;
+        this.properties.cmpOpacity = opacity;
+        this.properties.cmpSingleWhich = singleWhich;
+      };
+      const restoreModeProps = () => {
+        const p = this.properties || {};
+        if (typeof p.cmpMode === "string" && MODES.some((m) => m.key === p.cmpMode)) cmpMode = p.cmpMode;
+        if (typeof p.cmpOpacity === "number") opacity = Math.min(1, Math.max(0, p.cmpOpacity));
+        if (typeof p.cmpSingleWhich === "number") singleWhich = (p.cmpSingleWhich === 2 ? 2 : 1);
+        opRange.value = String(Math.round(opacity * 100));
+        opVal.textContent = Math.round(opacity * 100) + "%";
+        opacityRow.style.display = (cmpMode === "overlay") ? "flex" : "none";
+        actRow.style.display = (cmpMode === "single") ? "flex" : "none";
+        updateModeBtns();
+      };
+      restoreModeProps();
+
+      const onLangChanged = () => {
+        for (const b of modeBtns) {
+          const m = MODES.find((x) => x.key === b._key);
+          if (!m) continue;
+          b.textContent = b._key === "single" ? singleLabel() : ((window.XH_LANG || "zh") === "en" ? m.en : m.zh);
+          b.title = (window.XH_LANG || "zh") === "en" ? m.tipEn : m.tipZh;
+        }
+        opLabel.textContent = (window.XH_LANG || "zh") === "en" ? "Opacity" : "不透明度";
+        saveAct.textContent = (window.XH_LANG || "zh") === "en" ? "Save" : "保存";
+        copyAct.textContent = (window.XH_LANG || "zh") === "en" ? "Copy" : "复制";
+      };
+      window.addEventListener("xh:lang-changed", onLangChanged);
 
       //  拖拽模式：ratio = 拖分割线（原行为）；pan = 全屏放大后拖图片。
       let dragMode = null;
@@ -390,8 +676,9 @@ app.registerExtension({
         e.stopPropagation();
 
         // 全屏放大：线附近仍拖线，其余区域直接拖图（与滚轮缩放共用 panX/panY）
-        if (isFsZoomed() && !nearDivider(e.clientX)) {
+        if (isFsZoomed() && !nearDivider(e.clientX, e.clientY)) {
           dragMode = "pan";
+          setKnobHot(false);
           const r = stage.getBoundingClientRect();
           panScale = (r.width / (stage.offsetWidth || 1)) || 1;
           panLastX = e.clientX; panLastY = e.clientY;
@@ -400,15 +687,23 @@ app.registerExtension({
           return;
         }
 
+        // 叠加 / 差异 / 单图：没有分割线可拖，忽略拖线
+        if (!isSplitMode()) return;
+
         dragMode = "ratio";
         dragging = true;
+        setKnobHot(true);
         stage.setPointerCapture?.(e.pointerId);
-        setRatioFromClientX(e.clientX);
+        setRatioFromClient(e.clientX, e.clientY);
       };
       const onPointerMove = (e) => {
         if (!dragMode) {
-          // 悬停反馈：线附近 ↔ 可调刀位；其余区域 ✋ 可拖图
-          if (isFsZoomed()) stage.style.cursor = nearDivider(e.clientX) ? "ew-resize" : "grab";
+          const near = nearDivider(e.clientX, e.clientY);
+          setKnobHot(near);
+          // 悬停反馈：线/圆柄附近 ↔ 可拖刀位；上下模式用 ↕，其余 ↔
+          const cur = cmpMode === "ud" ? "ns-resize" : "ew-resize";
+          if (isFsZoomed()) stage.style.cursor = near ? cur : "grab";
+          else stage.style.cursor = near ? cur : "";
           return;
         }
         if (dragMode === "pan") {
@@ -417,17 +712,24 @@ app.registerExtension({
           panLastX = e.clientX; panLastY = e.clientY;
           applyZoom();
         } else if (dragging) {
-          setRatioFromClientX(e.clientX);
+          setRatioFromClient(e.clientX, e.clientY);
         }
         e.preventDefault();
       };
       const onPointerUp = (e) => {
         if (!dragMode) return;
         if (dragMode === "pan") stage.style.cursor = isFsZoomed() ? "grab" : "";
+        const wasRatio = dragMode === "ratio";
         dragMode = null;
         dragging = false;
         try { stage.releasePointerCapture?.(e.pointerId); } catch (_) {}
+        if (wasRatio) setKnobHot(nearDivider(e.clientX, e.clientY));
       };
+      stage.addEventListener("pointerleave", () => {
+        if (dragMode) return;
+        setKnobHot(false);
+        if (!isFsZoomed()) stage.style.cursor = "";
+      });
 
       stage.addEventListener("pointerdown", onPointerDown, { passive: false });
       stage.addEventListener("pointermove", onPointerMove, { passive: false });
@@ -614,6 +916,7 @@ app.registerExtension({
         try { ro.disconnect(); } catch (_) {}
         try { document.removeEventListener("fullscreenchange", onFsChange); } catch (_) {}
         try { document.removeEventListener("wheel", onCaptureWheel, true); } catch (_) {}
+        try { window.removeEventListener("xh:lang-changed", onLangChanged); } catch (_) {}
         try { if (document.fullscreenElement === element) document.exitFullscreen?.(); } catch (_) {}
         if (ds && prevOnChanged) {
           if (ds.onChanged !== prevOnChanged) ds.onChanged = prevOnChanged;
@@ -638,10 +941,12 @@ app.registerExtension({
                 : (p.cmpA?.base64 ? [p.cmpA] : []);
         framesB = p.cmpB?.frames?.length ? p.cmpB.frames
                 : (p.cmpB?.base64 ? [p.cmpB] : []);
-        if (!framesA.length || !framesB.length) return;
+        // 模式 / 不透明度 / 单图侧也要一起恢复（即使还没跑出图）
+        restoreModeProps();
+        if (typeof p.cmpRatio === "number") ratio = Math.min(1, Math.max(0, p.cmpRatio));
+        if (!framesA.length || !framesB.length) { applyRatio(); return; }
         idxA = Math.min(Math.max(0, p.cmpA?.idx || 0), framesA.length - 1);
         idxB = Math.min(Math.max(0, p.cmpB?.idx || 0), framesB.length - 1);
-        if (typeof p.cmpRatio === "number") ratio = Math.min(1, Math.max(0, p.cmpRatio));
         paintFrames();
       });
 

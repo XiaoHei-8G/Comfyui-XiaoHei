@@ -83,6 +83,7 @@ const XH_I18N = {
             XHAudioTrimFrames: "按帧裁音频 XiaoHei",
             XHBooleanSwitch: "切换 XiaoHei",
             XHBooleanToggle: "布尔开关 XiaoHei",
+            XHSwitch: "多路开关 XiaoHei",
             XHCalculator: "计算器 XiaoHei",
             XHCameraAnglePrompt: "机位描述 XiaoHei",
             XHCameraParam: "相机参数 XiaoHei",
@@ -123,7 +124,6 @@ const XH_I18N = {
             XHPaint: "画板 XiaoHei",
             XHPowerLoraStack: "LoRA堆栈 XiaoHei",
             XHPureLoraStack: "纯LoRA堆栈 XiaoHei",
-            XHResolutionSelect: "分辨率选择器 XiaoHei",
             XHSamplerSelect: "采样器选择 XiaoHei",
             XHSeamCorrect: "接缝修正 XiaoHei",
             XHSeamFeather: "衔接淡化 XiaoHei",
@@ -132,6 +132,7 @@ const XH_I18N = {
             XHSegmentTable: "分段表 XiaoHei",
             XHSet: "设置 XiaoHei",
             XHShowText: "预览任意 XiaoHei",
+            XHLayoutBoxes: "框选布局 XiaoHei",
             XHSimpleMath: "简易数学 XiaoHei",
             XHSlider: "滑块 XiaoHei",
             XHSolidMask: "实心遮罩 XiaoHei",
@@ -156,8 +157,6 @@ const XH_I18N = {
             XHNumberPick: "数字选择 XiaoHei",
             XHSketch: "标注 XiaoHei",
             XH_AudioStudio: "图片蹦迪 XiaoHei",
-            XH_ResolutionQuick: "一键分辨率 XiaoHei",
-            XH_Sizes: "尺寸清单 XiaoHei",
         },
         widgets: {
             //  局部重绘两件套（XHInpaintCrop / XHInpaintStitch 共用）
@@ -449,6 +448,7 @@ const XH_I18N = {
                 XHAudioTrimFrames: "Audio Trim Frames XiaoHei",
                 XHBooleanSwitch: "Boolean Switch XiaoHei",
                 XHBooleanToggle: "Boolean Toggle XiaoHei",
+                XHSwitch: "Multi-Way Switch XiaoHei",
                 XHCalculator: "Calculator XiaoHei",
                 XHCameraAnglePrompt: "Camera Angle Prompt XiaoHei",
                 XHCameraParam: "Camera Param XiaoHei",
@@ -489,7 +489,6 @@ const XH_I18N = {
                 XHPaint: "Paint XiaoHei",
                 XHPowerLoraStack: "Power Lora Stack XiaoHei",
                 XHPureLoraStack: "Pure Lora Stack XiaoHei",
-                XHResolutionSelect: "Resolution Select XiaoHei",
                 XHSamplerSelect: "Sampler Select XiaoHei",
                 XHSeamCorrect: "Seam Correct XiaoHei",
                 XHSeamFeather: "Seam Feather XiaoHei",
@@ -498,6 +497,7 @@ const XH_I18N = {
                 XHSegmentTable: "Segment Table XiaoHei",
                 XHSet: "Set XiaoHei",
                 XHShowText: "Preview as Text XiaoHei",
+                XHLayoutBoxes: "Layout Boxes XiaoHei",
                 XHSimpleMath: "Simple Math XiaoHei",
                 XHSlider: "Slider XiaoHei",
                 XHSolidMask: "Solid Mask XiaoHei",
@@ -519,8 +519,6 @@ const XH_I18N = {
                 XHNumberPick: "Number Pick XiaoHei",
                 XHSketch: "Sketch XiaoHei",
                 XH_AudioStudio: "Audio Studio XiaoHei",
-                XH_ResolutionQuick: "Resolution Quick XiaoHei",
-                XH_Sizes: "Sizes XiaoHei",
             },
         widgets: {
             size_mode: "Size mode",
@@ -4350,8 +4348,14 @@ app.registerExtension({
                 //  中/EN 与帮助统一走官方选中工具条（xh_node_toolbar.js 认 XiaoHei 前缀）。
                 //  2026-11-26：GTA6 人物节点整块 UI 都是 DOM widget（零原生控件），
                 //   跟 WN / 角色设定表同一种情况 ⇒ 不挂内容区工具条，中/EN 走官方选中工具条。
+                //  2026-12-18：XHSeed 重做成整块 DOM 面板（大数字 + 分段 + 动作胶囊 + 状态条），
+                //   内容区工具条没有任何按钮 ⇒ 不再叠一条 28px 空行（它自己的 xh_seed.js 也不挂）。
+                //  同上：XHShowText 重做成整块自绘预览面板（xh_show_text.js 不再挂复制条工具），
+                //   也不挂内容区工具条，避免多一条空白行。
                 if (!isWNNode(nodeData.name) && normalizeType(nodeData.name) !== "XiaoHeiCharacterSheet"
-                    && normalizeType(nodeData.name) !== "XH_GTA6People") {
+                    && normalizeType(nodeData.name) !== "XH_GTA6People"
+                    && normalizeType(nodeData.name) !== "XHSeed"
+                    && normalizeType(nodeData.name) !== "XHShowText") {
                     makeXHToolbar(this, { appendNodes, prependNodes });
                 }
                 // XiaoHei-身份配色：节点 body 里挂「身份色板」（一排色块 + ＋加一个人）

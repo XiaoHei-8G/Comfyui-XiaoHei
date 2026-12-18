@@ -330,12 +330,12 @@ function ensureSoundStyle() {
 .xh-sound-set-row .lab .v{color:var(--xh-acc,#E8A33C);}
 .xh-sound-seg{display:flex;border:1px solid #4a4a4a;border-radius:6px;overflow:hidden;}
 .xh-sound-seg div{flex:1;text-align:center;padding:6px 4px;font-size:12px;color:#bbb;cursor:pointer;user-select:none;}
-.xh-sound-seg div.on{background:var(--xh-acc,#E8A33C);color:#1e1e22;font-weight:600;}
+.xh-sound-seg div.on{background:var(--xh-acc,#E8A33C);color:var(--xh-acc-tx,#1e1e22);font-weight:600;}
 .xh-sound-tog{width:36px;height:19px;border-radius:10px;cursor:pointer;flex:0 0 auto;
   background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);position:relative;transition:background .1s,border-color .1s;}
 .xh-sound-tog .knob{position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#bbb;transition:left .1s,background .1s;}
 .xh-sound-tog.on{background:var(--xh-acc,#E8A33C);border-color:var(--xh-acc,#E8A33C);}
-.xh-sound-tog.on .knob{left:19px;background:#fff;}
+.xh-sound-tog.on .knob{left:19px;background:var(--xh-acc-tx,#fff);}
 .xh-sound-range{width:100%;accent-color:var(--xh-acc,#E8A33C);cursor:pointer;}
 .xh-sound-f{flex:0 0 auto;display:flex;gap:8px;padding:10px 12px;border-top:1px solid #333;background:#1f1f1f;}
 .xh-sound-act-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1;padding:9px 6px;border-radius:6px;border:1px solid #4a4a4a;background:#2c2c33;color:#eee;font:12px 'Segoe UI',sans-serif;cursor:pointer;}

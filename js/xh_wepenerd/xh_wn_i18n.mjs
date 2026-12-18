@@ -4,7 +4,6 @@
 //  绝不改 name 与 COMBO values（那是存档值，改了会崩）。
 export const WN_NODES_ZH = {
     "XH_WN_ResolutionSuggest": "尺寸建议 XiaoHei",
-    "XH_WN_DragResolution": "拖拽定尺寸 XiaoHei",
     "XH_WN_Slider": "数值滑杆 XiaoHei",
     "XH_WN_ResizeMegapixels": "按百万像素缩放 XiaoHei",
     "XH_WN_ZoomCrop": "缩放裁切 XiaoHei",
@@ -31,7 +30,6 @@ export const WN_NODES_ZH = {
 };
 export const WN_NODES_EN = {
     "XH_WN_ResolutionSuggest": "Resolution Suggest XiaoHei",
-    "XH_WN_DragResolution": "Drag Resolution XiaoHei",
     "XH_WN_Slider": "Slider XiaoHei",
     "XH_WN_ResizeMegapixels": "Resize Image Megapixels XiaoHei",
     "XH_WN_ZoomCrop": "Zoom Crop XiaoHei",
@@ -688,7 +686,6 @@ export const WN_UI_ZH = {
     "Image Edit Align Composite": "改图对齐合成",
     "Image Edit Difference Mask": "改图差异遮罩",
     "Image Edit Measure Drift": "改图漂移测量",
-    "Drag Resolution": "拖拽定尺寸",
     "Resolution Suggest": "尺寸建议",
     "Resize Image Megapixels": "按百万像素缩放",
     "Zoom Crop": "缩放裁切",

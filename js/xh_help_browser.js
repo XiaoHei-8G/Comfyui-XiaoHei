@@ -7,13 +7,18 @@ import { helpIconHTML, xhIconHTML, xhToast, makeToolbarButton, setToolbarButtonO
 import { wnDesc } from "./xh_wepenerd/xh_wn_i18n.mjs";
 //  2026-11-11：徽章栏共用唯一真源（设置面板「关于」也是它画出来的）。
 //    帮助窗口底部 + 「XiaoHei 指南 → 交流反馈」专题页都调用它 ⇒ 三处同一排、同一套文案。
-import { renderBadgeRow, QR_URL, primeAbout, COPY } from "./xh_about_badges.mjs";
+import { renderBadgeRow, QR_URL, primeAbout, COPY, getCopy } from "./xh_about_badges.mjs";
+//  2026-12-17：帮助窗口跟随设置面板「中 / EN」切换（界面框架 / 分类 / 专题 / 设置项说明 / 预览卡 / 底部徽章）。
+//    共享底座 panel_lang：DOM 自动翻译 + 切语言事件；字典在 xh_help_browser_i18n.mjs（含三篇指南英文正文）。
+import { makeTr, observeI18n, localizeTree, onPanelLang, panelLang, pt } from "./shared/panel_lang.mjs";
+import { HB_EN, HB_RULES, hbCatEn, hbGroupLabelEn, TOPIC_EN_HELP } from "./xh_help_browser_i18n.mjs";
 //  2026-11-25：家族白名单（归属判定的唯一真源）。帮助索引必须按它精确收录，
 //    否则第三方包只要把 CATEGORY 写成 `小黑/xxx`（如 Comfyui-XH_Krea2Catalog 的
 //    `小黑/Krea2`）就会混进我们的帮助首页，显示成纯英文分类「Krea2」。
 //    副作用导入即可——该文件把 Set 挂到 window.__XH_FAMILY_TYPES__。
 import "./xh_family_types.js";
 const NS = "XH.HelpBrowser";
+const trHB = makeTr(HB_EN, HB_RULES);
 const HELP_DEFS = [
   {
     //  2026-11-12：画板节点（XHPaint）的 object_info.description 原是整段英文，
@@ -98,6 +103,11 @@ function catZh(name) {
   const m = s.match(new RegExp("^(" + XH_PARENTS + ")\\/([^/]+)$"));
   if (m) return m[2];
   return CATEGORY_ZH[s] || s;
+}
+/** 分类显示名（按当前面板语言）：中文走 catZh，英文走分类对照表（数据里的分类名仍是中文，只翻显示）。 */
+function catLabel(name) {
+  const z = catZh(name);
+  return panelLang() === "en" ? hbCatEn(z) : z;
 }
 //  ╔══════════════════════════════════════════════════════════════╗
 //  ║  分类规范化：剥掉前导 emoji / 符号                              ║
@@ -342,6 +352,7 @@ function injectCSS() {
 const S = {
   win: null, index: [], groups: [], hist: [], hi: -1,
   themeMode: "auto", themeActual: "dark", currentEntry: null,
+  search: "", idxLang: "",
 };
 function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
 function esc(s) { return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
@@ -357,44 +368,81 @@ function resolveHelp(entry) {
 //    写成函数：顶栏按钮那 3 项是别的扩展在 setup() 里 push 进来的，
 //    每次打开都重读 ⇒ 后进来的项也会自动出现。
 // ═══════════════════════════════════════════════════════
+//  2026-12-17：英文模式下复用设置面板的 SP_EN 唯一对照表（xh_settings_panel.js 已挂到 window）
+function spTrHelp(s) {
+  try {
+    if (panelLang() !== "en") return s;
+    if (typeof window.XH_SP_TR === "function") return window.XH_SP_TR(s);
+    const m = window.XH_SP_EN || {};
+    return m[s] || s;
+  } catch (e) { return s; }
+}
+/** 设置项说明正文：英文模式与设置面板 hover 浮窗同口径（含「只藏按钮」后缀）。 */
+function spDefDescHelp(def) {
+  const raw = (def && def.description) || "";
+  if (panelLang() !== "en") return raw;
+  const map = (typeof window !== "undefined" && window.XH_SP_EN) || {};
+  const suf = "（只藏按钮，功能和快捷键照常）";
+  if (raw.endsWith(suf)) {
+    const base = raw.slice(0, -suf.length);
+    return (map[base] || base) + " (hides the button only; its function and shortcut still work)";
+  }
+  return map[raw] || raw;
+}
 function settingMeta(def) {
+  const en = panelLang() === "en";
   const bits = [];
   if (def.type === "slider" && def.attrs) {
-    bits.push(`范围 ${def.attrs.min} ~ ${def.attrs.max}` + (def.attrs.step ? `，步进 ${def.attrs.step}` : ""));
+    bits.push((en ? `Range ${def.attrs.min} ~ ${def.attrs.max}` : `范围 ${def.attrs.min} ~ ${def.attrs.max}`)
+      + (def.attrs.step ? (en ? `, step ${def.attrs.step}` : `，步进 ${def.attrs.step}`) : ""));
   }
-  if (def.type === "combo" && Array.isArray(def.options)) bits.push(`可选：${def.options.join(" / ")}`);
-  if (def.type === "boolean") bits.push(`默认 ${def.defaultValue ? "开" : "关"}`);
+  if (def.type === "combo" && Array.isArray(def.options)) {
+    bits.push((en ? "Options: " : "可选：")
+      + def.options.map((o) => (en ? spTrHelp(o) : o)).join(" / "));
+  }
+  if (def.type === "boolean") bits.push(en ? `Default ${def.defaultValue ? "On" : "Off"}` : `默认 ${def.defaultValue ? "开" : "关"}`);
   else if (def.defaultValue !== undefined && def.defaultValue !== null && def.defaultValue !== "") {
-    bits.push(`默认 ${def.defaultValue}`);
+    bits.push((en ? "Default " : "默认 ") + (en ? spTrHelp(def.defaultValue) : def.defaultValue));
   }
-  return bits.join("　·　");
+  return bits.join(en ? " · " : "　·　");
 }
 function settingsHelpHtml() {
+  const en = panelLang() === "en";
   const defs = ((typeof window !== "undefined" && window.XH_SETTING_DEFS) || [])
     .filter((d) => d && d.id && d.name);
   if (!defs.length) {
-    return `<div class="xhhelp-detail-empty">设置项还没加载完，稍等一下再打开本页。</div>`;
+    return en
+      ? `<div class="xhhelp-detail-empty">Settings definitions haven't finished loading — try again in a moment.</div>`
+      : `<div class="xhhelp-detail-empty">设置项还没加载完，稍等一下再打开本页。</div>`;
   }
   const groups = {};
-  defs.forEach((d) => { const g = d.group || "其他"; if (!groups[g]) groups[g] = []; groups[g].push(d); });
+  defs.forEach((d) => { const g = d.group || (en ? "Other" : "其他"); if (!groups[g]) groups[g] = []; groups[g].push(d); });
   let keys = Object.keys(groups);
   // 与设置面板一致：「顶栏按钮」排第一
   if (keys.includes("顶栏按钮")) keys = ["顶栏按钮"].concat(keys.filter((k) => k !== "顶栏按钮"));
   let out = `<div style="line-height:1.8">` +
-    `<p>共 <b>${defs.length}</b> 项。设置面板里只显示功能名；想看某一项管什么、怎么填，都在这一页。` +
-    `点设置面板里名字后面的小圆 <b>?</b>，会直接打开本页并定位到那一项。</p>`;
+    (en
+      ? `<p>There are <b>${defs.length}</b> settings in total. The settings panel only shows feature names; what each one does and how to set it is all on this page. ` +
+        `Click the small <b>?</b> circle after a name in the settings panel to open this page right at that item.</p>`
+      : `<p>共 <b>${defs.length}</b> 项。设置面板里只显示功能名；想看某一项管什么、怎么填，都在这一页。` +
+        `点设置面板里名字后面的小圆 <b>?</b>，会直接打开本页并定位到那一项。</p>`);
   for (const g of keys) {
-    out += `<div style="font-weight:600;font-size:14px;margin:16px 0 8px;padding-left:8px;border-left:2px solid var(--xh-primary)">${esc(g)}</div>`;
+    const gName = en ? spTrHelp(g) : g;
+    out += `<div style="font-weight:600;font-size:14px;margin:16px 0 8px;padding-left:8px;border-left:2px solid var(--xh-primary)">${esc(gName)}</div>`;
     for (const d of groups[g]) {
       const meta = settingMeta(d);
+      const nm = en ? spTrHelp(d.name) : d.name;
+      const desc = en ? spDefDescHelp(d) : d.description;
       out += `<div id="xhhelp-set-${esc(d.id)}" style="padding:8px 10px;margin-bottom:6px;border:0.5px solid var(--xh-border);border-radius:8px;background:var(--xh-card)">` +
-        `<div style="font-weight:600">${esc(d.name)}</div>` +
-        (d.description ? `<div style="margin-top:3px">${esc(d.description)}</div>` : "") +
+        `<div style="font-weight:600">${esc(nm)}</div>` +
+        (desc ? `<div style="margin-top:3px">${esc(desc)}</div>` : "") +
         (meta ? `<div style="font-size:11.5px;color:var(--xh-sub);margin-top:4px">${esc(meta)}</div>` : "") +
         `</div>`;
     }
   }
-  out += `<p style="font-size:11.5px;color:var(--xh-sub);margin-top:16px">本页直接读取设置项定义，改说明或加设置项不用改这里。</p></div>`;
+  out += `<p style="font-size:11.5px;color:var(--xh-sub);margin-top:16px">` +
+    (en ? `This page reads the setting definitions directly — changing a description or adding a setting needs no edits here.`
+        : `本页直接读取设置项定义，改说明或加设置项不用改这里。`) + `</p></div>`;
   return out;
 }
 /**
@@ -404,15 +452,25 @@ function settingsHelpHtml() {
  * 写成函数：buildIndex() 会 resolveHelp() 成字符串再缓存，函数不会被 JSON.stringify 吞掉。
  */
 function contactHelpHtml() {
-  const lines = COPY.contactLines.map((s) => `<li>${esc(s)}</li>`).join("");
+  const C = getCopy();   // 2026-12-17：跟随中 / EN（与设置面板「关于」同源）
+  const lines = C.contactLines.map((s) => `<li>${esc(s)}</li>`).join("");
   return `<div style="line-height:1.85">
-<p>${esc(COPY.contactLead)}</p>
+<p>${esc(C.contactLead)}</p>
 <ul>${lines}</ul>
-<p>${esc(COPY.contactOutro)}</p>
+<p>${esc(C.contactOutro)}</p>
 <div id="xhhelp-contact-badges" style="margin:12px 0"></div>
 <div id="xhhelp-contact-qr" style="margin-top:10px"></div>
-<p style="font-size:11.5px;color:var(--xh-sub);margin-top:12px">${esc(COPY.qqColumnTip)}</p>
+<p style="font-size:11.5px;color:var(--xh-sub);margin-top:12px">${esc(C.qqColumnTip)}</p>
 </div>`;
+}
+/** 专题页正文（按当前语言）：about / colors / shortcuts 英文版在 i18n；settings / contact 实时生成。 */
+function topicHelpHtml(entry) {
+  const key = String((entry && entry.key) || "").replace(/^topic:/, "");
+  if (key === "settings") return settingsHelpHtml();
+  if (key === "contact") return contactHelpHtml();
+  if (panelLang() === "en" && TOPIC_EN_HELP[key]) return TOPIC_EN_HELP[key];
+  const t = TOPICS.find((x) => x.key === key);
+  return t ? resolveHelp(t) : resolveHelp(entry);
 }
 // 图标：emoji 走转义，HTML 图标（我们的问号圆圈 span）原样输出
 function iconHtml(v) { const t = String(v || "").trim(); return t.startsWith("<") ? t : esc(t); }
@@ -579,7 +637,7 @@ function buildPreview(def) {
     pushIn(opt, true);
     const outs = (def && def.output) || [];
     const outNames = (def && def.output_name) || [];
-    const outputs = outs.map((t, i) => ({ type: String(t), name: outNames[i] || ("输出 " + (i + 1)) }));
+    const outputs = outs.map((t, i) => ({ type: String(t), name: outNames[i] || "" }));
     return { inputs, outputs };
   } catch (e) { return { inputs: [], outputs: [] }; }
 }
@@ -618,7 +676,7 @@ function renderNodePreview(entry) {
   let h = `<div class="xhnp" style="--xhnp-title:${title};--xhnp-body:${body};--xhnp-fg:${fg}">`;
   h += `<div class="xhnp-title">${esc(entry.title)}</div><div class="xhnp-body">`;
   if (!portIns.length && !widgetIns.length && !outputs.length) {
-    h += `<div class="xhnp-empty">（此节点无端口 / 控件）</div>`;
+    h += `<div class="xhnp-empty">${pt("（此节点无端口 / 控件）", "(This node has no ports / widgets)")}</div>`;
   } else {
     portIns.forEach((i) => {
       const nm = xhPrevName(i.name), tp = xhPrevName(i.type);
@@ -626,7 +684,7 @@ function renderNodePreview(entry) {
       const showType = tp && tp !== nm;
       h += `<div class="xhnp-row"><span class="xhnp-dot"></span>`
         + `<span class="xhnp-name">${esc(nm)}</span>`
-        + (i.opt ? `<span class="xhnp-opt">可选</span>` : ``)
+        + (i.opt ? `<span class="xhnp-opt">${pt("可选", "optional")}</span>` : ``)
         + (showType ? `<span class="xhnp-type">${esc(tp)}</span>` : ``)
         + `</div>`;
     });
@@ -634,8 +692,10 @@ function renderNodePreview(entry) {
       h += `<div class="xhnp-widget"><span class="xhnp-wname">${esc(xhPrevName(i.name))}</span>`
         + `<span class="xhnp-wbox">${esc(xhPrevName(i.type))}</span></div>`;
     });
-    outputs.forEach((o) => {
-      const nm = xhPrevName(o.name), tp = xhPrevName(o.type);
+    const en = panelLang() === "en";
+    outputs.forEach((o, idx) => {
+      const rawName = o.name || (en ? `Output ${idx + 1}` : `输出 ${idx + 1}`);
+      const nm = xhPrevName(rawName), tp = xhPrevName(o.type);
       const showType = tp && tp !== nm;
       h += `<div class="xhnp-row xhnp-row-out">`
         + (showType ? `<span class="xhnp-type">${esc(tp)}</span>` : ``)
@@ -709,6 +769,12 @@ async function buildIndex() {
       .then((r) => (r && r.ok ? r.json() : null));
     if (!d) throw new Error("no object_info");
     const items = [];
+    //  2026-12-17：复刻件的说明 / 横幅按「当前语言」在建索引时写入 ⇒ 每次构建只取一次语言。
+    const wnLang = panelLang();
+    const wnIsZh = (wnLang || "zh") === "zh";
+    const wnBanner = wnIsZh
+      ? `<b>XiaoHei 复刻件 · 已中文化</b><br>节点本体、端口、控件、悬浮说明已全部中文化；悬浮工具条的「中 / EN」可随时切回英文。`
+      : `<b>XiaoHei · replica · localized</b><br>Node body, ports, widgets and tooltips are localized; the canvas language switch restores English anytime.`;
     for (const type in d) {
       const def = d[type] || {};
       const cat = def.category || "";
@@ -764,16 +830,11 @@ async function buildIndex() {
       //     2026-11-08 第三轮：复刻件 description 是原版英文（1:1 抄、不动源码）⇒
       //    用 xh_wn_i18n.mjs 的 WN_DESC_ZH 提供中文说明（wnDesc 按语言回落英文原文），正文即对应语言。
       const desc = (def.description || "").trim();
-      const wnLang = currentLang();
-      const wnIsZh = (wnLang || "zh") === "zh";
-      const wnBanner = wnIsZh
-        ? `<b>XiaoHei 复刻件 · 已中文化</b><br>节点本体、端口、控件、悬浮说明已全部中文化；悬浮工具条的「中 / EN」可随时切回英文。`
-        : `<b>XiaoHei · replica · localized</b><br>Node body, ports, widgets and tooltips are localized; the canvas "中 / EN" switch restores English anytime.`;
       const wnBody = `<div style="line-height:1.85;white-space:pre-wrap">${esc(wnDesc(type, wnLang, desc))}</div>`;
       const help = helpDef.help || (replica
         ? `<div style="line-height:1.85">${wnBanner}<br><br>${wnBody}</div>`
         : (desc ? `<div style="line-height:1.85;white-space:pre-wrap">${esc(desc)}</div>` : null));
-      const tagline = replica ? "复刻件 · 已中文化" : (helpDef.tagline || desc.split("\n")[0] || "");
+      const tagline = replica ? trHB("复刻件 · 已中文化") : (helpDef.tagline || desc.split("\n")[0] || "");
       const preview = buildPreview(def);
       const kw = buildKw({ cls: type, title, catName, groupLabel, tagline, help });
       items.push({ cls: type, title: title, cat: catName, groupLabel: groupLabel,
@@ -838,6 +899,8 @@ function ensureWindow() {
     </div>
   `;
   document.body.appendChild(win);
+  //  2026-12-17：整窗 DOM 自动跟随中 / EN（静态框架 / placeholder / title 等；动态部分另有显式渲染）。
+  observeI18n(win, trHB);
 
   //  2026-10-28：版本号**不再硬编码**（之前写死 v1.17.7，实际包已到 1.22.0 —— 每版都忘了改）。
   //    唯一真源 = 后端 __init__.py 的 VERSION（GET /xh/about），跟 xh_about.js 同一套做法。
@@ -940,7 +1003,7 @@ function buildGroupTree() {
 function renderSidebar(activeEntry) {
   const side = S.win.querySelector(".xhhelp-side"); if (!side) return;
   side.innerHTML = "";
-  const home = el("div", "xhhelp-side-home", " 首页");
+  const home = el("div", "xhhelp-side-home", " " + esc(trHB("首页")));
   if (activeEntry === "home") home.classList.add("xhhelp-item-active");
   home.addEventListener("click", () => navigate("home"));
   side.appendChild(home);
@@ -950,7 +1013,7 @@ function renderSidebar(activeEntry) {
     // 单级分类（无子类）：沿用原来的渲染，一个头 + 一串节点
     if (!node.parent) {
       const g = node.subs[0].group;
-      side.appendChild(buildSideGroup(g, g.name, catIconHTML(node.icon, null, { size: 14 }), activeEntry, false));
+      side.appendChild(buildSideGroup(g, catLabel(g.name), catIconHTML(node.icon, null, { size: 14 }), activeEntry, false));
       continue;
     }
     // 两级分类（图像/视频/工具）：顶层大类头 → 展开后是子类头 → 展开后才是节点
@@ -959,7 +1022,7 @@ function renderSidebar(activeEntry) {
     const head = el("div", "xhhelp-grp-head" + (node.open ? " xhhelp-grp-open" : ""));
     head.innerHTML = `<span class="xhhelp-grp-arrow">${xhIconHTML("chevron-right", { size: 12, color: "current" })}</span>
       <span class="xhhelp-grp-ic">${catIconHTML(node.icon, null, { size: 14 })}</span>
-      <span class="xhhelp-grp-label">${esc(catZh(node.name))}</span>
+      <span class="xhhelp-grp-label">${esc(catLabel(node.name))}</span>
       <span class="xhhelp-grp-count">${total}</span>`;
     const body = el("div", "xhhelp-grp-items" + (node.open ? "" : " xhhelp-grp-collapsed"));
     head.addEventListener("click", () => {
@@ -968,7 +1031,7 @@ function renderSidebar(activeEntry) {
       head.classList.toggle("xhhelp-grp-open", node.open);
       body.classList.toggle("xhhelp-grp-collapsed", !node.open);
     });
-    for (const s of node.subs) body.appendChild(buildSideGroup(s.group, s.sub, "", activeEntry, true));
+    for (const s of node.subs) body.appendChild(buildSideGroup(s.group, catLabel(s.sub), "", activeEntry, true));
     wrap.appendChild(head); wrap.appendChild(body); side.appendChild(wrap);
   }
 }
@@ -987,7 +1050,7 @@ function buildSideGroup(g, label, iconHtml, activeEntry, isSub) {
     body.classList.toggle("xhhelp-grp-collapsed", !g.open);
   });
   for (const it of g.items) {
-    const item = el("div", "xhhelp-item", esc(it.title));
+    const item = el("div", "xhhelp-item", esc(trHB(it.title)));
     if (activeEntry && activeEntry.key === it.key) item.classList.add("xhhelp-item-active");
     item.title = it.cls;
     item.addEventListener("click", () => navigate(it));
@@ -1002,54 +1065,60 @@ function renderHome() {
   const aboutEntry = S.index.find((e) => e.key === "topic:about");
   if (aboutEntry) {
     const banner = el("div", "xhhelp-about");
-    banner.innerHTML = `<h3>我们的初心</h3>
-      <p>让 ComfyUI 真正好用在中国玩家手里。中文说明、符合直觉的操作，把常用功能顶到手边。</p>
-      <a>查看完整初心 →</a>`;
+    banner.innerHTML = `<h3>${esc(trHB("我们的初心"))}</h3>
+      <p>${esc(trHB("让 ComfyUI 真正好用在中国玩家手里。中文说明、符合直觉的操作，把常用功能顶到手边。"))}</p>
+      <a>${esc(trHB("查看完整初心 →"))}</a>`;
     banner.querySelector("a").addEventListener("click", () => navigate(aboutEntry));
     main.appendChild(banner);
   }
   const h = el("p"); h.style.cssText = "font-weight:700;color:var(--xh-text);margin:0 0 12px;font-size:14px";
-  h.textContent = ` 所有 XiaoHei 组件（共 ${S.index.length} 个）`; main.appendChild(h);
+  h.textContent = trHB(` 所有 XiaoHei 组件（共 ${S.index.length} 个）`); main.appendChild(h);
   //  2026-11-23：首页也按大类归并（跟侧栏一致），一个大标题铺完该大类所有卡片，
   //    不再把细分 21 个子类碎成 21 段小标题。
   for (const node of buildGroupTree()) {
     const total = node.subs.reduce((n, s) => n + s.group.items.length, 0);
     const gh = el("p");
     gh.style.cssText = "font-size:11px;color:var(--xh-sub);letter-spacing:.06em;margin:14px 0 6px;display:flex;align-items:center;gap:5px;";
-    gh.innerHTML = `<span class="xhhelp-grp-ic">${catIconHTML(node.icon, null, { size: 14 })}</span><span>${esc(catZh(node.name))}</span><span style="opacity:.5">· ${total}</span>`;
+    gh.innerHTML = `<span class="xhhelp-grp-ic">${catIconHTML(node.icon, null, { size: 14 })}</span><span>${esc(catLabel(node.name))}</span><span style="opacity:.5">· ${total}</span>`;
     main.appendChild(gh);
     for (const s of node.subs) for (const it of s.group.items) main.appendChild(buildCard(it));
   }
 }
 function buildCard(entry) {
   const div = el("div", "xhhelp-card");
+  const rawDesc = entry.tagline || catLabel(entry.cat);
+  const desc = entry.tagline ? trHB(entry.tagline) : rawDesc;
   div.innerHTML = `<span class="xhhelp-card-ic">${iconHtml(entry.icon)}</span>
-    <div class="xhhelp-card-t"><div class="xhhelp-card-n">${esc(entry.title)}</div>
-    <div class="xhhelp-card-d">${esc(entry.tagline || catZh(entry.cat))}</div></div>`;
+    <div class="xhhelp-card-t"><div class="xhhelp-card-n">${esc(trHB(entry.title))}</div>
+    <div class="xhhelp-card-d">${esc(desc)}</div></div>`;
   div.addEventListener("click", () => navigate(entry)); return div;
 }
 function renderDetail(entry) {
   const main = S.win.querySelector(".xhhelp-main"); main.innerHTML = "";
-  const helpHtml = resolveHelp(entry);
+  const en = panelLang() === "en";
+  const helpHtml = entry.kind === "topic" ? topicHelpHtml(entry) : resolveHelp(entry);
   const wrap = el("div", "xhhelp-detail");
   const textCol = el("div", "xhhelp-detail-text");
+  const gl = en ? hbGroupLabelEn(entry.groupLabel) : entry.groupLabel;
+  const typeLine = entry.cls ? `${entry.cls} · ${gl}` : ` · ${gl}`;
+  const emptyHtml = `<div class="xhhelp-detail-empty">
+        ${esc(trHB("这个组件还没有单独的说明文字。"))}<br>
+        <span style="font-size:12px;opacity:.75">${esc(en ? `Category: ${hbCatEn(entry.cat)}　Type: ${entry.cls}` : `分类：${entry.cat}　类型：${entry.cls}`)}</span><br><br>
+        <span style="font-size:11px"> ${esc(trHB("完整参数说明可以直接看画布上这个节点下方的官方提示，或用鼠标悬停在参数名上。"))}</span>
+      </div>`;
   textCol.innerHTML = `
-    <h2>${iconHtml(entry.icon)} ${esc(entry.title)}</h2>
-    <div class="xhhelp-detail-type">${esc(entry.cls)} · ${esc(entry.groupLabel)}</div>
+    <h2>${iconHtml(entry.icon)} ${esc(trHB(entry.title))}</h2>
+    <div class="xhhelp-detail-type">${esc(typeLine)}</div>
     <div class="xhhelp-detail-body">
-      ${helpHtml || `<div class="xhhelp-detail-empty">
-        这个组件还没有单独的说明文字。<br>
-        <span style="font-size:12px;opacity:.75">分类：${esc(entry.cat)}　类型：${esc(entry.cls)}</span><br><br>
-        <span style="font-size:11px"> 完整参数说明可以直接看画布上这个节点下方的官方提示，或用鼠标悬停在参数名上。</span>
-      </div>`}
+      ${helpHtml || emptyHtml}
     </div>`;
   const row = el("div"); row.style.cssText = "margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;";
   // 专题页（指南类）没有"节点"可加 ⇒ 不显示「加到画布」
   if (entry.kind !== "topic") {
-    const addBtn = el("button", "xhhelp-btn xhhelp-btn-primary", " 加到画布");
+    const addBtn = el("button", "xhhelp-btn xhhelp-btn-primary", " " + esc(pt("加到画布", "Add to Canvas")));
     addBtn.type = "button"; addBtn.addEventListener("click", () => createNodeAt(entry.cls)); row.appendChild(addBtn);
   }
-  const copyBtn = el("button", "xhhelp-btn", " 复制文字");
+  const copyBtn = el("button", "xhhelp-btn", " " + esc(pt("复制文字", "Copy Text")));
   copyBtn.type = "button";
   //  2026-11-10：设置项说明搬家后，「复制文字」要能复制**完整正文**，不是只复制一行摘要。
   const plain = (() => {
@@ -1060,7 +1129,7 @@ function renderDetail(entry) {
     } catch (e) { return ""; }
   })();
   copyBtn.addEventListener("click", () => {
-    navigator.clipboard?.writeText(`${entry.title}\n\n${plain || entry.tagline || ""}`).catch(() => {});
+    navigator.clipboard?.writeText(`${trHB(entry.title)}\n\n${plain || (entry.tagline ? trHB(entry.tagline) : "")}`).catch(() => {});
   });
   row.appendChild(copyBtn);
   textCol.appendChild(row);
@@ -1088,16 +1157,18 @@ function renderContactExtras(wrap) {
     box.style.cssText = "display:flex;align-items:center;gap:12px;padding:10px;border:0.5px solid var(--xh-border);border-radius:8px;background:var(--xh-card)";
     const img = document.createElement("img");
     img.src = QR_URL;                       // 运行时取，避免把带端口的绝对地址写进 localStorage 索引缓存
-    img.alt = "XiaoHei 微信二维码";
+    img.alt = pt("XiaoHei 微信二维码", "XiaoHei WeChat QR code");
     img.style.cssText = "display:block;width:160px;height:auto;border-radius:6px;flex:none";
     img.onerror = () => { img.style.display = "none"; };
     const cap = el("div");
     cap.style.cssText = "font-size:12px;color:var(--xh-sub);line-height:1.7;white-space:pre-line";
-    cap.textContent = COPY.wechatQrTip + "\n二维码随包，换码只改这一处，不用联网。";
+    cap.textContent = getCopy().wechatQrTip + "\n" +
+      pt("二维码随包，换码只改这一处，不用联网。", "The QR image ships with the plugin; replacing it only edits one place and needs no network.");
     box.appendChild(img); box.appendChild(cap); qh.appendChild(box);
   } catch (e) { console.warn("[XiaoHei.Help] 交流反馈附加块渲染失败:", e); }
 }
 function renderSearch(q) {
+  S.search = q;
   const main = S.win.querySelector(".xhhelp-main"); main.innerHTML = "";
   //  2026-11-14：分类名也参与搜索（「小黑家族」「图像」「视频」等），
   //    否则按家族中文名搜时，节点明明在侧栏里却一个都搜不到。
@@ -1118,9 +1189,12 @@ function renderSearch(q) {
     if (it.kw.includes(q)) return true;
     return !!alt && alt !== q && it.kw.includes(alt);
   });
-  if (!hits.length) { main.innerHTML = `<div style="padding:20px;opacity:.6;text-align:center;">没有找到匹配 "${esc(q)}" 的组件。</div>`; return; }
+  if (!hits.length) {
+    main.innerHTML = `<div style="padding:20px;opacity:.6;text-align:center;">${esc(trHB(`没有找到匹配 "${q}" 的组件。`))}</div>`;
+    return;
+  }
   const h = el("p"); h.style.cssText = "font-weight:700;color:var(--xh-text);margin:0 0 10px;font-size:14px";
-  h.textContent = `找到 ${hits.length} 个结果`; main.appendChild(h);
+  h.textContent = trHB(`找到 ${hits.length} 个结果`); main.appendChild(h);
   for (const it of hits) main.appendChild(buildCard(it));
 }
 
@@ -1130,20 +1204,43 @@ function renderSearch(q) {
 function navigate(entry, push = true) {
   if (push) { S.hist.splice(S.hi + 1); S.hist.push(entry); S.hi = S.hist.length - 1; }
   S.currentEntry = entry;
+  S.search = "";
   updateNavButtons(); renderSidebar(entry);
   if (entry === "home") renderHome(); else renderDetail(entry);
 }
 
 // ══════════════════════════════════════════════════════════════════════
-// 语言切换时实时刷新：当前停在某个「节点详情」⇒ 重画示意卡（中英随之切换）
+// 语言切换（2026-12-17）：整窗跟随设置面板「中 / EN」
+//   ① 底部徽章按新语言重画（getCopy 同源）；② 整窗 DOM 自动翻译/还原；
+//   ③ 当前界面（首页 / 详情 / 专题 / 搜索结果）按新语言重绘；
+//   ④ 索引里复刻件说明按建索引时语言写入 ⇒ 语言不同就后台重建一次，完成后刷新当前页。
 // ══════════════════════════════════════════════════════════════════════
 let _helpLangBound = false;
 function bindHelpLang() {
   if (_helpLangBound) return; _helpLangBound = true;
-  onLangChanged(() => {
-    const e = S.currentEntry;
-    if (e && e !== "home" && e.kind === "node") renderDetail(e);
-    else if (e && e !== "home") renderDetail(e);   // 指南专题里的文案也可能需要重渲染
+  onPanelLang(() => {
+    try { applyHelpTbLang(); } catch (e) { /* 忽略 */ }
+    if (!S.win) return;
+    try { renderBadgeRow(S.win.querySelector("#xhhelp-foot-badges"), { qrDir: "up" }); } catch (e) { /* 忽略 */ }
+    localizeTree(S.win, trHB);
+    const redraw = (e) => {
+      renderSidebar(e === "home" || !e ? "home" : e);
+      if (e === "home" || !e) renderHome();
+      else if (e) renderDetail(e);
+    };
+    if (S.search) { renderSearch(S.search); renderSidebar(S.currentEntry || "home"); }
+    else redraw(S.currentEntry);
+    if (S.index.length && S.idxLang !== panelLang()) {
+      warmIndex().then(() => {
+        if (!S.win || S.win.style.display !== "flex") return;
+        const e = S.currentEntry;
+        if (e === "home" || !e) { renderSidebar("home"); renderHome(); return; }
+        const fresh = (e && e.key) ? (S.index.find((x) => x.key === e.key) || e) : e;
+        S.currentEntry = fresh;
+        renderSidebar(fresh);
+        if (S.search) renderSearch(S.search); else renderDetail(fresh);
+      }).catch(() => {});
+    }
   });
 }
 let _dropIdx = 0;
@@ -1271,12 +1368,12 @@ function snapNodeBesideWindow(node, side) {
 
 function createNodeAt(cls, point) {
   const L = window.LiteGraph;
-  if (!L || !app.graph) { xhToast("画布还没准备好，稍后再试。"); return null; }
+  if (!L || !app.graph) { xhToast(pt("画布还没准备好，稍后再试。", "The canvas isn't ready yet — try again in a moment.")); return null; }
   let node = null;
   try { node = L.createNode(cls); } catch (e) {
-    xhToast("创建失败：" + cls + "（" + (e && e.message || e) + "）"); return null;
+    xhToast(pt("创建失败：", "Failed to create: ") + cls + "（" + (e && e.message || e) + "）"); return null;
   }
-  if (!node) { xhToast("找不到组件类型：" + cls); return null; }
+  if (!node) { xhToast(pt("找不到组件类型：", "Unknown component type: ") + cls); return null; }
   const w = node.size ? node.size[0] : 160;
   const h = node.size ? node.size[1] : 60;
   //  2026-10-28 用户要求：「加到画布时指南界面不要消失，节点正好在指南界面左侧」
@@ -1299,7 +1396,7 @@ function createNodeAt(cls, point) {
   }
   node.pos = pos;
   try { app.graph.add(node); } catch (e) {
-    xhToast("加到画布失败：" + (e && e.message || e)); return null;
+    xhToast(pt("加到画布失败：", "Failed to add to canvas: ") + (e && e.message || e)); return null;
   }
   try { app.graph.setDirtyCanvas(true, true); app.canvas.setDirty?.(true, true); } catch (e) { /* 忽略 */ }
   //  **不要关浮窗**（用户明确要求）—— 节点已放在浮窗左侧，不会被遮住。
@@ -1307,7 +1404,7 @@ function createNodeAt(cls, point) {
   if (!point && anchor.side) {
     requestAnimationFrame(() => requestAnimationFrame(() => snapNodeBesideWindow(node, anchor.side)));
   }
-  xhToast("已加到画布（浮窗左侧）：" + (node.title || cls));
+  xhToast(pt("已加到画布（浮窗左侧）：", "Added to canvas (left of the help window): ") + (node.title || cls));
   return node;
 }
 
@@ -1348,16 +1445,19 @@ function readIdxCache() {
     if (!raw) return null;
     const o = JSON.parse(raw);
     if (!o || !Array.isArray(o.items) || !Array.isArray(o.types)) return null;
+    //  2026-12-17：索引里的复刻件说明 / 横幅是按建索引时的语言写进去的 ⇒ 语言不符不读旧缓存。
+    if ((o.lang || "zh") !== panelLang()) return null;
     return o;
   } catch (e) { return null; }
 }
-function writeIdxCache(items) {
+function writeIdxCache(items, lang) {
   try {
     localStorage.setItem(IDX_CACHE_KEY, JSON.stringify({
       types: items.map((x) => x.cls),
       //  2026-11-19：分类也进签名 —— 只比 class_type 列表的话，后端改了 CATEGORY
       //  缓存不会失效，侧栏会先闪一下旧分组再被替换。
       cats: items.map((x) => x.cat || "").join("|"),
+      lang: lang || panelLang(),
       items,
       t: Date.now(),
     }));
@@ -1365,26 +1465,31 @@ function writeIdxCache(items) {
 }
 
 /** 后台预热：启动就跑，用户点的时候通常已经好了。 */
-let _warmPromise = null;
+let _warmPromise = null, _warmLang = null;
 function warmIndex() {
-  if (_warmPromise) return _warmPromise;
+  const langNow = panelLang();
+  if (_warmPromise && _warmLang === langNow) return _warmPromise;
+  _warmLang = langNow;
   const cached = readIdxCache();
   if (cached && cached.items.length) {
     // 先用缓存把界面填上（立刻可用）
     S.index = cached.items;
+    S.idxLang = langNow;
     S.groups = groupByCategory(S.index);
-    _warmPromise = Promise.resolve(cached);
   }
   _warmPromise = (async () => {
     try {
       const items = await buildIndex();
+      // 构建期间如果语言又切了：丢掉这份旧语言结果，让新语言的 warmIndex 接管
+      if (_warmLang !== langNow) return S.index;
       const cached2 = readIdxCache();
       // 节点集合没变就别写缓存（省 IO）；分类变了也要重建（否则侧栏闪旧分组）
       const catsNow = items.map((x) => x.cat || "").join("|");
-      const same = cached2 && cached2.types.length === items.length
+      const same = cached2 && cached2.lang === langNow && cached2.types.length === items.length
         && items.every((x, i) => cached2.types[i] === x.cls)
         && cached2.cats === catsNow;   // 旧缓存没有 cats 字段 ⇒ 不相等 ⇒ 顺手重建一次
-      if (!same) writeIdxCache(items);
+      if (!same) writeIdxCache(items, langNow);
+      S.idxLang = langNow;
       if (S.win && S.win.style.display === "flex") {
         S.index = items;
         S.groups = groupByCategory(S.index);
@@ -1405,7 +1510,7 @@ async function open() {
   if (!S.index.length) {
     S.win.style.display = "flex"; syncTB();
     const main = S.win.querySelector(".xhhelp-main");
-    if (main) main.innerHTML = '<div style="padding:26px;text-align:center;opacity:.7;">正在载入组件清单…</div>';
+    if (main) main.innerHTML = '<div style="padding:26px;text-align:center;opacity:.7;">' + esc(pt("正在载入组件清单…", "Loading component index…")) + '</div>';
     warmIndex().then(() => {
       if (S.hi < 0) navigate("home");
       S.win.querySelector(".xhhelp-search input")?.focus();
@@ -1420,6 +1525,16 @@ function close() { if (S.win) S.win.style.display = "none"; syncTB(); }
 function syncTB() {
   const btn = document.querySelector("[data-xh-tb-help]");
   setToolbarButtonOpen(btn, !!S.win && S.win.style.display === "flex");
+}
+
+/** 顶栏「帮助」按钮的 tooltip / aria-label 跟随当前语言（按钮本身在帮助窗口之外，不走窗口 DOM 翻译）。 */
+function applyHelpTbLang() {
+  try {
+    const btn = document.querySelector("[data-xh-tb-help]");
+    if (!btn) return;
+    btn.title = pt("XiaoHei 帮助（所有组件说明 + 使用指南）", "XiaoHei Help (docs for every component + guides)");
+    btn.setAttribute("aria-label", pt("XiaoHei 帮助", "XiaoHei Help"));
+  } catch (e) { /* 忽略 */ }
 }
 
 function mountToolbarButton() {
@@ -1440,8 +1555,8 @@ function mountToolbarButton() {
   //  2026-11-11：顶栏这颗改走自家图标库的「帮助」（24 网格 / 2px），
   //    不再用官方 lucide 圆圈问号（2.4px、写死黑）。帮助窗口标题仍用 helpIconHTML。
   const btn = makeToolbarButton(xhIconHTML("帮助", { color: "current" }),
-                                "XiaoHei 帮助（所有组件说明 + 使用指南）", toggle);
-  try { btn.setAttribute("aria-label", "XiaoHei 帮助"); } catch (e) {}
+                                pt("XiaoHei 帮助（所有组件说明 + 使用指南）", "XiaoHei Help (docs for every component + guides)"), toggle);
+  try { btn.setAttribute("aria-label", pt("XiaoHei 帮助", "XiaoHei Help")); } catch (e) {}
   btn.dataset.xhTbHelp = "1";
   group.appendChild(btn); settingsGroupEl.parentElement?.insertBefore(group, settingsGroupEl);
 }
@@ -1520,7 +1635,7 @@ window.XHHelp = {
       S.win.style.display = "flex"; syncTB();
       if (!S.index.length) {
         const items = await buildIndex();
-        if (items && items.length) { S.index = items; S.groups = groupByCategory(items); }
+        if (items && items.length) { S.index = items; S.idxLang = panelLang(); S.groups = groupByCategory(items); }
       }
       let e = S.index.find((x) => x.key === "node:" + type);
       //  2026-11-08：索引可能是「复刻节点被收录之前」建的旧缓存（帮助浮窗先开过一次就不会自动重建）
@@ -1528,7 +1643,7 @@ window.XHHelp = {
       if (!e) {
         const items = await buildIndex();
         if (items && items.length) {
-          S.index = items; S.groups = groupByCategory(items);
+          S.index = items; S.idxLang = panelLang(); S.groups = groupByCategory(items);
           e = S.index.find((x) => x.key === "node:" + type);
         }
       }

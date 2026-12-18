@@ -76,6 +76,41 @@ export const COPY = Object.freeze({
     contactOutro: "下面这排和「设置 → XiaoHei → 关于」、窗口底部是同一排，点一下就能去对应地方。",
 });
 
+//  2026-12-17：英文版文案（设置面板「中/EN」统一切；与上方 COPY 同结构、同口径）。
+export const COPY_EN = Object.freeze({
+    versionLabel: "Version",
+    githubLabel:  "GitHub",
+    githubEmpty:  "Soon",
+    githubReady:  "Repo",
+    biliLabel:    "Bilibili",
+    biliMsg:      "XiaoHei",
+    qqLabel:      "Community",
+    qqMsg:        "Ask XiaoHei",
+    qqTitle:      "Questions? Chat with us",
+    qqTip: (opus) => `If a node feels awkward or you have an idea, come find XiaoHei in the community group.\nGroup entry is in the pinned column on our homepage (always updated; the link stays the same).\n${opus}`,
+    qqColumnTip:  "Group entry is in the pinned column on our homepage (always updated; the link stays the same)",
+    wechatLabel:  "WeChat",
+    wechatMsg:    "Feedback",
+    wechatTitle:  "Feedback · hover or click to see WeChat",
+    wechatTip:    "Ideas or problems? Chat with us on WeChat\nImage ships with the plugin, works offline",
+    wechatQrTip:  "Questions or ideas? Welcome to chat with us on WeChat",
+    contactLead:  "If something feels awkward, you have an idea, or just want to talk workflows — come find XiaoHei. No need to be formal.",
+    contactLines: [
+        "Bilibili: tutorials are on the homepage; the pinned column has resources and the community group entry (always updated; the link stays the same)",
+        "Community group: ask when you get stuck — we reply when we see it",
+        "WeChat: for a longer chat or feedback, just scan the code below",
+    ],
+    contactOutro: "This row is the same as in Settings → XiaoHei → About and the bottom of this window — one click takes you to the right place.",
+});
+
+/** 当前语言对应的对外文案（设置面板 / 帮助窗口共用；中文仍是默认）。 */
+export function getCopy() {
+    try {
+        const l = window.XH_LANG || localStorage.getItem("xh_node_lang") || "zh";
+        return l === "en" ? COPY_EN : COPY;
+    } catch (e) { return COPY; }
+}
+
 /* --------------------------------------------------------------------- CSS */
 /** 全局只需一条样式（悬浮二维码）；幂等注入，面板反复开关不会重复堆 style。 */
 function _injectShieldCSS() {
@@ -262,14 +297,14 @@ function _shield(label, msg, o = {}) {
         box.className = "xh-about-qr" + (o.qrDir === "up" ? " xh-about-qr-up" : "");
         const img = document.createElement("img");
         img.src = QR_URL;
-        img.alt = "XiaoHei 微信二维码";
+        img.alt = getCopy() === COPY_EN ? "XiaoHei WeChat QR code" : "XiaoHei 微信二维码";
         img.onerror = () => {
             box.textContent = "二维码未随包（web/xh_about_assets/wechat-qr.png 缺失）";
         };
         box.appendChild(img);
         const cap = document.createElement("div");
         cap.className = "xh-about-qr-tip";
-        cap.textContent = COPY.wechatQrTip;
+        cap.textContent = getCopy().wechatQrTip;
         box.appendChild(cap);
         root.appendChild(box);
         root.addEventListener("click", (e) => {
@@ -294,6 +329,8 @@ function _shield(label, msg, o = {}) {
  */
 export function renderBadgeRow(host, opts = {}) {
     if (!host) return;
+    const C = getCopy();
+    const en = C === COPY_EN;
     _injectShieldCSS();
     const qrDir = opts.qrDir === "up" ? "up" : "down";
     const showQr = opts.showQr !== false;
@@ -316,45 +353,45 @@ export function renderBadgeRow(host, opts = {}) {
     host.innerHTML = "";
 
     // ① 版本：灰 label + 绿 message，纯信息、不可点
-    host.appendChild(_shield(COPY.versionLabel, ver || "—", {
+    host.appendChild(_shield(C.versionLabel, ver || "—", {
         labelBg: SH.LABEL_DARK, labelFg: SH.WHITE_TEXT,
         msgBg: SH.MSG_GREEN,
-        title: ver ? `XiaoHei v${ver}` : "未读到后端版本号（后端未重启？）",
-        tip: ver ? `XiaoHei v${ver}\n${tagline}` : "没读到版本号\n重开一次设置面板试试",
+        title: ver ? `XiaoHei v${ver}` : (en ? "Could not read backend version (restarted?)" : "未读到后端版本号（后端未重启？）"),
+        tip: ver ? `XiaoHei v${ver}\n${tagline}` : (en ? "No version number\nTry reopening the settings panel" : "没读到版本号\n重开一次设置面板试试"),
     }));
 
     // ② GitHub：用户 2026-11-11 定「暂时先空，先做一个空壳放着」；后端填了地址就自动可点
-    host.appendChild(_shield(COPY.githubLabel, github ? COPY.githubReady : COPY.githubEmpty, {
+    host.appendChild(_shield(C.githubLabel, github ? C.githubReady : C.githubEmpty, {
         logo: "github", labelBg: SH.LABEL_LIGHT, labelFg: SH.DARK_TEXT,
         msgBg: "var(--secondary,#262729)", msgFg: "var(--foreground,#ffffff)",
         link: github || null, dim: !github,
-        title: github ? "打开 GitHub 仓库" : "仓库还没建好，位置先留着",
-        tip: github ? github : "GitHub 暂未开放\n位置先留着，建好会在这里更新",
+        title: github ? (en ? "Open GitHub repository" : "打开 GitHub 仓库") : (en ? "Repository not ready yet — spot reserved" : "仓库还没建好，位置先留着"),
+        tip: github ? github : (en ? "GitHub not public yet\nSpot reserved; this will update when ready" : "GitHub 暂未开放\n位置先留着，建好会在这里更新"),
     }));
 
     // ③ 哔哩哔哩：标准小电视 + 家族名，跳 B 站主页
-    host.appendChild(_shield(COPY.biliLabel, COPY.biliMsg, {
+    host.appendChild(_shield(C.biliLabel, C.biliMsg, {
         logo: "bilibili", labelBg: SH.LABEL_LIGHT, labelFg: SH.DARK_TEXT,
         msgBg: SH.MSG_BLUE, link: bili,
-        title: "打开 B 站主页",
-        tip: `XiaoHei · B 站主页\n${bili}`,
+        title: en ? "Open Bilibili homepage" : "打开 B 站主页",
+        tip: `XiaoHei · ${en ? "Bilibili homepage" : "B 站主页"}\n${bili}`,
     }));
 
     // ④ 交流群：标准小企鹅。 只指路置顶专栏，群号 / 群二维码一个字不进包。
     //    措辞按用户 2026-11-11「委婉软一些」定，不写「加群」这种命令口吻。
-    host.appendChild(_shield(COPY.qqLabel, COPY.qqMsg, {
+    host.appendChild(_shield(C.qqLabel, C.qqMsg, {
         logo: "qq", labelBg: SH.LABEL_LIGHT, labelFg: SH.DARK_TEXT,
         msgBg: SH.MSG_BLUE, link: opus,
-        title: COPY.qqTitle,
-        tip: COPY.qqTip(opus),
+        title: C.qqTitle,
+        tip: C.qqTip(opus),
     }));
 
     // ⑤ 微信：标准双气泡。参考 prompt-assistant 写「交流反馈」，不写「扫码」。
-    host.appendChild(_shield(COPY.wechatLabel, COPY.wechatMsg, {
+    host.appendChild(_shield(C.wechatLabel, C.wechatMsg, {
         logo: "wechat", labelBg: SH.LABEL_LIGHT, labelFg: SH.DARK_TEXT,
         msgBg: SH.MSG_BLUE, qr: showQr, qrDir: qrDir,
-        title: showQr ? COPY.wechatTitle : "交流反馈 · 二维码就在下面",
-        tip: COPY.wechatTip,
+        title: showQr ? C.wechatTitle : (en ? "Feedback · QR code below" : "交流反馈 · 二维码就在下面"),
+        tip: C.wechatTip,
     }));
 }
 

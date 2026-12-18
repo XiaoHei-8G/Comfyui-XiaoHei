@@ -2405,6 +2405,18 @@
      "files": [
       "loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors"
      ]
+    },
+    {
+     "id": "f_a7c13e9b42d8",
+     "name": "IG46_FUSION_v0.1",
+     "group": "ideogram",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/cf3ecff44572",
+     "code": "/~de9c3d4Sa7~:/",
+     "note": "Ideogram 4.6 的 LoRA，口令 /~de9c3d4Sa7~:/；2026-12-18 用户指定为 LoRA、放 loras/（本地未装、无公开页可查证）",
+     "files": [
+      "loras/IG46_FUSION_v0.1.safetensors"
+     ]
     }
    ]
   },

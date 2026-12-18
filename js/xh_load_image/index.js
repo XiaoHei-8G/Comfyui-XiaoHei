@@ -276,9 +276,27 @@ function renderLoadPreviewCanvas(node) {
     const ctx = _liSizeCanvas(imgCv, cssW, cssH);
     const im = _liCurrentImage(node);
     if (im) {
-      const scale = Math.min((cssW - 16) / im.naturalWidth, imgAreaH / im.naturalHeight, 1);
+      const allowUp = readState(node).allow_upscale !== false;
+      const wScale = (cssW - 16) / im.naturalWidth;
+      const hScale = imgAreaH / im.naturalHeight;
+      // 基础:完整放入(contain);未开"允许放大"时不超过原始像素尺寸。
+      let scale = Math.min(wScale, hScale);
+      if (!allowUp) scale = Math.min(scale, 1);
+      // 只有"用户主动把节点拖高"(画布明显高于默认高度)才按高度填满,
+      // 消除画布里底部那一大块空白 —— 拖高就是要看大图,这是明确意图。
+      // 用画布高度判断而非宽高比:宽图在默认尺寸下比例也会"高度更富余",
+      // 那种情况必须保持原来的完整显示,绝不能误裁。
+      const userDraggedTaller = cssH > LI_PREVIEW_FILL_MIN + 24;
+      if (userDraggedTaller && hScale > wScale) scale = hScale;
       const w = Math.round(im.naturalWidth * scale), h = Math.round(im.naturalHeight * scale);
-      ctx.drawImage(im, Math.round((cssW - w) / 2), Math.round((imgAreaH - h) / 2), w, h);
+      const dx = Math.round((cssW - w) / 2), dy = Math.round((imgAreaH - h) / 2);
+      // 放大填满时高度/宽度会超出画布,裁掉溢出部分,不留白边、不污染尺寸行。
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, cssW, imgAreaH);
+      ctx.clip();
+      ctx.drawImage(im, dx, dy, w, h);
+      ctx.restore();
       ctx.fillStyle = "#9a9a9a";
       ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -1017,15 +1035,60 @@ function setupLoadImageNode(node) {
   // because it implied this was the only drop target when the whole
   // node accepts drops via the native handler. Drop anywhere on the
   // node now feels uniform.
+  //  ComfyUI 新版「媒体资产」面板拖出来的是资产引用，不是本地 Files：
+  //    - application/x-comfy-asset-info  (JSON: filename/subfolder/type/display_name/media_url ...)
+  //    - text/uri-list                    (同源的 /view?... 图片 URL)
+  //  老处理器只认 Files，所以从媒体资产拖过来被直接忽略（看起来「没反应」）。
+  //  这里把资产引用 fetch 成 Blob、包成 File，复用与本地文件完全相同的上传链路。
+  const ASSET_INFO_MIME = "application/x-comfy-asset-info";
+  const isAssetDrag = (dt) => Array.from(dt?.types || []).some(
+    (x) => x === "text/uri-list" || x === "text/x-moz-url" || x === ASSET_INFO_MIME,
+  );
+  // dataTransfer(媒体资产) → File；解析失败返回 null。
+  const assetDragToFile = async (dt) => {
+    if (!dt) return null;
+    let info = null;
+    try {
+      const raw = dt.getData?.(ASSET_INFO_MIME);
+      if (raw) info = JSON.parse(raw);
+    } catch (_) {}
+    let uri = "";
+    for (const k of ["text/uri-list", "text/x-moz-url"]) {
+      const v = dt.getData?.(k);
+      if (v) { uri = v.split("\n")[0].trim(); break; }
+    }
+    if (!uri && info?.media_url) uri = info.media_url;
+    if (!uri) return null;
+    try {
+      const u = new URL(uri, location.href);
+      if (u.origin !== location.origin) return null; // 只接受同源地址
+      const resp = await fetch(u.toString(), { cache: "no-store" });
+      if (!resp.ok) return null;
+      const blob = await resp.blob();
+      const name = info?.display_name || u.searchParams.get("filename") ||
+                   decodeURIComponent(u.pathname.split("/").pop() || "") || "dropped_image.png";
+      return new File([blob], name, { type: blob.type || "image/png" });
+    } catch (err) {
+      console.warn("[XHLoadImage] asset drag resolve failed", err);
+      return null;
+    }
+  };
+
   root.addEventListener("dragover", (e) => {
-    if (!e.dataTransfer?.types?.includes("Files")) return;
+    const dt = e.dataTransfer;
+    if (!(dt?.types?.includes("Files") || isAssetDrag(dt))) return;
     e.preventDefault();
     e.stopPropagation();
+    if (dt.dropEffect) dt.dropEffect = "copy";
   });
   root.addEventListener("drop", async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const file = e.dataTransfer?.files?.[0];
+    const dt = e.dataTransfer;
+    let file = dt?.files?.[0];
+    if (file && !file.type.startsWith("image/")) file = null;
+    // 没有本地图片文件时，尝试把新版媒体资产引用转成 File。
+    if (!file && isAssetDrag(dt)) file = await assetDragToFile(dt);
     if (!file || !file.type.startsWith("image/")) return;
     try {
       node._pixLiFitPending = true;

@@ -24,6 +24,39 @@
   //   只写 html[data-xh-gloss] 一个属性，具体渐变由 xh_ui_kit.js 的 XH_TITLE_CSS 接管 ——
   //   本模块不新增任何色值（三段明暗全部复用预设自带的 title/main/light）。
   var LS_GLOSS = "XH.Theme.gloss";
+  //  2026-12-16 质感六选一（与色相/明暗正交）：
+  //    flat 扁平｜matte 柔光｜gloss 光泽｜glass 玻璃｜outline 描边｜neon 霓虹
+  //    ⛔ 底色仍由节点自身 color/bgcolor 决定，这里只挂 html[data-xh-tex] 交给 XH_TITLE_CSS；
+  //    LS_GLOSS 保留为老存档兼容键（读不到新键时按它迁移）。
+  var LS_TEXTURE = "XH.Theme.texture";
+  var TEXTURES = ["flat", "matte", "gloss", "glass", "outline", "neon",
+    "holo", "obsidian", "crt", "clay", "paper", "pixel", "comic", "y2k", "industrial",
+    "cel", "mahou", "jirai", "sakura",
+    "gal", "kawaii", "acrylic", "vox",
+    "aurora", "gborder", "hud", "blueprint",
+    "sponge", "iron", "xian", "wukong", "pirate", "naruto", "dbz", "poke", "kny", "tj"];
+  //  2026-12-16 质感范围（原「光泽范围」，所有质感共用）："xh" 仅 XiaoHei 节点｜"all" 官方节点也跟随。
+  var LS_GLOSS_SCOPE = "XH.Theme.glossScope";
+  //  2026-12-16 质感染色开关（只对「可染款」生效，默认关 = 保留各款签名色）：
+  //    on ⇒ html[data-xh-tex-tint="1"]，XH_TITLE_CSS 里把 vox/aurora/gborder/hud/blueprint
+  //    的签名强调色换成 --xh-tex-acc（当前配色主色），底色骨架/纹理结构不变。
+  var LS_TINT = "XH.Theme.textureTint";
+  //  色相行为分档（与面板图例、tooltip、状态行共用这一份真源）：
+  //    follow 跟随配色｜half 半跟随（节点体跟色，标题/按钮签名色）｜fixed 固定签名色
+  var TEX_COLOR_MODE = {
+    flat: "follow", matte: "follow", gloss: "follow", glass: "follow",
+    outline: "follow", neon: "follow",
+    clay: "half", pixel: "half",
+    holo: "fixed", obsidian: "fixed", crt: "fixed", paper: "fixed", comic: "fixed",
+    y2k: "fixed", industrial: "fixed",
+    cel: "fixed", mahou: "fixed", jirai: "fixed", sakura: "fixed",
+    gal: "fixed", kawaii: "fixed", acrylic: "fixed", vox: "fixed",
+    aurora: "fixed", gborder: "fixed", hud: "fixed", blueprint: "fixed",
+    sponge: "fixed", iron: "fixed", xian: "fixed", wukong: "fixed", pirate: "fixed",
+    naruto: "fixed", dbz: "fixed", poke: "fixed", kny: "fixed", tj: "fixed",
+  };
+  //  可染款：签名色已变量化，开染色后跟随当前配色，且不失风格骨架。
+  var TINTABLE = ["vox", "aurora", "gborder", "hud", "blueprint"];
   var EVT = "xh-theme-preset-change";
 
   // ── 颜色工具 ──────────────────────────────────────────────────────────
@@ -159,18 +192,37 @@
     } catch (e) { return false; }
   }
 
-  // 2026-12-14：质感开关。默认 gloss（新粉丝装完第一眼就是金属标题栏）。
+  // 2026-12-16：质感六选一。默认 gloss（新粉丝装完第一眼就是金属标题栏）。
+  //   老存档只有 XH.Theme.gloss=flat/gloss ⇒ 自动迁移。
+  function readTexture() {
+    try {
+      var v = localStorage.getItem(LS_TEXTURE);
+      if (TEXTURES.indexOf(v) >= 0) return v;
+      var old = localStorage.getItem(LS_GLOSS);
+      if (old === "flat") return "flat";
+      return "gloss";
+    } catch (e) { return "gloss"; }
+  }
   function readGloss() {
-    try { return (localStorage.getItem(LS_GLOSS) || "gloss") !== "flat"; } catch (e) { return true; }
+    return readTexture() === "gloss";
+  }
+  function readGlossScope() {
+    try { return localStorage.getItem(LS_GLOSS_SCOPE) === "all" ? "all" : "xh"; } catch (e) { return "xh"; }
+  }
+  function readTint() {
+    try { return localStorage.getItem(LS_TINT) === "1"; } catch (e) { return false; }
   }
 
-  var state = { id: "pine", light: false, colors: null, gloss: true };
+  var state = { id: "pine", light: false, colors: null, gloss: true, texture: "gloss", glossScope: "xh", tint: false };
 
   // 写出当前生效的一整组 CSS 变量（变量名一律不动）
   function apply() {
     var id = getActiveId();
     var light = isLightMode();
-    var gloss = readGloss();
+    var tex = readTexture();
+    var gloss = tex === "gloss";
+    var glossScope = readGlossScope();
+    var tint = readTint();
     var p = getPreset(id);
     var s = light ? p.light : p.dark;
     var onMain = pickOn(s.main);
@@ -202,14 +254,28 @@
     //    改了粉丝用老存档打开就变样了。这里纯 CSS 层，存档零字节变化。
     try {
       var de = document.documentElement;
+      // data-xh-gloss 保留给旧光泽规则 / 旧探针（仅 gloss 时挂）
       if (gloss) de.setAttribute("data-xh-gloss", "1");
       else de.removeAttribute("data-xh-gloss");
+      // 新六质感统一入口：flat 不挂（零 CSS 生效，等同纯扁平）
+      if (tex === "flat") de.removeAttribute("data-xh-tex");
+      else de.setAttribute("data-xh-tex", tex);
+      if (light) de.setAttribute("data-xh-light", "1");
+      else de.removeAttribute("data-xh-light");
+      if (glossScope === "all") de.setAttribute("data-xh-gloss-scope", "all");
+      else de.removeAttribute("data-xh-gloss-scope");
+      // 质感染色：只挂属性；是否生效由 CSS 按 data-xh-tex 是否可染款决定
+      if (tint) de.setAttribute("data-xh-tex-tint", "1");
+      else de.removeAttribute("data-xh-tex-tint");
     } catch (e) {}
 
     state = {
       id: id,
       light: light,
       gloss: gloss,
+      texture: tex,
+      glossScope: glossScope,
+      tint: tint,
       colors: {
         main: s.main, title: s.title, light: s.light, deep: s.deep,
         onMain: onMain,
@@ -239,9 +305,29 @@
     return true;
   }
 
-  /** 2026-12-14：切标题栏质感（true=光泽 / false=扁平）。整包立刻生效，无需重画节点。 */
+  /** 2026-12-14：老接口（true=光泽 / false=扁平），保留兼容。 */
   function setGloss(on) {
-    try { localStorage.setItem(LS_GLOSS, on ? "gloss" : "flat"); } catch (e) {}
+    return setTexture(on ? "gloss" : "flat");
+  }
+
+  /** 2026-12-16：切质感（flat/matte/gloss/glass/outline/neon）。纯 CSS 属性切换，整包立刻生效。 */
+  function setTexture(name) {
+    if (TEXTURES.indexOf(name) < 0) return false;
+    try { localStorage.setItem(LS_TEXTURE, name); } catch (e) {}
+    apply();
+    return true;
+  }
+
+  /** 2026-12-16：光泽范围（"xh" 仅 XiaoHei 节点 / "all" 官方节点也跟随）。纯 CSS 属性切换。 */
+  function setGlossScope(scope) {
+    try { localStorage.setItem(LS_GLOSS_SCOPE, scope === "all" ? "all" : "xh"); } catch (e) {}
+    apply();
+    return true;
+  }
+
+  /** 2026-12-16：质感染色开关（on=true 可染款跟随当前配色；默认关=签名色）。 */
+  function setTint(on) {
+    try { localStorage.setItem(LS_TINT, on ? "1" : "0"); } catch (e) {}
     apply();
     return true;
   }
@@ -251,11 +337,23 @@
     EVT: EVT,
     LS_PRESET: LS_PRESET,
     LS_CUSTOM: LS_CUSTOM,
+    LS_TINT: LS_TINT,
+    setTint: setTint,
+    tint: function () { return readTint(); },
+    TINTABLE: TINTABLE,
+    TEX_COLOR_MODE: TEX_COLOR_MODE,
     apply: apply,
     setPreset: setPreset,
     setCustom: setCustom,
     setGloss: setGloss,
     gloss: function () { return readGloss(); },
+    LS_TEXTURE: LS_TEXTURE,
+    TEXTURES: TEXTURES,
+    setTexture: setTexture,
+    texture: function () { return readTexture(); },
+    LS_GLOSS_SCOPE: LS_GLOSS_SCOPE,
+    setGlossScope: setGlossScope,
+    glossScope: function () { return readGlossScope(); },
     getActiveId: getActiveId,
     getActiveName: function () { return getPreset(getActiveId()).name; },
     isLightMode: isLightMode,

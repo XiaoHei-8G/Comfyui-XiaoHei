@@ -1,11 +1,48 @@
+# ComfyUI Manager / Registry 打包排除清单
+# 必须与《打包小黑工具箱.py》的排除规则保持同源（2026-12-16 补齐：
+# 原来只有 *.bak，漏掉 .bak_xxx / .bak_xxx.bak 新式备份命名，
+# 也漏掉授权受限素材与备份目录，Manager 渠道打包会把它们带进分发包）
 .git/
 .github/
 .gitignore
 .comfyignore
-workflows/
-XH家族风格总账.md
-XH节点包_官方前端兼容性说明.md
 __pycache__/
 *.pyc
 *.zip
+workflows/
+XH家族风格总账.md
+XH节点包_官方前端兼容性说明.md
+
+# 备份文件：文件名任意位置含 .bak 一律排除
+# （xxx.bak / xxx.bak_描述_日期 / .bak_描述_日期）
 *.bak
+*.bak*
+.bak*
+*.bak_*
+
+# 备份目录（与打包脚本 EXCLUDE_PREFIX_DIRS / EXCLUDE_DIR_KEYWORDS 同源）
+_bak*/
+_backup*/
+_备份*/
+*汉化前*/
+
+# 授权受限第三方素材：禁止分发（与打包脚本 EXCLUDE_REL_DIRS / EXCLUDE_REL_FILES 同源）
+js/assets/
+nodes/charsheet/py/web/assets/
+nodes/modelboard/data/previews/
+nodes/modelboard/data/index.json
+js/artwork.js
+js/avatar.js
+js/h3_character_sheet_designer.js
+js/h3_character_sheet_designer_reference13.js
+js/integration.js
+js/multi_state.js
+js/output_preview.js
+js/reference13_artwork.js
+js/reference13_integration.js
+js/reference13_state.js
+js/reference13_style.css
+js/reference13_ui.js
+js/state.js
+js/style.css
+js/ui.js

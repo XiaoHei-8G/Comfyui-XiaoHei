@@ -2,9 +2,14 @@ import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
 import { executionId, imageAncestors, upstreamNodes } from "./mask_input.mjs";
 import { MaskStroke, fillEnclosed, maskSettings } from "./mask_stroke.mjs";
-import { applyAdaptiveCanvasOnly } from "../shared/nodes2.mjs";
+import { applyAdaptiveCanvasOnly, isVueNodes } from "../shared/nodes2.mjs";
+import { installResizeFloor } from "../shared/resize_floor.mjs";
 
 const NODE = "XH_WepeNerdLoadLoraMasked";
+// 2026-12-17：节点可拖角/边放大缩小。下限一律用常量（⛔ 量当前 DOM 高度，否则拉高后
+// 下限跟着长、缩不回去 —— 家族 resize_floor 注释）。宽度松手兜回 MIN_W。
+const MIN_W = 360;
+const STAGE_MIN_H = 90;   // 画布区最小高（opened 拖动下限的一部分）
 // Nodes that share the standalone mask editor, with their accessible editor names.
 const MASK_ONLY = { XH_WN_PaintMask: "Paint Mask editor", XH_WN_QwenEditMask: "Qwen Edit Mask editor" };
 // Mirrors qwen_size() in qwen_edit_mask_node.py and TextEncodeQwenImage21's reference resize.
@@ -18,13 +23,13 @@ export function qwenSize(width, height, resolution) {
 }
 const OUTPUT_SIZE = { XH_WN_QwenEditMask: (node, width, height) => qwenSize(width, height, Number(node.widgets.find(w => w.name === "resolution")?.value ?? 1024)) };
 const style = document.createElement("style");
-style.textContent = `.wn-mask-editor{--wn-accent:#efa5cd;font:12px var(--comfy-font-family,Arial,sans-serif);color:var(--input-text,#ddd);box-sizing:border-box;padding:0 0 8px;display:flex;flex-direction:column;gap:8px;width:100%}
+style.textContent = `.wn-mask-editor{--wn-accent:#efa5cd;font:12px var(--comfy-font-family,Arial,sans-serif);color:var(--input-text,#ddd);box-sizing:border-box;padding:0 0 8px;display:flex;flex-direction:column;gap:8px;width:100%;height:100%;min-height:0;overflow:hidden}
 .wn-mask-editor *{box-sizing:border-box}.wn-mask-editor button{font:inherit;color:var(--input-text,#ddd);background:var(--comfy-input-bg,#25262a);border:1px solid var(--border-color,#494d57);border-radius:5px;padding:6px 9px;cursor:pointer}
 .wn-mask-editor button:disabled{opacity:.45;cursor:default}.wn-mask-editor button[aria-pressed=true]{outline:1px solid var(--wn-accent);background:var(--comfy-menu-bg,#35363b)}
-.wn-mask-editor .wn-mask-row{display:flex;align-items:center;gap:6px;min-height:25px}.wn-mask-editor .wn-mask-body{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border-color,#494d57);padding-top:8px}.wn-mask-editor [hidden]{display:none!important}
+.wn-mask-editor .wn-mask-row{display:flex;align-items:center;gap:6px;min-height:25px}.wn-mask-editor .wn-mask-body{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0;overflow:hidden;border-top:1px solid var(--border-color,#494d57);padding-top:8px}.wn-mask-editor .wn-mask-body > :not(.wn-mask-stage){flex:0 0 auto}.wn-mask-editor [hidden]{display:none!important}
 .wn-mask-editor .wn-mask-fold{border:0;background:transparent;padding:2px;gap:9px;text-align:left;width:100%}.wn-mask-editor .wn-mask-state{margin-left:auto;color:var(--descrip-text,#afb2bc)}
 .wn-mask-editor .wn-mask-tools{gap:4px}.wn-mask-editor .wn-mask-tools button{padding:6px;display:flex;align-items:center;justify-content:center;width:30px;height:30px;flex-shrink:0}
-.wn-mask-editor .wn-mask-tools svg,.wn-mask-editor .wn-mask-tools i{width:16px;height:16px;display:block}.wn-mask-editor .wn-mask-stage{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--comfy-input-bg,#202125);border:1px solid var(--border-color,#494d57);border-radius:3px;flex-shrink:0}
+.wn-mask-editor .wn-mask-tools svg,.wn-mask-editor .wn-mask-tools i{width:16px;height:16px;display:block}.wn-mask-editor .wn-mask-stage{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--comfy-input-bg,#202125);border:1px solid var(--border-color,#494d57);border-radius:3px;flex:1 1 90px;min-height:60px;width:100%}
 .wn-mask-editor canvas.wn-mask-canvas{display:block;touch-action:none;cursor:crosshair}.wn-mask-editor input[type=range]{min-width:40px;width:60px;flex:1;accent-color:var(--wn-accent);margin:0 4px}.wn-mask-editor .wn-mask-note{font-size:11px;color:var(--descrip-text,#afb2bc)}
 .wn-mask-editor .wn-mask-between{justify-content:space-between}.wn-mask-editor .wn-mask-hint{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--descrip-text,#afb2bc)}
 .wn-mask-editor .wn-mask-decision{flex-wrap:wrap;padding:8px;background:var(--comfy-menu-bg,#35363b);border-radius:4px}
@@ -198,18 +203,35 @@ export function setupMaskedLora(node, { maskOnly = false, label = "", outputSize
     root.append(row, body, note);
     const file = element("input"); file.type = "file"; file.accept = "image/*"; file.hidden = true; root.append(file);
     // 同速图画板：type 必须 "custom"，否则新版前端不认这个 widget，节点体一片空。
+    // 2026-12-17：以前 getMinHeight/getMaxHeight/computeSize 全钉成同一个 height ——
+    // Nodes 2.0 的 DOMWidget.computeLayoutSize 读到 maxHeight=height ⇒ 节点高度锁死
+    // （拖角只能改宽，竖直纹丝不动）；fit() 又 node.setSize 把高度写回内容高。
+    // 现在只给常量下限 getMinHeight、不设 getMaxHeight（余量全给画布区 flex 撑满），
+    // 尺寸只听用户拖拽；拖动中的下限由 installResizeFloor 钉住。
     const dom = node.addDOMWidget("mask_editor", "custom", root, {
         getValue: () => null,
         setValue: () => {},
+        getMinHeight: () => floorHeight(),
         serialize: false,
         hideOnZoom: false,
         margin: 0,
     });
     applyAdaptiveCanvasOnly(dom);
-    let height = 35;
-    dom.computeSize = () => [300, height];
-    dom.options.getMinHeight = () => height;
-    dom.options.getMaxHeight = () => height;
+    // Vue 布局（litegraph layoutNodeBody）：没有 computeSize 的控件算「growable」，会和
+    // 画布区一起分余量 —— 实测 QwenEditMask 的 instruction 文本框（customtext）被从 96
+    // 撑到 202，画布区反而少一截。这里把其它 DOM 文本控件按固定高钉死，余量只给画布区。
+    for (const w of node.widgets || []) {
+        if (w === dom || w === data || w === loraWidget) continue;
+        if (w.type !== "customtext" && w.type !== "custom") continue;
+        if (typeof w.computeSize === "function") continue;
+        const fixed = Number(w.computedHeight) > 0 ? Number(w.computedHeight) : 96;
+        w.computeSize = (width) => [width || 300, fixed];
+    }
+    if (!isVueNodes()) dom.computeSize = () => [300, legacyHeight()];
+    node._xhMaskFloorOff = installResizeFloor(root, () => floorHeight(), () => {
+        try { if (node.size && node.size[0] < MIN_W) node.setSize([MIN_W, node.size[1]]); } catch {}
+    });
+    let wantHeight = 0;
 
     function linked() { return node.inputs?.find(i => i.name === "image")?.link != null; }
     function painted() { return coveredPixels > 0; }
@@ -220,16 +242,49 @@ export function setupMaskedLora(node, { maskOnly = false, label = "", outputSize
         if (changed) node.graph?.change();
         if (maskOnly && !restoring) app.extensionManager?.workflow?.activeWorkflow?.changeTracker?.captureCanvasState();
     }
+    // 高度一律由「常量 + 当前状态」推出来，⛔ 量 DOM 当前高度（拉高后缩不回去）。
+    function extrasHeight() {
+        return 204 + (override.hidden ? 0 : 24) + (decision.hidden ? 0 : 78)
+            + (maskOnly ? 0 : 40) + (note.textContent ? 30 : 0);
+    }
+    function closedHeight() { return (maskOnly ? 40 : 80) + (note.textContent ? 30 : 0); }
+    function floorHeight() { return saved.open ? extrasHeight() + STAGE_MIN_H : closedHeight(); }
+    function defaultOpenHeight() {
+        const canvasHeight = Math.min(480, Math.max(80, (node.size?.[0] || MIN_W) - 24) * mask.height / mask.width);
+        return canvasHeight + extrasHeight();
+    }
+    function legacyHeight() { return saved.open ? defaultOpenHeight() : closedHeight(); }
+    function applyGrow() {
+        if (removed || !wantHeight || !isVueNodes()) return;
+        if (!root.isConnected || root.clientHeight <= 0) return; // 折叠分组/尚未挂载：等 ResizeObserver 下次通知
+        // wantHeight 是「DOM 控件区」目标高；node.size[1] 是整节点高（含标题/槽位/原生控件）。
+        // 差额 = node.computeSize()[1] − 当前控件区下限（Vue 的 computeLayoutSize 求和）。
+        const floor = floorHeight();
+        const cs = node.computeSize?.() || [0, 0];
+        const chrome = Math.max(0, Math.round((Number(cs[1]) || 0) - floor));
+        const total = Math.ceil(wantHeight + chrome);
+        wantHeight = 0;
+        if ((node.size?.[1] || 0) + 1 < total) {
+            node.setSize([Math.max(MIN_W, node.size[0]), total]);
+            requestRender();
+        }
+    }
+    function growTo(target) {
+        if (!isVueNodes()) return;
+        wantHeight = Math.max(wantHeight, Math.ceil(target));
+        requestAnimationFrame(applyGrow);
+    }
     function fit() {
         body.hidden = !saved.open;
         toggle.textContent = saved.open ? "Hide mask" : "Edit mask";
         row.setAttribute("aria-expanded", String(saved.open));
-        const canvasHeight = Math.min(480, (node.size[0] - 24) * mask.height / mask.width);
-        height = saved.open ? canvasHeight + 204 + (override.hidden ? 0 : 24) + (decision.hidden ? 0 : 78) : 35;
-        if (!maskOnly) height += 40;
-        if (note.textContent) height += 30;
-        root.style.height = `${height}px`;
-        node.setSize([Math.max(360, node.size[0]), node.computeSize()[1]]);
+        if (!isVueNodes()) {
+            root.style.height = `${legacyHeight()}px`;
+            node.setSize([Math.max(MIN_W, node.size[0]), node.computeSize()[1]]);
+        } else {
+            root.style.height = ""; // CSS height:100%：余量交给画布区 flex 撑满
+            growTo(floorHeight());
+        }
         node.setDirtyCanvas(true, true);
         requestRender();
     }
@@ -354,8 +409,9 @@ export function setupMaskedLora(node, { maskOnly = false, label = "", outputSize
     function render() {
         flushGesture();
         hint.hidden = Boolean(reference) || painted() || Boolean(gesture?.stroke.changed) || saved.grayscale;
-        const available = Math.max(100, node.size[0] - 24);
-        const scale = Math.min(available / mask.width, 480 / mask.height);
+        const availableW = Math.max(80, (stage.clientWidth || node.size[0] - 24) - 2);
+        const availableH = Math.max(60, (stage.clientHeight || STAGE_MIN_H) - 2);
+        const scale = Math.min(availableW / mask.width, availableH / mask.height);
         const width = Math.round(mask.width * scale), h = Math.round(mask.height * scale);
         const dpr = window.devicePixelRatio || 1;
         const pixelWidth = Math.max(1, Math.round(width * dpr)), pixelHeight = Math.max(1, Math.round(h * dpr));
@@ -455,7 +511,25 @@ export function setupMaskedLora(node, { maskOnly = false, label = "", outputSize
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") { event.preventDefault(); event.stopPropagation(); undo.click(); }
     };
     for (const name of ["pointerdown", "pointermove", "pointerup", "wheel", "dblclick"]) root.addEventListener(name, e => e.stopPropagation());
-    row.onclick = async () => { await finish(false); saved.open = !saved.open; remember(); fit(); };
+    row.onclick = async () => {
+        await finish(false);
+        const before = saved.open;
+        saved.open = !saved.open;
+        remember();
+        if (isVueNodes()) {
+            if (saved.open) {
+                wantHeight = Math.max(wantHeight, Math.ceil(defaultOpenHeight()));
+            } else if (before) {
+                // 收起：把节点缩回折叠高（原 fit 的自动收缩行为）。
+                const avail = root.clientHeight || 0;
+                wantHeight = 0;
+                if (avail > closedHeight() + 1) {
+                    node.setSize([Math.max(MIN_W, node.size[0]), Math.max(96, Math.ceil(node.size[1] - (avail - closedHeight())))]);
+                }
+            }
+        }
+        fit();
+    };
     for (const [input, key] of [[size, "brush"], [softness, "softness"], [opacity, "opacity"]]) {
         input.oninput = () => { finish(false); saved[key] = Number(input.value); remember(); refresh(); };
     }
@@ -597,10 +671,23 @@ export function setupMaskedLora(node, { maskOnly = false, label = "", outputSize
     const oldResize = node.onResize;
     let previousWidth = node.size[0];
     node.onResize = function(...args) {
-        oldResize?.apply(this, args);
-        if (previousWidth !== node.size[0]) { previousWidth = node.size[0]; queueMicrotask(fit); }
+        const result = oldResize?.apply(this, args);
+        // 宽度变化：画布按 stage 实际尺寸重画即可（Vue 下不再把节点高度写回内容高）。
+        // 经典渲染器没有 DOM 自适应，仍需按宽度重算高度。
+        if (!isVueNodes() && previousWidth !== node.size[0]) { previousWidth = node.size[0]; queueMicrotask(fit); }
         requestRender();
+        return result;
     };
+    let ro = null;
+    if (typeof ResizeObserver === "function") {
+        ro = new ResizeObserver(() => {
+            if (removed) return;
+            requestRender();
+            if (wantHeight) applyGrow();
+        });
+        ro.observe(root);
+        ro.observe(stage);
+    }
     const displayResize = () => requestRender();
     window.addEventListener("resize", displayResize);
     const oldSerializeValue = data.serializeValue;
@@ -618,6 +705,10 @@ export function setupMaskedLora(node, { maskOnly = false, label = "", outputSize
         finish(false, false); removed = true; hydrationId++; maskRecord = null;
         if (frame !== null) cancelAnimationFrame(frame);
         frame = null; pending = null; pendingCleanup?.();
+        try { ro?.disconnect(); } catch {}
+        ro = null;
+        try { node._xhMaskFloorOff?.(); } catch {}
+        node._xhMaskFloorOff = null;
         window.removeEventListener("blur", blur); window.removeEventListener("resize", displayResize);
         root.remove(); oldRemoved?.apply(this, args);
     };

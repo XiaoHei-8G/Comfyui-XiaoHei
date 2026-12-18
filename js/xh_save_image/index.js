@@ -7,7 +7,7 @@
 
 import { app } from "../../../scripts/app.js";
 import { t } from "./i18n.mjs";
-import { xhApplyI18n } from "../shared/i18n_dom.mjs";
+import { xhApplyI18n, xhI18n } from "../shared/i18n_dom.mjs";
 import { onLangChanged } from "../xh_ui_kit.js";
 import { api } from "../../../scripts/api.js";
 import { pixApiUrl } from "../shared/api_url.mjs";
@@ -1344,8 +1344,8 @@ function injectState(result) {
   }
 }
 function installGraphToPromptHook() {
-  if (app._pixSiGraphPatched) return;
-  app._pixSiGraphPatched = true;
+  if (app._xhSaveImageGraphPatched) return;
+  app._xhSaveImageGraphPatched = true;
   const _orig_fn = app.graphToPrompt;
   const orig = (...a) => _orig_fn.apply(app, a);
   app.graphToPrompt = async function (...args) {

@@ -2,7 +2,13 @@
 //  2026-11-19 家族化：图案统一走家族图标库（xhIconHTML → currentColor 跟主题）。
 import { xhIconHTML } from "../xh_ui_kit.js";
 import { injectXhFx } from "../shared/xh_fx.mjs";
+import { makeTr, observeI18n, localizeTree, onPanelLang } from "../shared/panel_lang.mjs";
+import { MB_EN, MB_RULES } from "./i18n.mjs";
 injectXhFx();   // 家族统一动效（2026-12-11）：模型看板「重新扫描」的边框扫光要用
+
+//  2026-12-17：中英双语。界面源码照旧写中文原文，这里统一按 window.XH_LANG 翻成英文
+//    （文本节点 + title / placeholder / aria-label 自动跟随，切回中文能原样还原）。
+const trMB = makeTr(MB_EN, MB_RULES);
 // 视图切换按钮：图标走家族库 + 文字，切主题自动跟随。
 function viewBtnHTML(view) {
   return view === "grid"
@@ -109,23 +115,24 @@ function typeTxt(it) {
 //  29 = 2026-12-12 侧栏类型树悬停扩散 + 浮起（1.02）
 //  30 = 2026-12-12 网格卡浮起加强（-5px + 1.035 + 主色描边 + 双层阴影）
 //  31 = 2026-12-12 侧栏悬停抖动修复（行 overflow:hidden 裁光斑 + 容器 overflow-x:hidden）
-const CSS_VER = "31";
+//  32 = 2026-12-16 写死颜色改走 --xh-* 变量（跟随小黑配色预设 / 明暗 / 质感外壳）
+const CSS_VER = "32";
 
 // 关键布局的内联兜底：即使外部样式表缺失或版本对不上，卡片也不会被压扁
 const HARD_CSS = `
 #xhmb-mask .xhmb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr))!important;grid-auto-rows:min-content!important;align-items:start!important;align-content:start!important;gap:12px!important;overflow-y:auto!important;padding:14px!important}
 #xhmb-mask .xhmb-grid.listmode{display:flex!important;flex-direction:column!important;gap:5px!important;padding:12px!important}
-#xhmb-mask .xhmb-card{background:#22282d!important;border:1px solid #313940!important;border-radius:9px!important;overflow:hidden!important;cursor:pointer!important;display:flex!important;flex-direction:column!important;align-self:start!important;flex:0 0 auto!important;height:auto!important;min-height:196px!important;transition:border-color .15s,transform .15s!important}
+#xhmb-mask .xhmb-card{background:var(--xh-card, #22282d)!important;border:1px solid var(--xh-border, #313940)!important;border-radius:9px!important;overflow:hidden!important;cursor:pointer!important;display:flex!important;flex-direction:column!important;align-self:start!important;flex:0 0 auto!important;height:auto!important;min-height:196px!important;transition:border-color .15s,transform .15s!important}
 #xhmb-mask .xhmb-card.rowmode{display:grid!important;grid-template-columns:54px minmax(180px,1.4fr) minmax(120px,1fr) minmax(150px,1.2fr)!important;align-items:center!important;align-self:stretch!important;width:auto!important;gap:10px!important;padding:6px 10px!important;min-height:0!important;flex:0 0 auto!important;height:auto!important}
 #xhmb-mask .xhmb-card.rowmode.librow{grid-template-columns:118px minmax(200px,1.6fr) 0 minmax(150px,1fr)!important}
-#xhmb-mask .xhmb-card.rowmode .xhmb-thumb{width:54px!important;height:54px!important;min-height:54px!important;max-height:54px!important;border:1px solid #3a434b!important;border-radius:5px!important;background:#1b2025!important}
+#xhmb-mask .xhmb-card.rowmode .xhmb-thumb{width:54px!important;height:54px!important;min-height:54px!important;max-height:54px!important;border:1px solid var(--xh-border, #3a434b)!important;border-radius:5px!important;background:#1b2025!important}
 #xhmb-mask .xhmb-card.rowmode .xhmb-noimg{font-size:9.5px!important;line-height:1.3!important;white-space:normal!important;overflow:hidden!important;max-width:52px!important;text-align:center!important;gap:0!important}
 #xhmb-mask .xhmb-card.rowmode .xhmb-noimg span{display:none!important}
 #xhmb-mask .xhmb-card-body{padding:8px 10px 10px!important;min-height:0!important}
-#xhmb-mask .xhmb-card-name{font-size:12px!important;line-height:1.45!important;color:#e3e9ee!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
-#xhmb-mask .xhmb-card-sub{font-size:11px!important;line-height:1.5!important;color:#717c84!important;margin-top:3px!important}
-#xhmb-mask .xhmb-card-path{font-size:11px!important;line-height:1.5!important;color:#6d98b5!important;margin-top:3px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
-#xhmb-mask .xhmb-noimg{font-size:11px!important;color:#5c666d!important;line-height:1.6!important}
+#xhmb-mask .xhmb-card-name{font-size:12px!important;line-height:1.45!important;color:var(--xh-text, #e3e9ee)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#xhmb-mask .xhmb-card-sub{font-size:11px!important;line-height:1.5!important;color:var(--xh-sub, #717c84)!important;margin-top:3px!important}
+#xhmb-mask .xhmb-card-path{font-size:11px!important;line-height:1.5!important;color:var(--xh-primary, #6d98b5)!important;margin-top:3px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#xhmb-mask .xhmb-noimg{font-size:11px!important;color:var(--xh-sub, #5c666d)!important;line-height:1.6!important}
 `;
 
 function ensureCSS() {
@@ -234,6 +241,9 @@ function build() {
     </div>`;
 
   document.body.appendChild(mask);
+  //  面板后来所有 innerHTML / textContent 增改都由 MutationObserver 接住自动翻译
+  observeI18n(mask, trMB);
+  onPanelLang(() => localizeTree(mask, trMB));
 
   grid = mask.querySelector(".xhmb-grid");
   sideList = mask.querySelector(".xhmb-side-list");

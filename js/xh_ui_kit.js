@@ -3679,6 +3679,3065 @@ const XH_TITLE_CSS = `
     inset 0 1px 0 rgba(255,255,255,.24),
     inset 0 -1px 0 rgba(0,0,0,.30);
 }
+/* ②b 2026-12-16 节点体光泽（用户拍板：光泽质感要把节点体、按键一起做）：
+      同一套手法（只叠白/黑半透明，不新增色值）。节点体容器 = .bg-node-header 的直接子 .bg-node，
+      内部控件背景不碰。顶部微亮 → 中段归零 → 底部压暗。 */
+[data-xh-gloss="1"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-image:
+    linear-gradient(180deg,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.40) * 0.34)) 0%,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.40) * 0.12)) 15%,
+      rgba(255,255,255,0) 40%,
+      rgba(0,0,0,calc(var(--xh-gloss-d,.30) * 0.75)) 100%),
+    linear-gradient(98deg,
+      rgba(0,0,0,calc(var(--xh-gloss-d,.30) * 1.15)) 0%,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.40) * 0.50)) 19%,
+      rgba(255,255,255,0) 46%,
+      rgba(0,0,0,calc(var(--xh-gloss-d,.30) * 0.70)) 100%) !important;
+}
+/* ②c 2026-12-16 按键光泽：节点内按键统一叠一层玻璃顶光（不改底色、不改字色）。
+      内联 background 简写会清掉 background-image ⇒ 必须 !important。 */
+[data-xh-gloss="1"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image:
+    linear-gradient(180deg,
+      rgba(255,255,255,0.30) 0%,
+      rgba(255,255,255,0.06) 46%,
+      rgba(0,0,0,0.20) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.30),
+    inset 0 -1px 0 rgba(0,0,0,0.30) !important;
+}
+/* ②d 2026-12-16 光泽范围 = 含官方节点（小黑设置 → 质感 → 光泽范围；默认仅 XiaoHei，官方零影响）。
+      官方节点标题底色画在 .bg-node-header（整节点容器）上，.lg-node-header 自身透明 ⇒ 光泽挂 .lg-node-header；
+      节点体同样是 .bg-node-header > .bg-node；官方节点内部全是透明小箭头/下拉按钮，不叠按键光泽免得糊成一块块玻璃。 */
+[data-xh-gloss="1"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-image:
+    linear-gradient(180deg,
+      rgba(255,255,255,var(--xh-gloss-w,.40)) 0%,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.40) * 0.26)) 33%,
+      rgba(255,255,255,0) 54%,
+      rgba(0,0,0,var(--xh-gloss-d,.30)) 100%),
+    linear-gradient(98deg,
+      rgba(0,0,0,calc(var(--xh-gloss-d,.30) * 1.25)) 0%,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.40) * 0.62)) 19%,
+      rgba(255,255,255,0) 45%,
+      rgba(0,0,0,calc(var(--xh-gloss-d,.30) * 0.8)) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.24),
+    inset 0 -1px 0 rgba(0,0,0,.30);
+}
+[data-xh-gloss="1"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-image:
+    linear-gradient(180deg,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.40) * 0.34)) 0%,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.40) * 0.12)) 15%,
+      rgba(255,255,255,0) 40%,
+      rgba(0,0,0,calc(var(--xh-gloss-d,.30) * 0.75)) 100%),
+    linear-gradient(98deg,
+      rgba(0,0,0,calc(var(--xh-gloss-d,.30) * 1.15)) 0%,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.40) * 0.50)) 19%,
+      rgba(255,255,255,0) 46%,
+      rgba(0,0,0,calc(var(--xh-gloss-d,.30) * 0.70)) 100%) !important;
+}
+/* ②e 2026-12-16 六质感扩展：柔光 Matte / 玻璃 Glass / 描边 Outline / 霓虹 Neon。
+      开关 = html[data-xh-tex="matte|glass|outline|neon"]（xh_theme_presets.js apply() 写；
+      扁平不挂、光泽仍走上面的 data-xh-gloss）。原则：
+      - 柔光/玻璃：只在原底色上叠白/黑半透明，不换色相（浅色主题自动减淡，复用 --xh-gloss-w/d）；
+      - 描边/霓虹：会用节点主色（手选按键色 --xh-acc 优先，回退主题主色 --xh-primary），
+        节点体压暗（浅色主题自动改浅底保证控件字可读）；
+      - 官方节点仅在「质感范围=含官方节点」时跟随：柔光/玻璃照常；描边仅深色主题；
+        霓虹对官方节点自动降级为描边（不外发光）。
+      ⛔ 不新增写死色值：强调色一律 var(--xh-tex-acc)，中性只用白/黑半透明。 */
+html[data-xh-tex] .lg-node { --xh-tex-acc: var(--xh-acc, var(--xh-primary, #52B788)); }
+
+/* ── 柔光 Matte ── */
+html[data-xh-tex="matte"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="matte"] .lg-node .lg-node-header.xh-family-header {
+  background-image:
+    radial-gradient(130% 150% at 50% -35%,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.4) * .42)) 0%,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.4) * .12)) 42%,
+      rgba(255,255,255,0) 68%),
+    linear-gradient(180deg, rgba(0,0,0,0) 58%, rgba(0,0,0,calc(var(--xh-gloss-d,.3) * .6)) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.11),
+    inset 0 -1px 0 rgba(0,0,0,.30) !important;
+}
+html[data-xh-tex="matte"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-image:
+    radial-gradient(120% 85% at 50% 0%,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.4) * .14)) 0%,
+      rgba(255,255,255,0) 55%),
+    radial-gradient(130% 90% at 50% 105%,
+      rgba(0,0,0,var(--xh-gloss-d,.3)) 0%,
+      rgba(0,0,0,0) 62%) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.035) !important;
+}
+html[data-xh-tex="matte"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 55%, rgba(0,0,0,.12) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.16),
+    inset 0 -1px 0 rgba(0,0,0,.18),
+    0 1px 2px rgba(0,0,0,.22) !important;
+}
+html[data-xh-tex="matte"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-image:
+    radial-gradient(130% 150% at 50% -35%,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.4) * .42)) 0%,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.4) * .12)) 42%,
+      rgba(255,255,255,0) 68%),
+    linear-gradient(180deg, rgba(0,0,0,0) 58%, rgba(0,0,0,calc(var(--xh-gloss-d,.3) * .6)) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.11),
+    inset 0 -1px 0 rgba(0,0,0,.30) !important;
+}
+html[data-xh-tex="matte"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-image:
+    radial-gradient(120% 85% at 50% 0%,
+      rgba(255,255,255,calc(var(--xh-gloss-w,.4) * .14)) 0%,
+      rgba(255,255,255,0) 55%),
+    radial-gradient(130% 90% at 50% 105%,
+      rgba(0,0,0,var(--xh-gloss-d,.3)) 0%,
+      rgba(0,0,0,0) 62%) !important;
+}
+
+/* ── 玻璃 Glass（清玻璃：薄透能透出画布 + 斜向高光条 + 细亮边）──
+    2026-12-16：曾被误改成磨砂模糊玻璃且发闷；现恢复清透方向并做成真正的「透明玻璃」：
+    背景几乎不糊（blur 2px），能透出画布网格；
+    玻璃感来自：细锐的 1px 亮边 + 斜向镜面反光条 + 标题/节点体的薄白釉层。 */
+html[data-xh-tex="glass"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background: transparent !important;
+  -webkit-backdrop-filter: blur(2px) saturate(128%);
+  backdrop-filter: blur(2px) saturate(128%);
+  box-shadow:
+    0 10px 28px rgba(0,0,0,.34),
+    inset 0 0 0 1px rgba(255,255,255,.42),
+    inset 0 1px 0 rgba(255,255,255,.72),
+    inset 1px 0 0 rgba(255,255,255,.42),
+    inset 0 -1px 0 rgba(255,255,255,.14) !important;
+}
+html[data-xh-tex="glass"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="glass"] .lg-node .lg-node-header.xh-family-header {
+  background-color: rgba(255,255,255,.055) !important;
+  background-image:
+    linear-gradient(180deg,
+      rgba(255,255,255,.30) 0%,
+      rgba(255,255,255,.08) 40%,
+      rgba(255,255,255,0) 58%,
+      rgba(0,0,0,.14) 100%),
+    linear-gradient(112deg,
+      rgba(255,255,255,0) 26%,
+      rgba(255,255,255,.44) 34%,
+      rgba(255,255,255,.10) 35.5%,
+      rgba(255,255,255,.30) 38%,
+      rgba(255,255,255,0) 47%),
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--xh-tex-acc) 24%, transparent) 0%,
+      color-mix(in srgb, var(--xh-tex-acc) 6%, transparent) 100%) !important;
+  color: rgba(255,255,255,.94) !important;
+  text-shadow: 0 1px 1px rgba(0,0,0,.50) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.56),
+    inset 0 -1px 0 rgba(255,255,255,.12) !important;
+}
+html[data-xh-tex="glass"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="glass"] .lg-node .lg-node-header.xh-family-header * {
+  color: inherit !important;
+  text-shadow: inherit !important;
+}
+html[data-xh-tex="glass"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: rgba(16,20,24,.20) !important;
+  background-image:
+    linear-gradient(180deg,
+      rgba(255,255,255,.14) 0%,
+      rgba(255,255,255,.04) 26%,
+      rgba(255,255,255,0) 52%,
+      rgba(0,0,0,.10) 100%),
+    linear-gradient(112deg,
+      rgba(255,255,255,0) 28%,
+      rgba(255,255,255,.14) 40%,
+      rgba(255,255,255,.03) 47%,
+      rgba(255,255,255,0) 58%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--xh-tex-acc) 8%, transparent) 0%,
+      transparent 55%) !important;
+  box-shadow:
+    inset 1px 0 0 rgba(255,255,255,.18),
+    inset -1px 0 0 rgba(255,255,255,.08),
+    inset 0 -1px 0 rgba(255,255,255,.10) !important;
+}
+html[data-xh-tex="glass"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,.10) 46%, rgba(0,0,0,.14) 100%) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.20),
+    inset 0 1px 0 rgba(255,255,255,.42) !important;
+}
+/* 清玻璃 · 官方节点（质感范围=含官方节点时） */
+html[data-xh-tex="glass"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background: transparent !important;
+  -webkit-backdrop-filter: blur(2px) saturate(128%);
+  backdrop-filter: blur(2px) saturate(128%);
+  box-shadow:
+    0 8px 24px rgba(0,0,0,.32),
+    inset 0 0 0 1px rgba(255,255,255,.40),
+    inset 0 1px 0 rgba(255,255,255,.68),
+    inset 1px 0 0 rgba(255,255,255,.40),
+    inset 0 -1px 0 rgba(255,255,255,.12) !important;
+}
+html[data-xh-tex="glass"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: rgba(255,255,255,.05) !important;
+  background-image:
+    linear-gradient(180deg,
+      rgba(255,255,255,.28) 0%,
+      rgba(255,255,255,.07) 40%,
+      rgba(255,255,255,0) 58%,
+      rgba(0,0,0,.14) 100%),
+    linear-gradient(112deg,
+      rgba(255,255,255,0) 26%,
+      rgba(255,255,255,.40) 34%,
+      rgba(255,255,255,.09) 35.5%,
+      rgba(255,255,255,.27) 38%,
+      rgba(255,255,255,0) 47%),
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--xh-tex-acc) 22%, transparent) 0%,
+      color-mix(in srgb, var(--xh-tex-acc) 6%, transparent) 100%) !important;
+  color: rgba(255,255,255,.94) !important;
+  text-shadow: 0 1px 1px rgba(0,0,0,.48) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.52),
+    inset 0 -1px 0 rgba(255,255,255,.10) !important;
+}
+html[data-xh-tex="glass"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * {
+  color: inherit !important;
+  text-shadow: inherit !important;
+}
+html[data-xh-tex="glass"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .bg-node {
+  background-color: rgba(16,20,24,.20) !important;
+  background-image:
+    linear-gradient(180deg,
+      rgba(255,255,255,.12) 0%,
+      rgba(255,255,255,.03) 26%,
+      rgba(255,255,255,0) 52%,
+      rgba(0,0,0,.10) 100%),
+    linear-gradient(112deg,
+      rgba(255,255,255,0) 28%,
+      rgba(255,255,255,.12) 40%,
+      rgba(255,255,255,.03) 47%,
+      rgba(255,255,255,0) 58%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--xh-tex-acc) 7%, transparent) 0%,
+      transparent 55%) !important;
+  box-shadow:
+    inset 1px 0 0 rgba(255,255,255,.16),
+    inset -1px 0 0 rgba(255,255,255,.07),
+    inset 0 -1px 0 rgba(255,255,255,.08) !important;
+}
+
+/* ── 描边 Outline（节点体压暗 + 主色描边；浅色主题改浅底）── */
+html[data-xh-tex="outline"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: #0b0e0f !important;
+  outline: 1.5px solid var(--xh-tex-acc);
+  outline-offset: -1px;
+  box-shadow: 0 8px 20px rgba(0,0,0,.40) !important;
+}
+html[data-xh-tex="outline"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="outline"] .lg-node .lg-node-header.xh-family-header {
+  background-image: linear-gradient(180deg,
+    color-mix(in srgb, var(--xh-tex-acc) 16%, transparent) 0%, transparent 100%) !important;
+  color: color-mix(in srgb, var(--xh-tex-acc) 45%, #ffffff) !important;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--xh-tex-acc) 40%, transparent) !important;
+}
+html[data-xh-tex="outline"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: #0d1112 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="outline"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  border-color: color-mix(in srgb, var(--xh-tex-acc) 70%, transparent) !important;
+  box-shadow: none !important;
+}
+html[data-xh-light="1"][data-xh-tex="outline"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: #f3f5f6 !important;
+}
+
+/* ── 霓虹 Neon（深黑底 + 主色发光；官方节点开范围时自动降级成描边）── */
+html[data-xh-tex="neon"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: #06090a !important;
+  outline: 1px solid color-mix(in srgb, var(--xh-tex-acc) 85%, transparent);
+  outline-offset: -1px;
+  box-shadow:
+    inset 0 0 22px color-mix(in srgb, var(--xh-tex-acc) 18%, transparent),
+    0 0 18px color-mix(in srgb, var(--xh-tex-acc) 42%, transparent) !important;
+}
+html[data-xh-tex="neon"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="neon"] .lg-node .lg-node-header.xh-family-header {
+  background-image: linear-gradient(180deg,
+    color-mix(in srgb, var(--xh-tex-acc) 16%, #050807) 0%, #050807 100%) !important;
+  color: color-mix(in srgb, var(--xh-tex-acc) 42%, #ffffff) !important;
+  text-shadow:
+    0 0 6px color-mix(in srgb, var(--xh-tex-acc) 85%, transparent),
+    0 0 14px color-mix(in srgb, var(--xh-tex-acc) 55%, transparent) !important;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--xh-tex-acc) 40%, transparent) !important;
+}
+html[data-xh-tex="neon"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: #070b0a !important;
+  background-image: radial-gradient(120% 80% at 50% 0%,
+    color-mix(in srgb, var(--xh-tex-acc) 10%, transparent) 0%, transparent 60%) !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="neon"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg,
+    color-mix(in srgb, var(--xh-tex-acc) 14%, transparent) 0%, transparent 100%) !important;
+  border-color: color-mix(in srgb, var(--xh-tex-acc) 75%, transparent) !important;
+  box-shadow:
+    0 0 8px color-mix(in srgb, var(--xh-tex-acc) 26%, transparent),
+    inset 0 0 7px color-mix(in srgb, var(--xh-tex-acc) 16%, transparent) !important;
+}
+html[data-xh-light="1"][data-xh-tex="neon"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: #f3f6f5 !important;
+}
+html[data-xh-light="1"][data-xh-tex="neon"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--xh-tex-acc) 20%, transparent) !important;
+}
+/* ── 霓虹轻微动效（2026-12-16）：边框光晕呼吸 + 标题栏流光慢扫；遵守系统「减少动态效果」── */
+@keyframes xh-neon-breathe {
+  0%, 100% { opacity: .28; }
+  50% { opacity: 1; }
+}
+@keyframes xh-neon-sweep {
+  0% { background-position: 160% 0; }
+  55%, 100% { background-position: -60% 0; }
+}
+html[data-xh-tex="neon"] .lg-node[data-xh-family="1"] .bg-node-header::after,
+html[data-xh-tex="neon"][data-xh-gloss-scope="all"]:not([data-xh-light="1"]) .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  box-shadow:
+    inset 0 0 26px color-mix(in srgb, var(--xh-tex-acc) 32%, transparent),
+    0 0 26px color-mix(in srgb, var(--xh-tex-acc) 58%, transparent);
+  animation: xh-neon-breathe 3.6s ease-in-out infinite;
+}
+html[data-xh-tex="neon"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="neon"] .lg-node .lg-node-header.xh-family-header,
+html[data-xh-tex="neon"][data-xh-gloss-scope="all"]:not([data-xh-light="1"]) .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  position: relative;
+}
+html[data-xh-tex="neon"] .lg-node[data-xh-family="1"] .lg-node-header::after,
+html[data-xh-tex="neon"] .lg-node .lg-node-header.xh-family-header::after,
+html[data-xh-tex="neon"][data-xh-gloss-scope="all"]:not([data-xh-light="1"]) .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: linear-gradient(102deg, transparent 36%, color-mix(in srgb, #ffffff 30%, var(--xh-tex-acc)) 50%, transparent 64%);
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  background-position: 160% 0;
+  opacity: .42;
+  animation: xh-neon-sweep 4.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-xh-tex="neon"] .lg-node[data-xh-family="1"] .bg-node-header::after,
+  html[data-xh-tex="neon"][data-xh-gloss-scope="all"]:not([data-xh-light="1"]) .lg-node:not([data-xh-family="1"]) .bg-node-header::after,
+  html[data-xh-tex="neon"] .lg-node[data-xh-family="1"] .lg-node-header::after,
+  html[data-xh-tex="neon"] .lg-node .lg-node-header.xh-family-header::after,
+  html[data-xh-tex="neon"][data-xh-gloss-scope="all"]:not([data-xh-light="1"]) .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header::after {
+    animation: none !important;
+  }
+}
+
+/* ── 官方节点（仅「质感范围=含官方节点」）：柔光 / 玻璃照常；描边与霓虹仅深色主题 ── */
+html[data-xh-tex="outline"][data-xh-gloss-scope="all"]:not([data-xh-light="1"]) .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: #0b0e0f !important;
+  outline: 1.5px solid var(--xh-tex-acc);
+  outline-offset: -1px;
+  box-shadow: none !important;
+}
+/* 2026-12-16 用户反馈「霓虹作用不到官方节点」：之前官方节点霓虹被降成纯描边（无光晕）看着不像霓虹。
+   现在官方节点霓虹保留描边 + 容器级柔和外发光/内发光（标题字也发光），与家族节点观感一致；
+   内部小控件仍不叠按钮发光，避免一排下拉框糊成光斑。 */
+html[data-xh-tex="neon"][data-xh-gloss-scope="all"]:not([data-xh-light="1"]) .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: #06090a !important;
+  outline: 1px solid color-mix(in srgb, var(--xh-tex-acc) 85%, transparent);
+  outline-offset: -1px;
+  box-shadow:
+    inset 0 0 20px color-mix(in srgb, var(--xh-tex-acc) 16%, transparent),
+    0 0 16px color-mix(in srgb, var(--xh-tex-acc) 38%, transparent) !important;
+}
+html[data-xh-tex="outline"][data-xh-gloss-scope="all"]:not([data-xh-light="1"]) .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-image: linear-gradient(180deg,
+    color-mix(in srgb, var(--xh-tex-acc) 14%, transparent) 0%, transparent 100%) !important;
+  color: color-mix(in srgb, var(--xh-tex-acc) 45%, #ffffff) !important;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--xh-tex-acc) 36%, transparent) !important;
+  text-shadow: none !important;
+}
+html[data-xh-tex="neon"][data-xh-gloss-scope="all"]:not([data-xh-light="1"]) .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-image: linear-gradient(180deg,
+    color-mix(in srgb, var(--xh-tex-acc) 16%, #050807) 0%, #050807 100%) !important;
+  color: color-mix(in srgb, var(--xh-tex-acc) 42%, #ffffff) !important;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--xh-tex-acc) 40%, transparent) !important;
+  text-shadow:
+    0 0 6px color-mix(in srgb, var(--xh-tex-acc) 80%, transparent),
+    0 0 12px color-mix(in srgb, var(--xh-tex-acc) 45%, transparent) !important;
+}
+html[data-xh-tex="outline"][data-xh-gloss-scope="all"]:not([data-xh-light="1"]) .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: #0d1112 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="neon"][data-xh-gloss-scope="all"]:not([data-xh-light="1"]) .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: #070b0a !important;
+  background-image: radial-gradient(120% 80% at 50% 0%,
+    color-mix(in srgb, var(--xh-tex-acc) 10%, transparent) 0%, transparent 60%) !important;
+  box-shadow: none !important;
+}
+/* ══ 2026-12-16 第二批风格质感（市面梯队）：全息镭射 / 暗黑金属 ══
+    通用约定：家族节点与官方节点（scope=all）同款规则；底色/文字尽量跟随主题色（--xh-tex-acc），
+    浅色主题单独适配保证可读；任何动效都遵守 prefers-reduced-motion。 */
+
+/* ── 全息镭射 Holographic：深底 + 虹彩标题栏 + 缓扫偏光带 ── */
+@keyframes xh-holo-sweep {
+  0% { background-position: 180% 0; }
+  55%, 100% { background-position: -80% 0; }
+}
+html[data-xh-tex="holo"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: #14151b !important;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.22),
+    0 0 20px rgba(180,140,255,.25),
+    0 14px 30px rgba(0,0,0,.46),
+    inset 0 1px 0 rgba(255,255,255,.16) !important;
+}
+html[data-xh-tex="holo"] .lg-node[data-xh-family="1"] .bg-node-header::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
+  background-image: linear-gradient(112deg, transparent 28%, rgba(255,160,220,.3) 41%, rgba(140,240,255,.38) 50%, rgba(180,255,200,.28) 58%, transparent 72%);
+  background-size: 220% 100%; background-repeat: no-repeat; background-position: 180% 0;
+  mix-blend-mode: color-dodge;
+  animation: xh-holo-sweep 9s ease-in-out infinite;
+}
+html[data-xh-tex="holo"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="holo"] .lg-node .lg-node-header.xh-family-header {
+  background-color: transparent !important;
+  background-image: linear-gradient(108deg, #ffd1e8 0%, #c7b8ff 17%, #8fe8ff 34%, #b8ffd9 50%, #fff2b0 66%, #ffb8d9 83%, #c7b8ff 100%) !important;
+  color: #14151b !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.55) !important;
+  box-shadow: inset 0 -1px 0 rgba(20,21,27,.28) !important;
+}
+html[data-xh-tex="holo"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="holo"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="holo"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: #14151b !important;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.06) 0%, rgba(0,0,0,.22) 100%),
+    linear-gradient(120deg, rgba(255,180,230,.1) 0%, rgba(140,240,255,.1) 40%, rgba(200,255,220,.08) 70%, transparent 100%) !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="holo"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(120deg, #8fe8ff, #c7b8ff 45%, #ffb8d9) !important;
+  color: #17181f !important;
+  font-weight: 700 !important;
+  border-color: rgba(255,255,255,.55) !important;
+  box-shadow: 0 2px 8px rgba(180,150,255,.35), inset 0 1px 0 rgba(255,255,255,.6) !important;
+}
+html[data-xh-light="1"][data-xh-tex="holo"] .lg-node[data-xh-family="1"] .bg-node-header {
+  box-shadow:
+    0 0 0 1px rgba(120,120,160,.3),
+    0 0 16px rgba(170,140,255,.25),
+    0 10px 24px rgba(0,0,0,.16) !important;
+}
+html[data-xh-light="1"][data-xh-tex="holo"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: #eef1fb !important;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 60%),
+    linear-gradient(120deg, rgba(255,180,230,.12) 0%, rgba(140,240,255,.14) 40%, rgba(200,255,220,.12) 70%, transparent 100%) !important;
+}
+/* 全息镭射 · 官方节点 */
+html[data-xh-tex="holo"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: #14151b !important;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.2),
+    0 0 18px rgba(180,140,255,.22),
+    0 12px 26px rgba(0,0,0,.42),
+    inset 0 1px 0 rgba(255,255,255,.14) !important;
+}
+html[data-xh-tex="holo"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
+  background-image: linear-gradient(112deg, transparent 28%, rgba(255,160,220,.28) 41%, rgba(140,240,255,.36) 50%, rgba(180,255,200,.26) 58%, transparent 72%);
+  background-size: 220% 100%; background-repeat: no-repeat; background-position: 180% 0;
+  mix-blend-mode: color-dodge;
+  animation: xh-holo-sweep 9s ease-in-out infinite;
+}
+html[data-xh-tex="holo"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: transparent !important;
+  background-image: linear-gradient(108deg, #ffd1e8 0%, #c7b8ff 17%, #8fe8ff 34%, #b8ffd9 50%, #fff2b0 66%, #ffb8d9 83%, #c7b8ff 100%) !important;
+  color: #14151b !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.55) !important;
+}
+html[data-xh-tex="holo"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="holo"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: #14151b !important;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.05) 0%, rgba(0,0,0,.22) 100%),
+    linear-gradient(120deg, rgba(255,180,230,.08) 0%, rgba(140,240,255,.08) 40%, rgba(200,255,220,.06) 70%, transparent 100%) !important;
+  box-shadow: none !important;
+}
+html[data-xh-light="1"][data-xh-tex="holo"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  box-shadow:
+    0 0 0 1px rgba(120,120,160,.3),
+    0 0 14px rgba(170,140,255,.22),
+    0 8px 20px rgba(0,0,0,.14) !important;
+}
+html[data-xh-light="1"][data-xh-tex="holo"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: #eef1fb !important;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 60%),
+    linear-gradient(120deg, rgba(255,180,230,.1) 0%, rgba(140,240,255,.12) 40%, rgba(200,255,220,.1) 70%, transparent 100%) !important;
+}
+
+/* ── 暗黑金属 Obsidian Metal：黑钢拉丝 + 细亮边 + 冷硬字距 ── */
+html[data-xh-tex="obsidian"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: #111418 !important;
+  background-image:
+    linear-gradient(155deg, #20242a 0%, #111418 45%, #191d21 78%, #0c0e10 100%),
+    repeating-linear-gradient(115deg, rgba(255,255,255,.045) 0 1px, transparent 1px 4px) !important;
+  box-shadow:
+    inset 0 0 0 1px #3a4149,
+    inset 0 1px 0 rgba(255,255,255,.22),
+    inset 0 -1px 0 rgba(0,0,0,.7),
+    0 16px 30px rgba(0,0,0,.52) !important;
+}
+html[data-xh-tex="obsidian"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="obsidian"] .lg-node .lg-node-header.xh-family-header {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.03) 42%, rgba(0,0,0,.28) 100%),
+    repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px) !important;
+  color: #e8edf2 !important;
+  letter-spacing: .6px;
+  text-shadow: 0 1px 0 #000 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.26), inset 0 -1px 0 #000 !important;
+}
+html[data-xh-tex="obsidian"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="obsidian"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="obsidian"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: #121518 !important;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255,255,255,.028) 0 1px, transparent 1px 4px),
+    linear-gradient(155deg, #20242a 0%, #111418 45%, #191d21 78%, #0c0e10 100%) !important;
+  box-shadow: inset 1px 0 0 rgba(255,255,255,.07), inset -1px 0 0 rgba(0,0,0,.4), inset 0 -1px 0 rgba(0,0,0,.6) !important;
+}
+html[data-xh-tex="obsidian"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg, #454e59, #232a31) !important;
+  border-color: #59636e !important;
+  color: #eef4fa !important;
+  text-shadow: 0 1px 0 #000 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(0,0,0,.5) !important;
+}
+html[data-xh-light="1"][data-xh-tex="obsidian"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: #e9edf1 !important;
+  background-image:
+    linear-gradient(155deg, #f7f9fb 0%, #dfe4e9 45%, #eef1f4 78%, #d3d9df 100%),
+    repeating-linear-gradient(115deg, rgba(0,0,0,.04) 0 1px, transparent 1px 4px) !important;
+  box-shadow:
+    inset 0 0 0 1px #b7c0c9,
+    inset 0 1px 0 #fff,
+    inset 0 -1px 0 rgba(0,0,0,.14),
+    0 12px 24px rgba(0,0,0,.16) !important;
+}
+html[data-xh-light="1"][data-xh-tex="obsidian"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-light="1"][data-xh-tex="obsidian"] .lg-node .lg-node-header.xh-family-header {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,.25) 42%, rgba(0,0,0,.08) 100%),
+    repeating-linear-gradient(115deg, rgba(0,0,0,.04) 0 1px, transparent 1px 4px) !important;
+  color: #1a222b !important;
+  text-shadow: 0 1px 0 #fff !important;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(0,0,0,.16) !important;
+}
+html[data-xh-light="1"][data-xh-tex="obsidian"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: #e8ecf0 !important;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(0,0,0,.03) 0 1px, transparent 1px 4px),
+    linear-gradient(155deg, #f4f6f8 0%, #e2e7ec 45%, #eef1f4 78%, #d6dce2 100%) !important;
+  box-shadow: inset 1px 0 0 #fff, inset -1px 0 0 rgba(0,0,0,.08), inset 0 -1px 0 rgba(0,0,0,.12) !important;
+}
+html[data-xh-light="1"][data-xh-tex="obsidian"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg, #ffffff, #c9d1d9) !important;
+  border-color: #9aa6b2 !important;
+  color: #16202a !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.7) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0,0,0,.2) !important;
+}
+/* 暗黑金属 · 官方节点 */
+html[data-xh-tex="obsidian"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: #111418 !important;
+  background-image:
+    linear-gradient(155deg, #20242a 0%, #111418 45%, #191d21 78%, #0c0e10 100%),
+    repeating-linear-gradient(115deg, rgba(255,255,255,.045) 0 1px, transparent 1px 4px) !important;
+  box-shadow:
+    inset 0 0 0 1px #3a4149,
+    inset 0 1px 0 rgba(255,255,255,.22),
+    inset 0 -1px 0 rgba(0,0,0,.7),
+    0 14px 28px rgba(0,0,0,.5) !important;
+}
+html[data-xh-tex="obsidian"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.03) 42%, rgba(0,0,0,.28) 100%),
+    repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px) !important;
+  color: #e8edf2 !important;
+  letter-spacing: .6px;
+  text-shadow: 0 1px 0 #000 !important;
+}
+html[data-xh-tex="obsidian"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="obsidian"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: #121518 !important;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255,255,255,.028) 0 1px, transparent 1px 4px),
+    linear-gradient(155deg, #20242a 0%, #111418 45%, #191d21 78%, #0c0e10 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.04) !important;
+}
+html[data-xh-light="1"][data-xh-tex="obsidian"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: #e9edf1 !important;
+  background-image:
+    linear-gradient(155deg, #f7f9fb 0%, #dfe4e9 45%, #eef1f4 78%, #d3d9df 100%),
+    repeating-linear-gradient(115deg, rgba(0,0,0,.04) 0 1px, transparent 1px 4px) !important;
+  box-shadow:
+    inset 0 0 0 1px #b7c0c9,
+    inset 0 1px 0 #fff,
+    inset 0 -1px 0 rgba(0,0,0,.14),
+    0 10px 22px rgba(0,0,0,.15) !important;
+}
+html[data-xh-light="1"][data-xh-tex="obsidian"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,.25) 42%, rgba(0,0,0,.08) 100%),
+    repeating-linear-gradient(115deg, rgba(0,0,0,.04) 0 1px, transparent 1px 4px) !important;
+  color: #1a222b !important;
+  text-shadow: 0 1px 0 #fff !important;
+}
+html[data-xh-light="1"][data-xh-tex="obsidian"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: #e8ecf0 !important;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(0,0,0,.03) 0 1px, transparent 1px 4px),
+    linear-gradient(155deg, #f4f6f8 0%, #e2e7ec 45%, #eef1f4 78%, #d6dce2 100%) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-xh-tex="holo"] .lg-node[data-xh-family="1"] .bg-node-header::after,
+  html[data-xh-tex="holo"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+    animation: none !important;
+  }
+}
+
+/* 2026-12-16 第一批浅色收尾：浅色下白底玻璃/金属底让固定白色的脚注字看不见，统一压成深墨灰 */
+html[data-xh-light="1"][data-xh-tex="holo"] .lg-node .xh-tp-foot,
+html[data-xh-light="1"][data-xh-tex="obsidian"] .lg-node .xh-tp-foot {
+  color: rgba(40,48,58,.66) !important;
+}
+
+/* ══ 2026-12-16 风格质感第二批：复古终端 CRT / 黏土软胶 Clay / 纸艺手账 Paper ══ */
+/* ── 复古终端 CRT：荧光绿单色屏 + 扫描线；深浅主题都保持暗屏 ── */
+html[data-xh-tex="crt"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: #03110a !important;
+  outline: 1.5px solid #2a7a4c;
+  outline-offset: -1.5px;
+  border-radius: 6px;
+  box-shadow: 0 0 16px rgba(60,255,140,.28), inset 0 0 18px rgba(60,255,140,.14) !important;
+  font-family: "Cascadia Mono", "Consolas", "Courier New", monospace;
+}
+html[data-xh-tex="crt"] .lg-node[data-xh-family="1"] .bg-node-header::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
+  background: repeating-linear-gradient(180deg, rgba(0,0,0,.24) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+html[data-xh-tex="crt"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="crt"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #041a0e !important;
+  background-image: none !important;
+  color: #7dffa8 !important;
+  border-bottom: 1px solid #1f5f3a;
+  text-shadow: 0 0 6px rgba(90,255,150,.85) !important;
+  letter-spacing: 1px;
+  box-shadow: none !important;
+  font-family: inherit !important;
+}
+html[data-xh-tex="crt"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="crt"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="crt"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: #03110a !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 18px rgba(60,255,140,.1) !important;
+  color: #7dffa8 !important;
+}
+html[data-xh-tex="crt"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: transparent !important;
+  color: #8dffb0 !important;
+  border: 1px solid #3c9a66 !important;
+  border-radius: 3px !important;
+  box-shadow: 0 0 6px rgba(70,255,140,.2) !important;
+  font-family: inherit !important;
+}
+html[data-xh-tex="crt"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: #03110a !important;
+  outline: 1.5px solid #2a7a4c;
+  outline-offset: -1.5px;
+  border-radius: 6px;
+  box-shadow: 0 0 16px rgba(60,255,140,.28), inset 0 0 18px rgba(60,255,140,.14) !important;
+  font-family: "Cascadia Mono", "Consolas", "Courier New", monospace;
+}
+html[data-xh-tex="crt"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
+  background: repeating-linear-gradient(180deg, rgba(0,0,0,.24) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+html[data-xh-tex="crt"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #041a0e !important;
+  background-image: none !important;
+  color: #7dffa8 !important;
+  border-bottom: 1px solid #1f5f3a;
+  text-shadow: 0 0 6px rgba(90,255,150,.85) !important;
+  letter-spacing: 1px;
+  box-shadow: none !important;
+  font-family: inherit !important;
+}
+html[data-xh-tex="crt"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="crt"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: #03110a !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 18px rgba(60,255,140,.1) !important;
+  color: #7dffa8 !important;
+}
+
+/* ── 黏土软胶 Clay：大圆角 + 厚内阴影 + 糖果色（跟主题色走） ── */
+html[data-xh-tex="clay"] .lg-node[data-xh-family="1"] .bg-node-header {
+  border-radius: 20px;
+  background-color: transparent !important;
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--xh-tex-acc) 82%, #ffffff) 0%, color-mix(in srgb, var(--xh-tex-acc) 70%, #2a2470) 100%) !important;
+  box-shadow:
+    inset 6px 8px 14px rgba(255,255,255,.32),
+    inset -8px -10px 18px rgba(20,12,80,.3),
+    0 16px 30px rgba(0,0,0,.42) !important;
+}
+html[data-xh-tex="clay"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="clay"] .lg-node .lg-node-header.xh-family-header {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #fff !important;
+  text-shadow: 0 1px 1px rgba(0,0,0,.25) !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="clay"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="clay"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="clay"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #fff !important;
+}
+html[data-xh-tex="clay"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg, #fff0b8, #ffd166) !important;
+  background-color: #ffd166 !important;
+  color: #4a2d00 !important;
+  border-color: rgba(255,255,255,.7) !important;
+  border-radius: 11px !important;
+  box-shadow:
+    inset 2px 3px 5px rgba(255,255,255,.6),
+    inset -3px -4px 6px rgba(160,90,0,.25),
+    0 4px 8px rgba(0,0,0,.25) !important;
+}
+html[data-xh-tex="clay"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  border-radius: 20px;
+  background-color: transparent !important;
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--xh-tex-acc) 82%, #ffffff) 0%, color-mix(in srgb, var(--xh-tex-acc) 70%, #2a2470) 100%) !important;
+  box-shadow:
+    inset 6px 8px 14px rgba(255,255,255,.32),
+    inset -8px -10px 18px rgba(20,12,80,.3),
+    0 16px 30px rgba(0,0,0,.42) !important;
+}
+html[data-xh-tex="clay"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #fff !important;
+  text-shadow: 0 1px 1px rgba(0,0,0,.25) !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="clay"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="clay"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #fff !important;
+}
+html[data-xh-light="1"][data-xh-tex="clay"] .lg-node[data-xh-family="1"] .bg-node-header,
+html[data-xh-light="1"][data-xh-tex="clay"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  box-shadow:
+    inset 6px 8px 14px rgba(255,255,255,.4),
+    inset -8px -10px 18px rgba(20,12,80,.22),
+    0 12px 24px rgba(0,0,0,.24) !important;
+}
+
+/* ── 纸艺手账 Paper：米纸纹理 + 虚线描边 + 荧光笔按钮；深浅主题都是暖纸 ── */
+html[data-xh-tex="paper"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: #f6efdd !important;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(120,95,55,.05) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(120,95,55,.04) 0 1px, transparent 1px 7px) !important;
+  outline: 1px solid #cbb995;
+  outline-offset: -1px;
+  border-radius: 7px;
+  box-shadow: 3px 8px 18px rgba(0,0,0,.42) !important;
+}
+html[data-xh-tex="paper"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="paper"] .lg-node .lg-node-header.xh-family-header {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #4a3a22 !important;
+  border-bottom: 1.5px dashed #b89f76;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  font-family: "Segoe Print", "Comic Sans MS", "Microsoft YaHei", cursive !important;
+}
+html[data-xh-tex="paper"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="paper"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="paper"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #4a3a22 !important;
+}
+html[data-xh-tex="paper"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: #ffe08a !important;
+  color: #4a3a22 !important;
+  border: none !important;
+  border-radius: 3px !important;
+  box-shadow: 1px 2px 0 rgba(90,65,30,.35) !important;
+  transform: rotate(-1deg);
+  font-family: inherit !important;
+}
+html[data-xh-tex="paper"] .lg-node[data-xh-family="1"] .bg-node button:nth-child(even) {
+  background-color: #ffd0c2 !important;
+  transform: rotate(1deg);
+}
+html[data-xh-tex="paper"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: #f6efdd !important;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(120,95,55,.05) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(120,95,55,.04) 0 1px, transparent 1px 7px) !important;
+  outline: 1px solid #cbb995;
+  outline-offset: -1px;
+  border-radius: 7px;
+  box-shadow: 3px 8px 18px rgba(0,0,0,.42) !important;
+}
+html[data-xh-tex="paper"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #4a3a22 !important;
+  border-bottom: 1.5px dashed #b89f76;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  font-family: "Segoe Print", "Comic Sans MS", "Microsoft YaHei", cursive !important;
+}
+html[data-xh-tex="paper"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="paper"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #4a3a22 !important;
+}
+
+/* 2026-12-16 第二批收尾：纸艺底色浅，脚注固定白字看不见 → 压成棕墨 */
+html[data-xh-tex="paper"] .lg-node .xh-tp-foot { color: #6b573a !important; }
+
+/* ══ 2026-12-16 风格质感第三批：8-bit 像素 / 漫画波普 / Y2K 铬金属 / 工业机能 ══ */
+/* ── 8-bit 像素 Pixel：硬边 + 粗黑框 + 硬投影（深浅主题都保持像素黑底） ── */
+html[data-xh-tex="pixel"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: #222637 !important;
+  background-image: none !important;
+  outline: 3px solid #07080c;
+  outline-offset: -3px;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #07080c !important;
+  font-family: "Courier New", monospace;
+}
+html[data-xh-tex="pixel"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="pixel"] .lg-node .lg-node-header.xh-family-header {
+  background-color: var(--xh-tex-acc) !important;
+  background-image: linear-gradient(180deg, rgba(255,255,255,.14), transparent 55%, rgba(0,0,0,.16)) !important;
+  color: #fff !important;
+  border-bottom: 3px solid #07080c !important;
+  border-radius: 0 !important;
+  letter-spacing: 1px;
+  text-shadow: 2px 2px 0 #07080c !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+}
+html[data-xh-tex="pixel"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="pixel"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="pixel"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: #222637 !important;
+  background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 2px, transparent 2px 4px) !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  color: #cfd8ff !important;
+}
+html[data-xh-tex="pixel"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: #ffd23f !important;
+  color: #111 !important;
+  border: 2px solid #07080c !important;
+  border-radius: 0 !important;
+  font-weight: 800 !important;
+  box-shadow: 2px 2px 0 #07080c !important;
+  font-family: inherit !important;
+}
+html[data-xh-tex="pixel"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: #222637 !important;
+  background-image: none !important;
+  outline: 3px solid #07080c;
+  outline-offset: -3px;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #07080c !important;
+  font-family: "Courier New", monospace;
+}
+html[data-xh-tex="pixel"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: var(--xh-tex-acc) !important;
+  background-image: linear-gradient(180deg, rgba(255,255,255,.14), transparent 55%, rgba(0,0,0,.16)) !important;
+  color: #fff !important;
+  border-bottom: 3px solid #07080c !important;
+  border-radius: 0 !important;
+  letter-spacing: 1px;
+  text-shadow: 2px 2px 0 #07080c !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+}
+html[data-xh-tex="pixel"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="pixel"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: #222637 !important;
+  background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 2px, transparent 2px 4px) !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  color: #cfd8ff !important;
+}
+
+/* ── 漫画波普 Comic：米黄纸 + 粗黑边 + 硬投影 + 网点 ── */
+html[data-xh-tex="comic"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: #fff4d6 !important;
+  background-image: radial-gradient(rgba(11,11,11,.14) 1px, transparent 1.3px) !important;
+  background-size: 8px 8px !important;
+  outline: 3px solid #0b0b0b;
+  outline-offset: -3px;
+  border-radius: 10px;
+  box-shadow: 5px 5px 0 #0b0b0b !important;
+}
+html[data-xh-tex="comic"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="comic"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #ffd23f !important;
+  background-image: none !important;
+  color: #0b0b0b !important;
+  border-bottom: 3px solid #0b0b0b;
+  border-radius: 0 !important;
+  text-shadow: 1px 1px 0 rgba(255,255,255,.5) !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="comic"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="comic"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="comic"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #141414 !important;
+}
+html[data-xh-tex="comic"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: #4cc9f0 !important;
+  color: #0b0b0b !important;
+  border: 2px solid #0b0b0b !important;
+  border-radius: 8px !important;
+  font-weight: 800 !important;
+  box-shadow: 2px 2px 0 #0b0b0b !important;
+}
+html[data-xh-tex="comic"] .lg-node[data-xh-family="1"] .bg-node button:nth-child(even) {
+  background-color: #ff8fb3 !important;
+}
+html[data-xh-tex="comic"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: #fff4d6 !important;
+  background-image: radial-gradient(rgba(11,11,11,.14) 1px, transparent 1.3px) !important;
+  background-size: 8px 8px !important;
+  outline: 3px solid #0b0b0b;
+  outline-offset: -3px;
+  border-radius: 10px;
+  box-shadow: 5px 5px 0 #0b0b0b !important;
+}
+html[data-xh-tex="comic"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #ffd23f !important;
+  background-image: none !important;
+  color: #0b0b0b !important;
+  border-bottom: 3px solid #0b0b0b;
+  border-radius: 0 !important;
+  text-shadow: 1px 1px 0 rgba(255,255,255,.5) !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="comic"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="comic"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #141414 !important;
+}
+
+/* ── Y2K 铬金属：银蓝铬渐变标题 + 果冻按钮 + 深蓝底 ── */
+html[data-xh-tex="y2k"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: #0b1226 !important;
+  border-radius: 16px;
+  outline: 2px solid #e6efff;
+  outline-offset: -2px;
+  box-shadow: 0 0 0 4px #23304d, 0 14px 30px rgba(0,0,0,.5), 0 0 22px rgba(140,200,255,.45) !important;
+}
+html[data-xh-tex="y2k"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="y2k"] .lg-node .lg-node-header.xh-family-header {
+  background-color: transparent !important;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.82), rgba(160,200,255,.42) 45%, rgba(60,90,140,.45) 52%, rgba(180,215,255,.6)),
+    linear-gradient(150deg, #f7fbff 0%, #9fb4d8 22%, #ffffff 40%, #6f86ad 60%, #e9f3ff 78%, #8aa2c8 100%) !important;
+  color: #0d1a33 !important;
+  text-shadow: 0 1px 0 #fff !important;
+  border-bottom: 2px solid #0b1226;
+  border-radius: 14px 14px 0 0 !important;
+  font-style: italic;
+  letter-spacing: .5px;
+  box-shadow: none !important;
+}
+html[data-xh-tex="y2k"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="y2k"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="y2k"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: #0d1324 !important;
+  background-image: linear-gradient(180deg, #0d1324 0%, #141d36 100%) !important;
+  box-shadow: none !important;
+  color: #cfe0ff !important;
+}
+html[data-xh-tex="y2k"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg, #ffffff 0%, #a9c7f5 45%, #6e9ae0 52%, #cfe4ff 100%) !important;
+  background-color: #a9c7f5 !important;
+  color: #0c1b36 !important;
+  border: 1px solid #fff !important;
+  border-radius: 10px !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.8) !important;
+  box-shadow: 0 2px 4px rgba(0,0,0,.4), inset 0 1px 0 #fff !important;
+}
+html[data-xh-tex="y2k"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: #0b1226 !important;
+  border-radius: 16px;
+  outline: 2px solid #e6efff;
+  outline-offset: -2px;
+  box-shadow: 0 0 0 4px #23304d, 0 14px 30px rgba(0,0,0,.5), 0 0 22px rgba(140,200,255,.45) !important;
+}
+html[data-xh-tex="y2k"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: transparent !important;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.82), rgba(160,200,255,.42) 45%, rgba(60,90,140,.45) 52%, rgba(180,215,255,.6)),
+    linear-gradient(150deg, #f7fbff 0%, #9fb4d8 22%, #ffffff 40%, #6f86ad 60%, #e9f3ff 78%, #8aa2c8 100%) !important;
+  color: #0d1a33 !important;
+  text-shadow: 0 1px 0 #fff !important;
+  border-bottom: 2px solid #0b1226;
+  border-radius: 14px 14px 0 0 !important;
+  font-style: italic;
+  letter-spacing: .5px;
+  box-shadow: none !important;
+}
+html[data-xh-tex="y2k"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="y2k"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: #0d1324 !important;
+  background-image: linear-gradient(180deg, #0d1324 0%, #141d36 100%) !important;
+  box-shadow: none !important;
+  color: #cfe0ff !important;
+}
+
+/* ── 工业机能 Industrial：黑白灰 + 警示斜纹 + 等宽字（深浅主题都保持暗底） ── */
+html[data-xh-tex="industrial"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: #1b1c1f !important;
+  outline: 1px solid #d6d7d9;
+  outline-offset: -1px;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 rgba(0,0,0,.55) !important;
+  font-family: "Cascadia Mono", "Consolas", monospace;
+}
+html[data-xh-tex="industrial"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="industrial"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #f2f2f0 !important;
+  background-image: none !important;
+  color: #111 !important;
+  border-bottom: 1px solid #111;
+  border-radius: 0 !important;
+  letter-spacing: 2px;
+  font-weight: 800 !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+}
+html[data-xh-tex="industrial"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="industrial"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="industrial"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: #1b1c1f !important;
+  background-image:
+    repeating-linear-gradient(-45deg, #ff5a1f 0 6px, #111 6px 12px),
+    repeating-linear-gradient(135deg, transparent 0 8px, rgba(255,255,255,.025) 8px 9px) !important;
+  background-size: 100% 6px, auto !important;
+  background-repeat: no-repeat, repeat !important;
+  background-position: 0 0, 0 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  color: #e6e6e4 !important;
+}
+html[data-xh-tex="industrial"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: #ff5a1f !important;
+  color: #111 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  font-weight: 800 !important;
+  letter-spacing: 1px;
+  box-shadow: none !important;
+  font-family: inherit !important;
+}
+html[data-xh-tex="industrial"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: #1b1c1f !important;
+  outline: 1px solid #d6d7d9;
+  outline-offset: -1px;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 rgba(0,0,0,.55) !important;
+  font-family: "Cascadia Mono", "Consolas", monospace;
+}
+html[data-xh-tex="industrial"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #f2f2f0 !important;
+  background-image: none !important;
+  color: #111 !important;
+  border-bottom: 1px solid #111;
+  border-radius: 0 !important;
+  letter-spacing: 2px;
+  font-weight: 800 !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+}
+html[data-xh-tex="industrial"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="industrial"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: #1b1c1f !important;
+  background-image:
+    repeating-linear-gradient(-45deg, #ff5a1f 0 6px, #111 6px 12px),
+    repeating-linear-gradient(135deg, transparent 0 8px, rgba(255,255,255,.025) 8px 9px) !important;
+  background-size: 100% 6px, auto !important;
+  background-repeat: no-repeat, repeat !important;
+  background-position: 0 0, 0 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  color: #e6e6e4 !important;
+}
+
+/* 2026-12-16 第三批收尾：漫画米黄底脚注白字看不见 → 压成墨黑 */
+html[data-xh-tex="comic"] .lg-node .xh-tp-foot { color: #2a2620 !important; }
+
+/* ══ 2026-12-16 二次元第一批：赛璐璐动画 / 魔法少女 / 地雷系 / 和风樱花 ══ */
+/* ── 赛璐璐动画 Cel-shade：粗黑描边 + 平涂色块 + 硬投影 ── */
+html[data-xh-tex="cel"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: #fff8fb !important;
+  background-image: linear-gradient(135deg, transparent 62%, rgba(255,170,200,.35) 62%, rgba(255,170,200,.35) 78%, transparent 78%) !important;
+  outline: 3px solid #101018;
+  outline-offset: -3px;
+  border-radius: 10px;
+  box-shadow: 5px 5px 0 #101018 !important;
+}
+html[data-xh-tex="cel"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="cel"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #ff7aa8 !important;
+  background-image: none !important;
+  color: #fff !important;
+  border-bottom: 3px solid #101018;
+  border-radius: 0 !important;
+  text-shadow: 1.5px 1.5px 0 #101018 !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="cel"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="cel"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="cel"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #1c1b26 !important;
+}
+html[data-xh-tex="cel"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: #ffd23f !important;
+  color: #14131c !important;
+  border: 2px solid #101018 !important;
+  border-radius: 4px !important;
+  font-weight: 800 !important;
+  box-shadow: 2px 2px 0 #101018 !important;
+}
+html[data-xh-tex="cel"] .lg-node .xh-tp-foot { color: #1c1b26 !important; }
+html[data-xh-tex="cel"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: #fff8fb !important;
+  background-image: linear-gradient(135deg, transparent 62%, rgba(255,170,200,.35) 62%, rgba(255,170,200,.35) 78%, transparent 78%) !important;
+  outline: 3px solid #101018;
+  outline-offset: -3px;
+  border-radius: 10px;
+  box-shadow: 5px 5px 0 #101018 !important;
+}
+html[data-xh-tex="cel"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #ff7aa8 !important;
+  background-image: none !important;
+  color: #fff !important;
+  border-bottom: 3px solid #101018;
+  border-radius: 0 !important;
+  text-shadow: 1.5px 1.5px 0 #101018 !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="cel"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="cel"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #1c1b26 !important;
+}
+
+/* ── 魔法少女 Mahou Shoujo：粉紫渐变 + 星光 + 金色按钮 ── */
+html[data-xh-tex="mahou"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: #8a5cff !important;
+  background-image: linear-gradient(155deg, rgba(255,160,215,.94), rgba(160,120,255,.94)) !important;
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+  border-radius: 18px;
+  box-shadow: 0 0 22px rgba(255,140,220,.55), inset 0 1px 0 rgba(255,255,255,.8) !important;
+}
+html[data-xh-tex="mahou"] .lg-node[data-xh-family="1"] .bg-node-header::before {
+  content: "✦"; position: absolute; right: 10px; top: 4px; color: #fff6b0; font-size: 15px;
+  text-shadow: 0 0 6px #ffe27a; z-index: 4; pointer-events: none;
+}
+html[data-xh-tex="mahou"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="mahou"] .lg-node .lg-node-header.xh-family-header {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #fff !important;
+  text-shadow: 0 0 8px rgba(255,255,255,.9), 0 1px 2px rgba(120,40,150,.7) !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="mahou"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="mahou"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="mahou"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: rgba(255,255,255,.12) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #fff !important;
+}
+html[data-xh-tex="mahou"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg, #fff3b8, #ffd166) !important;
+  background-color: #ffd166 !important;
+  color: #6a2a8a !important;
+  border: 1px solid #fff !important;
+  border-radius: 10px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 6px rgba(80,20,110,.35), inset 0 1px 0 rgba(255,255,255,.8) !important;
+}
+html[data-xh-tex="mahou"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: #8a5cff !important;
+  background-image: linear-gradient(155deg, rgba(255,160,215,.94), rgba(160,120,255,.94)) !important;
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+  border-radius: 18px;
+  box-shadow: 0 0 22px rgba(255,140,220,.55), inset 0 1px 0 rgba(255,255,255,.8) !important;
+}
+html[data-xh-tex="mahou"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #fff !important;
+  text-shadow: 0 0 8px rgba(255,255,255,.9), 0 1px 2px rgba(120,40,150,.7) !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="mahou"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="mahou"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: rgba(255,255,255,.12) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #fff !important;
+}
+
+/* ── 地雷系 Jirai Goth：黑底 + 死亡芭比粉 + 蕾丝虚线边 ── */
+html[data-xh-tex="jirai"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: #17121a !important;
+  outline: 1.5px solid #ff4f8b;
+  outline-offset: -1.5px;
+  border-radius: 14px;
+  box-shadow: 0 0 16px rgba(255,79,139,.3), inset 0 0 18px rgba(255,79,139,.08) !important;
+}
+html[data-xh-tex="jirai"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="jirai"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #231725 !important;
+  background-image: none !important;
+  color: #ffd0e2 !important;
+  border-bottom: 1px dashed #ff4f8b;
+  text-shadow: 0 0 6px rgba(255,79,139,.7) !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="jirai"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="jirai"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="jirai"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: #17121a !important;
+  background-image: radial-gradient(rgba(255,79,139,.13) 1px, transparent 1.3px) !important;
+  background-size: 9px 9px !important;
+  box-shadow: none !important;
+  color: #f3cfe0 !important;
+}
+html[data-xh-tex="jirai"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: transparent !important;
+  border: 1px solid #ff4f8b !important;
+  color: #ff86b1 !important;
+  border-radius: 8px !important;
+  box-shadow: inset 0 0 8px rgba(255,79,139,.14) !important;
+}
+html[data-xh-tex="jirai"] .lg-node .xh-tp-foot { color: #d79ab8 !important; }
+html[data-xh-tex="jirai"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: #17121a !important;
+  outline: 1.5px solid #ff4f8b;
+  outline-offset: -1.5px;
+  border-radius: 14px;
+  box-shadow: 0 0 16px rgba(255,79,139,.3), inset 0 0 18px rgba(255,79,139,.08) !important;
+}
+html[data-xh-tex="jirai"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #231725 !important;
+  background-image: none !important;
+  color: #ffd0e2 !important;
+  border-bottom: 1px dashed #ff4f8b;
+  text-shadow: 0 0 6px rgba(255,79,139,.7) !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="jirai"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="jirai"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: #17121a !important;
+  background-image: radial-gradient(rgba(255,79,139,.13) 1px, transparent 1.3px) !important;
+  background-size: 9px 9px !important;
+  box-shadow: none !important;
+  color: #f3cfe0 !important;
+}
+
+/* ── 和风樱花 Sakura Wa：米纸底 + 朱红标题 + 花瓣散点 ── */
+html[data-xh-tex="sakura"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: #fbf3e6 !important;
+  background-image:
+    radial-gradient(circle at 92% 12%, rgba(244,167,185,.55) 0 4px, transparent 5px),
+    radial-gradient(circle at 86% 18%, rgba(244,167,185,.35) 0 3px, transparent 4px),
+    radial-gradient(circle at 8% 88%, rgba(244,167,185,.45) 0 4px, transparent 5px),
+    radial-gradient(circle at 15% 82%, rgba(244,167,185,.3) 0 3px, transparent 4px) !important;
+  outline: 1px solid #d9a7a0;
+  outline-offset: -1px;
+  border-radius: 10px;
+  box-shadow: 0 12px 24px rgba(0,0,0,.4) !important;
+}
+html[data-xh-tex="sakura"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="sakura"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #b73b34 !important;
+  background-image: none !important;
+  color: #fff6ea !important;
+  border-bottom: 2px solid #d9a86a;
+  border-radius: 9px 9px 0 0 !important;
+  letter-spacing: 1px;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="sakura"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="sakura"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="sakura"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #4a2c2a !important;
+}
+html[data-xh-tex="sakura"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: #c94c44 !important;
+  color: #fff6ea !important;
+  border: 1px solid #a1332d !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="sakura"] .lg-node .xh-tp-foot { color: #7a5147 !important; }
+html[data-xh-tex="sakura"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: #fbf3e6 !important;
+  background-image:
+    radial-gradient(circle at 92% 12%, rgba(244,167,185,.55) 0 4px, transparent 5px),
+    radial-gradient(circle at 86% 18%, rgba(244,167,185,.35) 0 3px, transparent 4px),
+    radial-gradient(circle at 8% 88%, rgba(244,167,185,.45) 0 4px, transparent 5px),
+    radial-gradient(circle at 15% 82%, rgba(244,167,185,.3) 0 3px, transparent 4px) !important;
+  outline: 1px solid #d9a7a0;
+  outline-offset: -1px;
+  border-radius: 10px;
+  box-shadow: 0 12px 24px rgba(0,0,0,.4) !important;
+}
+html[data-xh-tex="sakura"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #b73b34 !important;
+  background-image: none !important;
+  color: #fff6ea !important;
+  border-bottom: 2px solid #d9a86a;
+  border-radius: 9px 9px 0 0 !important;
+  letter-spacing: 1px;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="sakura"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="sakura"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #4a2c2a !important;
+}
+
+
+/* ══ 2026-12-16 二次元第二批：Galgame 对话框 / 痛系卡哇伊 / 谷子亚克力 / 电波歌姬 ══ */
+/* ── Galgame 对话框：半透明紫蓝对话窗 + 白描边 + 继续箭头 ── */
+html[data-xh-tex="gal"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: #2e285c !important;
+  background-image: linear-gradient(180deg, rgba(46,40,92,.88), rgba(92,54,120,.86)) !important;
+  outline: 2px solid rgba(255,255,255,.88);
+  outline-offset: -2px;
+  border-radius: 16px;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  box-shadow: 0 0 0 2px rgba(110,80,170,.55), 0 0 22px rgba(255,150,210,.4), inset 0 1px 0 rgba(255,255,255,.35) !important;
+}
+html[data-xh-tex="gal"] .lg-node[data-xh-family="1"] .bg-node-header::after {
+  content: "▼"; position: absolute; right: 12px; bottom: 6px; font-size: 9px; color: #fff; opacity: .85; z-index: 5; pointer-events: none;
+}
+html[data-xh-tex="gal"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="gal"] .lg-node .lg-node-header.xh-family-header {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #ffe0f0 !important;
+  border-bottom: 1px solid rgba(255,255,255,.3);
+  text-shadow: 0 1px 2px rgba(40,20,80,.5) !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="gal"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="gal"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="gal"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #f3e6ff !important;
+}
+html[data-xh-tex="gal"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg, #fff, #ffd3e8) !important;
+  background-color: #ffd3e8 !important;
+  color: #5c2a6e !important;
+  border: 1.5px solid #fff !important;
+  border-radius: 20px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 6px rgba(60,20,90,.35) !important;
+  padding-left: 7px !important; padding-right: 7px !important;
+}
+html[data-xh-tex="gal"] .lg-node .xh-tp-foot { color: #f0defc !important; }
+html[data-xh-tex="gal"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: #2e285c !important;
+  background-image: linear-gradient(180deg, rgba(46,40,92,.88), rgba(92,54,120,.86)) !important;
+  outline: 2px solid rgba(255,255,255,.88);
+  outline-offset: -2px;
+  border-radius: 16px;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  box-shadow: 0 0 0 2px rgba(110,80,170,.55), 0 0 22px rgba(255,150,210,.4), inset 0 1px 0 rgba(255,255,255,.35) !important;
+}
+html[data-xh-tex="gal"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+  content: "▼"; position: absolute; right: 12px; bottom: 6px; font-size: 9px; color: #fff; opacity: .85; z-index: 5; pointer-events: none;
+}
+html[data-xh-tex="gal"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #ffe0f0 !important;
+  border-bottom: 1px solid rgba(255,255,255,.3);
+  text-shadow: 0 1px 2px rgba(40,20,80,.5) !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="gal"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="gal"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #f3e6ff !important;
+}
+
+/* ── 痛系卡哇伊 Kawaii：草莓牛奶粉 + 薄荷绿按钮 + 圆滚滚描边 ── */
+html[data-xh-tex="kawaii"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: #ffe3f1 !important;
+  background-image: radial-gradient(rgba(255,150,200,.35) 1.5px, transparent 1.8px) !important;
+  background-size: 14px 14px !important;
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+  border-radius: 22px;
+  box-shadow: 0 6px 0 #ffb0d4, 0 12px 22px rgba(0,0,0,.32) !important;
+}
+html[data-xh-tex="kawaii"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="kawaii"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #ff9ecb !important;
+  background-image: none !important;
+  color: #fff !important;
+  text-shadow: 0 1px 0 rgba(200,70,130,.55) !important;
+  border-bottom: 2px solid #fff;
+  border-radius: 17px 17px 0 0 !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="kawaii"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="kawaii"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="kawaii"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #8a4a6e !important;
+}
+html[data-xh-tex="kawaii"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: #9fe8d8 !important;
+  color: #17695c !important;
+  border: 2px solid #fff !important;
+  border-radius: 14px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 0 #5cc4b0 !important;
+}
+html[data-xh-tex="kawaii"] .lg-node[data-xh-family="1"] .bg-node button:nth-child(even) {
+  background-color: #ffc2de !important;
+  color: #a33a6f !important;
+  box-shadow: 0 2px 0 #f48fb8 !important;
+}
+html[data-xh-tex="kawaii"] .lg-node .xh-tp-foot { color: #a85a80 !important; }
+html[data-xh-tex="kawaii"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: #ffe3f1 !important;
+  background-image: radial-gradient(rgba(255,150,200,.35) 1.5px, transparent 1.8px) !important;
+  background-size: 14px 14px !important;
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+  border-radius: 22px;
+  box-shadow: 0 6px 0 #ffb0d4, 0 12px 22px rgba(0,0,0,.32) !important;
+}
+html[data-xh-tex="kawaii"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #ff9ecb !important;
+  background-image: none !important;
+  color: #fff !important;
+  text-shadow: 0 1px 0 rgba(200,70,130,.55) !important;
+  border-bottom: 2px solid #fff;
+  border-radius: 17px 17px 0 0 !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="kawaii"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="kawaii"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #8a4a6e !important;
+}
+
+/* ── 谷子亚克力 Acrylic / Foil：透明板 + 厚白底边 + 镭射膜标题 ── */
+html[data-xh-tex="acrylic"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: rgba(30,24,58,.42) !important;
+  background-image: linear-gradient(135deg, rgba(255,255,255,.28), rgba(255,170,225,.12) 34%, rgba(140,220,255,.16) 60%, rgba(255,255,255,.24)) !important;
+  outline: 1.5px solid rgba(255,255,255,.8);
+  outline-offset: -1.5px;
+  border-radius: 14px;
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
+  box-shadow: 0 0 18px rgba(255,150,220,.5), 0 0 32px rgba(120,200,255,.35), 0 14px 24px rgba(0,0,0,.35) !important;
+}
+html[data-xh-tex="acrylic"] .lg-node[data-xh-family="1"] .bg-node-header::after {
+  content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 5px; border-radius: 0 0 10px 10px;
+  background: rgba(255,255,255,.34); pointer-events: none; z-index: 3;
+}
+html[data-xh-tex="acrylic"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="acrylic"] .lg-node .lg-node-header.xh-family-header {
+  background-color: transparent !important;
+  background-image: linear-gradient(108deg, #ffd1e8 0%, #c7b8ff 22%, #a8ecff 42%, #bfffe0 58%, #fff2b0 78%, #ffd1e8 100%) !important;
+  color: #2c2140 !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.6) !important;
+  box-shadow: inset 0 -1px 0 rgba(44,33,64,.2) !important;
+}
+html[data-xh-tex="acrylic"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="acrylic"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="acrylic"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #fff !important;
+}
+html[data-xh-tex="acrylic"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: rgba(255,255,255,.3) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255,255,255,.7) !important;
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7) !important;
+}
+html[data-xh-tex="acrylic"] .lg-node .xh-tp-foot { color: #f3e9ff !important; }
+html[data-xh-tex="acrylic"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: rgba(30,24,58,.42) !important;
+  background-image: linear-gradient(135deg, rgba(255,255,255,.28), rgba(255,170,225,.12) 34%, rgba(140,220,255,.16) 60%, rgba(255,255,255,.24)) !important;
+  outline: 1.5px solid rgba(255,255,255,.8);
+  outline-offset: -1.5px;
+  border-radius: 14px;
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
+  box-shadow: 0 0 18px rgba(255,150,220,.5), 0 0 32px rgba(120,200,255,.35), 0 14px 24px rgba(0,0,0,.35) !important;
+}
+html[data-xh-tex="acrylic"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+  content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 5px; border-radius: 0 0 10px 10px;
+  background: rgba(255,255,255,.34); pointer-events: none; z-index: 3;
+}
+html[data-xh-tex="acrylic"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: transparent !important;
+  background-image: linear-gradient(108deg, #ffd1e8 0%, #c7b8ff 22%, #a8ecff 42%, #bfffe0 58%, #fff2b0 78%, #ffd1e8 100%) !important;
+  color: #2c2140 !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.6) !important;
+  box-shadow: inset 0 -1px 0 rgba(44,33,64,.2) !important;
+}
+html[data-xh-tex="acrylic"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="acrylic"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #fff !important;
+}
+
+/* ── 电波歌姬 Vocaloid Cyber：青绿 × 品红 + 点阵底 + 音符感 ── */
+html[data-xh-tex="vox"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: #0a1820 !important;
+  outline: 1.5px solid var(--xh-fx);
+  outline-offset: -1.5px;
+  border-radius: 4px;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--xh-fx) 30%, transparent), inset 0 0 16px color-mix(in srgb, var(--xh-fx-pk) 8%, transparent) !important;
+}
+html[data-xh-tex="vox"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="vox"] .lg-node .lg-node-header.xh-family-header {
+  background-color: transparent !important;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--xh-fx) 20%, transparent), rgba(10,24,32,.6)) !important;
+  color: var(--xh-fx-lt) !important;
+  letter-spacing: 1px;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--xh-fx) 75%, transparent) !important;
+  box-shadow: inset 0 -1px 0 var(--xh-fx), inset 0 -4px 0 color-mix(in srgb, var(--xh-fx-pk) 40%, transparent) !important;
+}
+html[data-xh-tex="vox"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="vox"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="vox"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: #0a1820 !important;
+  background-image: radial-gradient(color-mix(in srgb, var(--xh-fx) 14%, transparent) 1px, transparent 1.2px) !important;
+  background-size: 10px 10px !important;
+  box-shadow: none !important;
+  color: var(--xh-fx-dim) !important;
+}
+html[data-xh-tex="vox"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: var(--xh-fx) !important;
+  color: var(--xh-fx-on) !important;
+  border-color: var(--xh-fx) !important;
+  border-radius: 3px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--xh-fx) 45%, transparent) !important;
+}
+html[data-xh-tex="vox"] .lg-node .xh-tp-foot { color: var(--xh-fx-foot) !important; }
+html[data-xh-tex="vox"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: #0a1820 !important;
+  outline: 1.5px solid var(--xh-fx);
+  outline-offset: -1.5px;
+  border-radius: 4px;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--xh-fx) 30%, transparent), inset 0 0 16px color-mix(in srgb, var(--xh-fx-pk) 8%, transparent) !important;
+}
+html[data-xh-tex="vox"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: transparent !important;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--xh-fx) 20%, transparent), rgba(10,24,32,.6)) !important;
+  color: var(--xh-fx-lt) !important;
+  letter-spacing: 1px;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--xh-fx) 75%, transparent) !important;
+  box-shadow: inset 0 -1px 0 var(--xh-fx), inset 0 -4px 0 color-mix(in srgb, var(--xh-fx-pk) 40%, transparent) !important;
+}
+html[data-xh-tex="vox"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="vox"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: #0a1820 !important;
+  background-image: radial-gradient(color-mix(in srgb, var(--xh-fx) 14%, transparent) 1px, transparent 1.2px) !important;
+  background-size: 10px 10px !important;
+  box-shadow: none !important;
+  color: var(--xh-fx-dim) !important;
+}
+
+
+/* ══ 2026-12-16 边框 / 点缀组：流体极光 / 渐变描边 / 机甲 HUD / 蓝图线框 ══ */
+/* ── 流体极光 Aurora：弥散色团 + 暗色玻璃 ── */
+html[data-xh-tex="aurora"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: var(--xh-fx-bg) !important;
+  background-image:
+    radial-gradient(40% 55% at 15% 25%, var(--xh-fx-g1), transparent 70%),
+    radial-gradient(45% 60% at 82% 18%, var(--xh-fx-g2), transparent 70%),
+    radial-gradient(45% 55% at 68% 88%, var(--xh-fx-g3), transparent 70%),
+    radial-gradient(40% 50% at 18% 85%, var(--xh-fx-g4), transparent 70%) !important;
+  outline: 1px solid var(--xh-fx-out);
+  outline-offset: -1px;
+  border-radius: 14px;
+  box-shadow: 0 0 28px var(--xh-fx-glow), inset 0 0 30px var(--xh-fx-glow2) !important;
+}
+html[data-xh-tex="aurora"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="aurora"] .lg-node .lg-node-header.xh-family-header {
+  background-color: rgba(5,7,16,.28) !important;
+  background-image: none !important;
+  color: #f0f6ff !important;
+  text-shadow: 0 0 10px var(--xh-fx-tsh) !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="aurora"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="aurora"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="aurora"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: rgba(5,7,16,.56) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #e3edff !important;
+}
+html[data-xh-tex="aurora"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: rgba(255,255,255,.16) !important;
+  border-color: rgba(220,235,255,.42) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3) !important;
+}
+html[data-xh-tex="aurora"] .lg-node .xh-tp-foot { color: var(--xh-fx-lt) !important; }
+html[data-xh-tex="aurora"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: var(--xh-fx-bg) !important;
+  background-image:
+    radial-gradient(40% 55% at 15% 25%, var(--xh-fx-g1), transparent 70%),
+    radial-gradient(45% 60% at 82% 18%, var(--xh-fx-g2), transparent 70%),
+    radial-gradient(45% 55% at 68% 88%, var(--xh-fx-g3), transparent 70%),
+    radial-gradient(40% 50% at 18% 85%, var(--xh-fx-g4), transparent 70%) !important;
+  outline: 1px solid var(--xh-fx-out);
+  outline-offset: -1px;
+  border-radius: 14px;
+  box-shadow: 0 0 28px var(--xh-fx-glow), inset 0 0 30px var(--xh-fx-glow2) !important;
+}
+html[data-xh-tex="aurora"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: rgba(5,7,16,.28) !important;
+  background-image: none !important;
+  color: #f0f6ff !important;
+  text-shadow: 0 0 10px var(--xh-fx-tsh) !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="aurora"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="aurora"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: rgba(5,7,16,.56) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #e3edff !important;
+}
+
+/* ── 渐变描边 Gradient Border：深色哑光底 + 紫青粉渐变细边 ── */
+html[data-xh-tex="gborder"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: var(--xh-fx-bg) !important;
+  background-image: linear-gradient(var(--xh-fx-bg), var(--xh-fx-bg)), linear-gradient(135deg, var(--xh-fx-a), var(--xh-fx-b) 45%, var(--xh-fx-c)) !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+  border: 2px solid transparent !important;
+  border-radius: 14px;
+  box-shadow: 0 0 26px var(--xh-fx-glow), 0 12px 22px rgba(0,0,0,.4) !important;
+}
+html[data-xh-tex="gborder"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="gborder"] .lg-node .lg-node-header.xh-family-header {
+  background-color: transparent !important;
+  background-image: linear-gradient(90deg, var(--xh-fx-hd1), var(--xh-fx-hd2) 60%, transparent) !important;
+  color: #fff !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="gborder"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="gborder"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="gborder"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #dfe3ee !important;
+}
+html[data-xh-tex="gborder"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: var(--xh-fx-btn) !important;
+  border: 1px solid var(--xh-fx-btnb) !important;
+  color: #e8eaf5 !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="gborder"] .lg-node .xh-tp-foot { color: var(--xh-fx-lt) !important; }
+html[data-xh-tex="gborder"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: var(--xh-fx-bg) !important;
+  background-image: linear-gradient(var(--xh-fx-bg), var(--xh-fx-bg)), linear-gradient(135deg, var(--xh-fx-a), var(--xh-fx-b) 45%, var(--xh-fx-c)) !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+  border: 2px solid transparent !important;
+  border-radius: 14px;
+  box-shadow: 0 0 26px var(--xh-fx-glow), 0 12px 22px rgba(0,0,0,.4) !important;
+}
+html[data-xh-tex="gborder"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: transparent !important;
+  background-image: linear-gradient(90deg, var(--xh-fx-hd1), var(--xh-fx-hd2) 60%, transparent) !important;
+  color: #fff !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="gborder"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="gborder"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #dfe3ee !important;
+}
+
+/* ── 机甲 HUD：切角 + 青色技术线 + 等宽字 ── */
+html[data-xh-tex="hud"] .lg-node[data-xh-family="1"] .bg-node-header {
+  border-radius: 0 !important;
+  border: 1.5px solid transparent !important;
+  background-image: linear-gradient(160deg, #0c161c, #0a1115), linear-gradient(135deg, var(--xh-fx), var(--xh-fx-mid) 45%, var(--xh-fx)) !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--xh-fx) 30%, transparent));
+  font-family: "Cascadia Mono", "Consolas", monospace;
+}
+html[data-xh-tex="hud"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="hud"] .lg-node .lg-node-header.xh-family-header {
+  background-color: transparent !important;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--xh-fx) 22%, transparent), transparent 65%) !important;
+  color: var(--xh-fx-lt) !important;
+  letter-spacing: 1.5px;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--xh-fx) 60%, transparent) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--xh-fx) 35%, transparent);
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="hud"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="hud"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="hud"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--xh-fx-lt) !important;
+}
+html[data-xh-tex="hud"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: color-mix(in srgb, var(--xh-fx) 12%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--xh-fx) 55%, transparent) !important;
+  color: var(--xh-fx-btn) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+}
+html[data-xh-tex="hud"] .lg-node .xh-tp-foot { color: var(--xh-fx-foot) !important; }
+html[data-xh-tex="hud"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  border-radius: 0 !important;
+  border: 1.5px solid transparent !important;
+  background-image: linear-gradient(160deg, #0c161c, #0a1115), linear-gradient(135deg, var(--xh-fx), var(--xh-fx-mid) 45%, var(--xh-fx)) !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--xh-fx) 30%, transparent));
+  font-family: "Cascadia Mono", "Consolas", monospace;
+}
+html[data-xh-tex="hud"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: transparent !important;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--xh-fx) 22%, transparent), transparent 65%) !important;
+  color: var(--xh-fx-lt) !important;
+  letter-spacing: 1.5px;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--xh-fx) 60%, transparent) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--xh-fx) 35%, transparent);
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="hud"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="hud"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--xh-fx-lt) !important;
+}
+
+/* ── 蓝图线框 Blueprint：透明底 + 虚线框 + 网格纸 ── */
+html[data-xh-tex="blueprint"] .lg-node[data-xh-family="1"] .bg-node-header {
+  background-color: var(--xh-fx-bg) !important;
+  background-image:
+    linear-gradient(var(--xh-fx-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--xh-fx-grid) 1px, transparent 1px) !important;
+  background-size: 24px 24px !important;
+  outline: 1.5px dashed var(--xh-fx-out);
+  outline-offset: -1.5px;
+  border-radius: 2px;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  box-shadow: none !important;
+  font-family: "Cascadia Mono", "Consolas", monospace;
+}
+html[data-xh-tex="blueprint"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="blueprint"] .lg-node .lg-node-header.xh-family-header {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--xh-fx-lt) !important;
+  border-bottom: 1px dashed var(--xh-fx-line);
+  letter-spacing: 1px;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+}
+html[data-xh-tex="blueprint"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="blueprint"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="blueprint"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--xh-fx-body) !important;
+}
+html[data-xh-tex="blueprint"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: transparent !important;
+  border: 1px solid var(--xh-fx) !important;
+  color: var(--xh-fx-on) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+}
+html[data-xh-tex="blueprint"] .lg-node .xh-tp-foot { color: var(--xh-fx-foot) !important; }
+html[data-xh-tex="blueprint"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: var(--xh-fx-bg) !important;
+  background-image:
+    linear-gradient(var(--xh-fx-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--xh-fx-grid) 1px, transparent 1px) !important;
+  background-size: 24px 24px !important;
+  outline: 1.5px dashed var(--xh-fx-out);
+  outline-offset: -1.5px;
+  border-radius: 2px;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  box-shadow: none !important;
+  font-family: "Cascadia Mono", "Consolas", monospace;
+}
+html[data-xh-tex="blueprint"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--xh-fx-lt) !important;
+  border-bottom: 1px dashed var(--xh-fx-line);
+  letter-spacing: 1px;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+}
+html[data-xh-tex="blueprint"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="blueprint"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--xh-fx-body) !important;
+}
+
+/* ══ 2026-12-16 质感染色：可染款（vox/aurora/gborder/hud/blueprint）签名色变量化 ══
+   默认值 = 各款原始签名色（不染色时与原版逐像素一致）；
+   开染色（html[data-xh-tex-tint="1"]）时只替换强调色系（描边/发光/网格/主文字/按钮），
+   深底骨架与纹理结构保持不动，保证风格辨识度不丢。 */
+html[data-xh-tex="vox"] .lg-node { --xh-fx: #39f3e0; --xh-fx-lt: #b9fff5; --xh-fx-dim: #9ee9e1; --xh-fx-foot: #7fd6d0; --xh-fx-pk: #ff5ecf; --xh-fx-on: #05222a; }
+html[data-xh-tex="aurora"] .lg-node { --xh-fx-bg: #0c1020; --xh-fx-out: rgba(160,200,255,.3); --xh-fx-g1: rgba(64,255,170,.7); --xh-fx-g2: rgba(120,90,255,.78); --xh-fx-g3: rgba(255,90,180,.55); --xh-fx-g4: rgba(60,190,255,.65); --xh-fx-glow: rgba(80,120,255,.25); --xh-fx-glow2: rgba(80,120,255,.15); --xh-fx-tsh: rgba(140,180,255,.6); --xh-fx-lt: #cfdcff; }
+html[data-xh-tex="gborder"] .lg-node { --xh-fx-bg: #101116; --xh-fx-a: #7c5cff; --xh-fx-b: #22d3ee; --xh-fx-c: #ff3d81; --xh-fx-glow: rgba(110,90,255,.28); --xh-fx-hd1: rgba(124,92,255,.2); --xh-fx-hd2: rgba(34,211,238,.06); --xh-fx-btn: #1e2030; --xh-fx-btnb: #343850; --xh-fx-lt: #9aa3b8; }
+html[data-xh-tex="hud"] .lg-node { --xh-fx: #00e5ff; --xh-fx-mid: #0a6b7d; --xh-fx-lt: #d8fbff; --xh-fx-btn: #9ff6ff; --xh-fx-foot: #8adbe6; }
+html[data-xh-tex="blueprint"] .lg-node { --xh-fx: #9fe0ff; --xh-fx-lt: #d5f2ff; --xh-fx-grid: rgba(120,200,255,.10); --xh-fx-out: rgba(150,220,255,.75); --xh-fx-line: rgba(150,220,255,.55); --xh-fx-bg: rgba(10,40,60,.62); --xh-fx-body: #cdefff; --xh-fx-on: #d9f5ff; --xh-fx-foot: #9fd4ea; }
+
+html[data-xh-tex-tint="1"][data-xh-tex="vox"] .lg-node {
+  --xh-fx: var(--xh-tex-acc);
+  --xh-fx-lt: color-mix(in srgb, var(--xh-tex-acc) 30%, #ffffff);
+  --xh-fx-dim: color-mix(in srgb, var(--xh-tex-acc) 42%, #ffffff);
+  --xh-fx-foot: color-mix(in srgb, var(--xh-tex-acc) 36%, #ffffff);
+  --xh-fx-pk: color-mix(in srgb, var(--xh-tex-acc) 42%, #ff5ecf);
+  --xh-fx-on: var(--xh-on-primary, #05222a);
+}
+html[data-xh-tex-tint="1"][data-xh-tex="aurora"] .lg-node {
+  --xh-fx-out: color-mix(in srgb, var(--xh-tex-acc) 32%, transparent);
+  --xh-fx-g1: color-mix(in srgb, color-mix(in srgb, var(--xh-tex-acc) 72%, #ffffff) 70%, transparent);
+  --xh-fx-g2: color-mix(in srgb, var(--xh-tex-acc) 78%, transparent);
+  --xh-fx-g3: color-mix(in srgb, color-mix(in srgb, var(--xh-tex-acc) 55%, #ff5ecf) 55%, transparent);
+  --xh-fx-g4: color-mix(in srgb, color-mix(in srgb, var(--xh-tex-acc) 60%, #4f8fff) 65%, transparent);
+  --xh-fx-glow: color-mix(in srgb, var(--xh-tex-acc) 25%, transparent);
+  --xh-fx-glow2: color-mix(in srgb, var(--xh-tex-acc) 15%, transparent);
+  --xh-fx-tsh: color-mix(in srgb, var(--xh-tex-acc) 60%, transparent);
+  --xh-fx-lt: color-mix(in srgb, var(--xh-tex-acc) 30%, #ffffff);
+}
+html[data-xh-tex-tint="1"][data-xh-tex="gborder"] .lg-node {
+  --xh-fx-a: var(--xh-tex-acc);
+  --xh-fx-b: color-mix(in srgb, var(--xh-tex-acc) 48%, #ffffff);
+  --xh-fx-c: color-mix(in srgb, var(--xh-tex-acc) 62%, #ff3d81);
+  --xh-fx-glow: color-mix(in srgb, var(--xh-tex-acc) 28%, transparent);
+  --xh-fx-hd1: color-mix(in srgb, var(--xh-tex-acc) 20%, transparent);
+  --xh-fx-hd2: color-mix(in srgb, var(--xh-tex-acc) 6%, transparent);
+  --xh-fx-btn: color-mix(in srgb, var(--xh-tex-acc) 14%, #161824);
+  --xh-fx-btnb: color-mix(in srgb, var(--xh-tex-acc) 34%, #1e2030);
+  --xh-fx-lt: color-mix(in srgb, var(--xh-tex-acc) 26%, #dfe3ee);
+}
+html[data-xh-tex-tint="1"][data-xh-tex="hud"] .lg-node {
+  --xh-fx: var(--xh-tex-acc);
+  --xh-fx-mid: color-mix(in srgb, var(--xh-tex-acc) 55%, #051015);
+  --xh-fx-lt: color-mix(in srgb, var(--xh-tex-acc) 30%, #ffffff);
+  --xh-fx-btn: color-mix(in srgb, var(--xh-tex-acc) 42%, #ffffff);
+  --xh-fx-foot: color-mix(in srgb, var(--xh-tex-acc) 36%, #ffffff);
+}
+html[data-xh-tex-tint="1"][data-xh-tex="blueprint"] .lg-node {
+  --xh-fx: var(--xh-tex-acc);
+  --xh-fx-lt: color-mix(in srgb, var(--xh-tex-acc) 28%, #ffffff);
+  --xh-fx-grid: color-mix(in srgb, var(--xh-tex-acc) 10%, transparent);
+  --xh-fx-out: color-mix(in srgb, var(--xh-fx-lt) 75%, transparent);
+  --xh-fx-line: color-mix(in srgb, var(--xh-fx-lt) 55%, transparent);
+  --xh-fx-bg: color-mix(in srgb, var(--xh-tex-acc) 18%, rgba(4,14,24,.88));
+  --xh-fx-body: color-mix(in srgb, var(--xh-tex-acc) 24%, #ffffff);
+  --xh-fx-on: color-mix(in srgb, var(--xh-tex-acc) 26%, #ffffff);
+  --xh-fx-foot: color-mix(in srgb, var(--xh-tex-acc) 45%, #dfeaf2);
+}
+
+
+/* ══ 2026-12-16 动画 IP 致敬组：海绵宝宝 / 钢铁侠 / 凡人修仙传 / 大闹天宫 / 海贼王 / 火影忍者 / 龙珠 / 宝可梦 / 鬼灭之刃 / 猫和老鼠 ══
+   每款 = 固定签名色 + 专属纹理 + 标题栏右端专属道具徽章（::after，内联 SVG data-URI，不依赖图片/字体）。 */
+@keyframes xh-ip-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes xh-ip-pulse { 0%, 100% { filter: drop-shadow(0 0 2px rgba(120,225,255,.55)); } 50% { filter: drop-shadow(0 0 7px rgba(150,235,255,.95)); } }
+@keyframes xh-ip-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes xh-ip-scan { 0% { transform: translateY(0); opacity: 0; } 8% { opacity: .9; } 92% { opacity: .85; } 100% { transform: translateY(220px); opacity: 0; } }
+/* 灵气上浮（自然化）：4 层各走各的 tile 高（125/155/185/215px）⇒ 无缝 + 速度各异、错落交织 */
+@keyframes xh-ip-qi { 0% { background-position: 0 0; } 100% { background-position: 0 -125px, 0 -155px, 0 -185px, 0 -215px; } }
+@keyframes xh-ip-qi-sway { 0% { transform: translateX(-1.5px); } 100% { transform: translateX(1.5px); } }
+/* 掌天瓶：隔一阵折射闪一下（光打上去的两段短闪） */
+@keyframes xh-bottle-glint {
+  0%, 56% { filter: drop-shadow(0 0 3px rgba(140,240,195,.5)) brightness(1) saturate(1); }
+  61% { filter: drop-shadow(0 0 11px rgba(186,255,224,.95)) brightness(1.95) saturate(1.4); }
+  65% { filter: drop-shadow(0 0 4px rgba(150,245,205,.65)) brightness(1.15) saturate(1.08); }
+  69% { filter: drop-shadow(0 0 9px rgba(176,255,216,.85)) brightness(1.55) saturate(1.28); }
+  74%, 100% { filter: drop-shadow(0 0 3px rgba(140,240,195,.5)) brightness(1) saturate(1); }
+}
+
+/* ── 海绵宝宝 SpongeBob：海绵黄多孔底 + 粗黑描边 + 海底蓝标题 + 菠萝屋徽章 ── */
+html[data-xh-tex="sponge"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: #ffe14d !important;
+  background-image:
+    radial-gradient(circle at 14% 34%, #e0b62e 0 5%, transparent 6%),
+    radial-gradient(circle at 74% 62%, #dcae27 0 4%, transparent 5%),
+    radial-gradient(circle at 36% 82%, #e0b62e 0 4.5%, transparent 5.5%),
+    radial-gradient(circle at 90% 26%, #e4bd3a 0 3.5%, transparent 4.5%) !important;
+  border: 2.5px solid #1b1b1b !important;
+  border-radius: 12px;
+  box-shadow: 3px 4px 0 rgba(0,0,0,.45), inset 0 0 0 2px rgba(255,255,255,.28) !important;
+}
+html[data-xh-tex="sponge"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="sponge"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #1a72b8 !important;
+  background-image: linear-gradient(180deg, #339fe2, #1a72b8) !important;
+  color: #fff !important;
+  border-bottom: 2.5px solid #1b1b1b;
+  border-radius: 8px 8px 0 0 !important;
+  letter-spacing: 1px;
+  text-shadow: 1px 1px 0 #14507f !important;
+  padding-right: 30px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="sponge"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="sponge"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="sponge"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #24334a !important;
+  font-weight: 700;
+}
+html[data-xh-tex="sponge"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: #ff5a4e !important;
+  color: #fff !important;
+  border: 2px solid #1b1b1b !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 0 #1b1b1b !important;
+}
+html[data-xh-tex="sponge"] .lg-node .xh-tp-foot { color: #24334a !important; }
+html[data-xh-tex="sponge"] .lg-node[data-xh-family="1"] .bg-node-header::after {
+  content: ""; position: absolute; top: 4px; right: 7px; width: 21px; height: 21px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%20%3Cellipse%20cx%3D%2220%22%20cy%3D%228%22%20rx%3D%222.6%22%20ry%3D%226.5%22%20fill%3D%22%233fa34d%22%20stroke%3D%22%231e6b2c%22%20stroke-width%3D%221%22%2F%3E%20%3Cellipse%20cx%3D%2213.5%22%20cy%3D%2210%22%20rx%3D%222.4%22%20ry%3D%225.6%22%20fill%3D%22%232f8f3e%22%20stroke%3D%22%231e6b2c%22%20stroke-width%3D%221%22%20transform%3D%22rotate%28-30%2013.5%2010%29%22%2F%3E%20%3Cellipse%20cx%3D%2226.5%22%20cy%3D%2210%22%20rx%3D%222.4%22%20ry%3D%225.6%22%20fill%3D%22%232f8f3e%22%20stroke%3D%22%231e6b2c%22%20stroke-width%3D%221%22%20transform%3D%22rotate%2830%2026.5%2010%29%22%2F%3E%20%3Crect%20x%3D%2210%22%20y%3D%2213%22%20width%3D%2220%22%20height%3D%2223%22%20rx%3D%227%22%20fill%3D%22%23ffb32e%22%20stroke%3D%22%237a4306%22%20stroke-width%3D%221.6%22%2F%3E%20%3Cpath%20d%3D%22M12%2018%20L28%2031%20M28%2018%20L12%2031%20M10.5%2024.5%20H29.5%22%20stroke%3D%22%23d98614%22%20stroke-width%3D%221%22%20opacity%3D%22.85%22%20fill%3D%22none%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2223.6%22%20r%3D%224.6%22%20fill%3D%22%238fe2f5%22%20stroke%3D%22%237a4306%22%20stroke-width%3D%221.4%22%2F%3E%20%3Cpath%20d%3D%22M20%2019%20V28.2%20M15.4%2023.6%20H24.6%22%20stroke%3D%22%237a4306%22%20stroke-width%3D%221.2%22%20fill%3D%22none%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.45));
+  animation: xh-ip-float 2.8s ease-in-out infinite;
+}
+html[data-xh-tex="sponge"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: #ffe14d !important;
+  background-image:
+    radial-gradient(circle at 14% 34%, #e0b62e 0 5%, transparent 6%),
+    radial-gradient(circle at 74% 62%, #dcae27 0 4%, transparent 5%),
+    radial-gradient(circle at 36% 82%, #e0b62e 0 4.5%, transparent 5.5%),
+    radial-gradient(circle at 90% 26%, #e4bd3a 0 3.5%, transparent 4.5%) !important;
+  border: 2.5px solid #1b1b1b !important;
+  border-radius: 12px;
+  box-shadow: 3px 4px 0 rgba(0,0,0,.45), inset 0 0 0 2px rgba(255,255,255,.28) !important;
+}
+html[data-xh-tex="sponge"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #1a72b8 !important;
+  background-image: linear-gradient(180deg, #339fe2, #1a72b8) !important;
+  color: #fff !important;
+  border-bottom: 2.5px solid #1b1b1b;
+  border-radius: 8px 8px 0 0 !important;
+  letter-spacing: 1px;
+  text-shadow: 1px 1px 0 #14507f !important;
+  padding-right: 30px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="sponge"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="sponge"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #24334a !important;
+  font-weight: 700;
+}
+html[data-xh-tex="sponge"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+  content: ""; position: absolute; top: 4px; right: 7px; width: 21px; height: 21px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%20%3Cellipse%20cx%3D%2220%22%20cy%3D%228%22%20rx%3D%222.6%22%20ry%3D%226.5%22%20fill%3D%22%233fa34d%22%20stroke%3D%22%231e6b2c%22%20stroke-width%3D%221%22%2F%3E%20%3Cellipse%20cx%3D%2213.5%22%20cy%3D%2210%22%20rx%3D%222.4%22%20ry%3D%225.6%22%20fill%3D%22%232f8f3e%22%20stroke%3D%22%231e6b2c%22%20stroke-width%3D%221%22%20transform%3D%22rotate%28-30%2013.5%2010%29%22%2F%3E%20%3Cellipse%20cx%3D%2226.5%22%20cy%3D%2210%22%20rx%3D%222.4%22%20ry%3D%225.6%22%20fill%3D%22%232f8f3e%22%20stroke%3D%22%231e6b2c%22%20stroke-width%3D%221%22%20transform%3D%22rotate%2830%2026.5%2010%29%22%2F%3E%20%3Crect%20x%3D%2210%22%20y%3D%2213%22%20width%3D%2220%22%20height%3D%2223%22%20rx%3D%227%22%20fill%3D%22%23ffb32e%22%20stroke%3D%22%237a4306%22%20stroke-width%3D%221.6%22%2F%3E%20%3Cpath%20d%3D%22M12%2018%20L28%2031%20M28%2018%20L12%2031%20M10.5%2024.5%20H29.5%22%20stroke%3D%22%23d98614%22%20stroke-width%3D%221%22%20opacity%3D%22.85%22%20fill%3D%22none%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2223.6%22%20r%3D%224.6%22%20fill%3D%22%238fe2f5%22%20stroke%3D%22%237a4306%22%20stroke-width%3D%221.4%22%2F%3E%20%3Cpath%20d%3D%22M20%2019%20V28.2%20M15.4%2023.6%20H24.6%22%20stroke%3D%22%237a4306%22%20stroke-width%3D%221.2%22%20fill%3D%22none%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.45));
+  animation: xh-ip-float 2.8s ease-in-out infinite;
+}
+
+/* ── 钢铁侠 Iron Man：暗红装甲标题 + 金边 + 枪灰金属体 + 方舟反应堆徽章 ── */
+html[data-xh-tex="iron"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: #16151a !important;
+  background-image: linear-gradient(180deg, #241a1c 0%, #15141a 44%, #0d0e13 100%) !important;
+  border: 1px solid #e8b045 !important;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(232,176,69,.28), 0 0 20px rgba(255,80,40,.28), inset 0 0 18px rgba(255,180,70,.08) !important;
+}
+html[data-xh-tex="iron"] .lg-node[data-xh-family="1"] .bg-node-header::before {
+  content: ""; position: absolute; left: 1px; right: 1px; top: 0; height: 2px; z-index: 3; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,215,130,.95), transparent);
+  animation: xh-ip-scan 3.6s linear infinite;
+}
+html[data-xh-tex="iron"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="iron"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #8d1118 !important;
+  background-image: linear-gradient(180deg, #c8202a 0%, #8d1118 55%, #6d0b12 100%) !important;
+  color: #ffe9c4 !important;
+  border-bottom: 1px solid #e8b045;
+  border-radius: 8px 8px 0 0 !important;
+  letter-spacing: 1.6px;
+  text-shadow: 0 0 8px rgba(255,190,90,.6) !important;
+  padding-right: 30px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="iron"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="iron"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="iron"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #e9d8b8 !important;
+}
+html[data-xh-tex="iron"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg, #e8b045, #b77a1e) !important;
+  background-color: #c9932f !important;
+  color: #2a1405 !important;
+  border: 1px solid #6e4a12 !important;
+  border-radius: 4px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 0 8px rgba(232,176,69,.45) !important;
+}
+html[data-xh-tex="iron"] .lg-node .xh-tp-foot { color: #e9d8b8 !important; }
+html[data-xh-tex="iron"] .lg-node[data-xh-family="1"] .bg-node-header::after {
+  content: ""; position: absolute; top: 4px; right: 7px; width: 21px; height: 21px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2217%22%20fill%3D%22%230d1620%22%20stroke%3D%22%23e8b045%22%20stroke-width%3D%222.2%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2213%22%20fill%3D%22none%22%20stroke%3D%22%233fa9d8%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%223%202.2%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%228.5%22%20fill%3D%22%239ff2ff%22%2F%3E%20%3Cpath%20d%3D%22M20%2013.6%20L26.2%2024.6%20L13.8%2024.6%20Z%22%20fill%3D%22none%22%20stroke%3D%22%232a86b8%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%223.4%22%20fill%3D%22%23fff%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 0 3px rgba(120,225,255,.6));
+  animation: xh-ip-pulse 2.2s ease-in-out infinite;
+}
+html[data-xh-tex="iron"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: #16151a !important;
+  background-image: linear-gradient(180deg, #241a1c 0%, #15141a 44%, #0d0e13 100%) !important;
+  border: 1px solid #e8b045 !important;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(232,176,69,.28), 0 0 20px rgba(255,80,40,.28), inset 0 0 18px rgba(255,180,70,.08) !important;
+}
+html[data-xh-tex="iron"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::before {
+  content: ""; position: absolute; left: 1px; right: 1px; top: 0; height: 2px; z-index: 3; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,215,130,.95), transparent);
+  animation: xh-ip-scan 3.6s linear infinite;
+}
+html[data-xh-tex="iron"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #8d1118 !important;
+  background-image: linear-gradient(180deg, #c8202a 0%, #8d1118 55%, #6d0b12 100%) !important;
+  color: #ffe9c4 !important;
+  border-bottom: 1px solid #e8b045;
+  border-radius: 8px 8px 0 0 !important;
+  letter-spacing: 1.6px;
+  text-shadow: 0 0 8px rgba(255,190,90,.6) !important;
+  padding-right: 30px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="iron"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="iron"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #e9d8b8 !important;
+}
+html[data-xh-tex="iron"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+  content: ""; position: absolute; top: 4px; right: 7px; width: 21px; height: 21px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2217%22%20fill%3D%22%230d1620%22%20stroke%3D%22%23e8b045%22%20stroke-width%3D%222.2%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2213%22%20fill%3D%22none%22%20stroke%3D%22%233fa9d8%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%223%202.2%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%228.5%22%20fill%3D%22%239ff2ff%22%2F%3E%20%3Cpath%20d%3D%22M20%2013.6%20L26.2%2024.6%20L13.8%2024.6%20Z%22%20fill%3D%22none%22%20stroke%3D%22%232a86b8%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%223.4%22%20fill%3D%22%23fff%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 0 3px rgba(120,225,255,.6));
+  animation: xh-ip-pulse 2.2s ease-in-out infinite;
+}
+
+/* ── 凡人修仙传 Xianxia：墨青山水底 + 玉青描边 + 鎏金楷体 + 小绿瓶徽章 + 灵气光点上浮 ── */
+html[data-xh-tex="xian"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: #0a1c22 !important;
+  background-image: linear-gradient(180deg, rgba(18,52,54,.98), rgba(8,22,26,.98)) !important;
+  border: 1px solid rgba(122,214,190,.55) !important;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(122,214,190,.14), 0 0 24px rgba(80,200,170,.22), inset 0 0 22px rgba(80,200,170,.08) !important;
+}
+html[data-xh-tex="xian"] .lg-node[data-xh-family="1"] .bg-node-header::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 3; pointer-events: none; opacity: .92;
+  background-image:
+    radial-gradient(circle at 16% 44%, rgba(244,220,160,.92) 0 1.5px, rgba(244,220,160,.28) 2.4px, transparent 4.2px),
+    radial-gradient(circle at 71% 18%, rgba(176,238,218,.78) 0 1.05px, rgba(176,238,218,.2) 1.9px, transparent 3.2px),
+    radial-gradient(circle at 87% 72%, rgba(244,220,160,.82) 0 1.15px, rgba(244,220,160,.22) 2px, transparent 3.4px),
+    radial-gradient(circle at 41% 88%, rgba(176,238,218,.58) 0 .9px, rgba(176,238,218,.16) 1.7px, transparent 2.8px);
+  background-size: 100% 125px, 100% 155px, 100% 185px, 100% 215px;
+  background-repeat: repeat-y;
+  background-position: 0 0;
+  -webkit-mask-image: linear-gradient(to top, transparent 0%, rgba(0,0,0,.35) 9%, #000 24%, #000 72%, rgba(0,0,0,.35) 92%, transparent 100%);
+  mask-image: linear-gradient(to top, transparent 0%, rgba(0,0,0,.35) 9%, #000 24%, #000 72%, rgba(0,0,0,.35) 92%, transparent 100%);
+  animation: xh-ip-qi 11s linear infinite, xh-ip-qi-sway 7.3s ease-in-out infinite alternate;
+}
+html[data-xh-tex="xian"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="xian"] .lg-node .lg-node-header.xh-family-header {
+  background-color: transparent !important;
+  background-image: linear-gradient(90deg, rgba(24,70,64,.95), rgba(10,30,34,.9)) !important;
+  color: #f4e3b0 !important;
+  border-bottom: 1px solid rgba(214,178,96,.55);
+  border-radius: 8px 8px 0 0 !important;
+  letter-spacing: 2.5px;
+  font-family: "KaiTi", "STKaiti", "SimSun", serif !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.6) !important;
+  padding-right: 30px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="xian"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="xian"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="xian"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #bfe9dd !important;
+  font-family: "KaiTi", "STKaiti", "SimSun", serif !important;
+}
+html[data-xh-tex="xian"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg, rgba(224,190,108,.95), rgba(150,110,40,.95)) !important;
+  background-color: #c8a253 !important;
+  color: #1a1206 !important;
+  border: 1px solid #8a6a24 !important;
+  border-radius: 4px !important;
+  font-family: "KaiTi", "STKaiti", "SimSun", serif !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="xian"] .lg-node .xh-tp-foot { color: #a9d8cb !important; }
+html[data-xh-tex="xian"] .lg-node[data-xh-family="1"] .bg-node-header::after {
+  content: ""; position: absolute; top: 3px; right: 7px; width: 22px; height: 22px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22gb%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%230d4234%22%2F%3E%3Cstop%20offset%3D%22.36%22%20stop-color%3D%22%232a9a6c%22%2F%3E%20%3Cstop%20offset%3D%22.58%22%20stop-color%3D%22%23a9f7d2%22%2F%3E%3Cstop%20offset%3D%22.8%22%20stop-color%3D%22%231e7a56%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230a2e24%22%2F%3E%20%3C%2FlinearGradient%3E%20%3CradialGradient%20id%3D%22gbg%22%20cx%3D%22.5%22%20cy%3D%22.56%22%20r%3D%22.55%22%3E%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e6fff2%22%20stop-opacity%3D%22.95%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%2362e0a8%22%20stop-opacity%3D%22.5%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23145040%22%20stop-opacity%3D%220%22%2F%3E%20%3C%2FradialGradient%3E%20%3C%2Fdefs%3E%20%3Cpath%20d%3D%22M16.6%2015.4%20C16.6%2017.8%2010.2%2019.4%2010.2%2026.2%20C10.2%2032.4%2014.4%2035.4%2020%2035.4%20C25.6%2035.4%2029.8%2032.4%2029.8%2026.2%20C29.8%2019.4%2023.4%2017.8%2023.4%2015.4%20Z%22%20fill%3D%22url%28%23gb%29%22%20stroke%3D%22%23e2fbee%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%22.9%22%2F%3E%20%3Cellipse%20cx%3D%2220%22%20cy%3D%2227.2%22%20rx%3D%227.2%22%20ry%3D%226.4%22%20fill%3D%22url%28%23gbg%29%22%2F%3E%20%3Cpath%20d%3D%22M16.8%209.6%20C16.8%2012.4%2016.4%2013.2%2016.6%2015.4%20L23.4%2015.4%20C23.6%2013.2%2023.2%2012.4%2023.2%209.6%20Z%22%20fill%3D%22%231a6e55%22%20stroke%3D%22%23e2fbee%22%20stroke-opacity%3D%22.45%22%20stroke-width%3D%22.8%22%2F%3E%20%3Cellipse%20cx%3D%2220%22%20cy%3D%229.4%22%20rx%3D%224.5%22%20ry%3D%221.9%22%20fill%3D%22%230c3a2e%22%20stroke%3D%22%237cf0c0%22%20stroke-width%3D%221.1%22%2F%3E%20%3Cellipse%20cx%3D%2220%22%20cy%3D%229.6%22%20rx%3D%222.8%22%20ry%3D%221%22%20fill%3D%22%2303150f%22%2F%3E%20%3Cpath%20d%3D%22M16.2%2027.4%20C17.4%2023.4%2022.6%2023.4%2023.8%2027.4%22%20fill%3D%22none%22%20stroke%3D%22%23d9ffe9%22%20stroke-width%3D%22.9%22%20opacity%3D%22.5%22%2F%3E%20%3Cpath%20d%3D%22M13%2025%20C12.8%2022%2013.8%2020.6%2015%2019.8%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.75%22%20fill%3D%22none%22%2F%3E%20%3Ccircle%20cx%3D%2225.4%22%20cy%3D%2231%22%20r%3D%221%22%20fill%3D%22%23eafff3%22%20opacity%3D%22.6%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 0 3px rgba(140,240,195,.55));
+  animation: xh-ip-float 3.4s ease-in-out infinite, xh-bottle-glint 6.4s ease-in-out infinite;
+}
+html[data-xh-tex="xian"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: #0a1c22 !important;
+  background-image: linear-gradient(180deg, rgba(18,52,54,.98), rgba(8,22,26,.98)) !important;
+  border: 1px solid rgba(122,214,190,.55) !important;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(122,214,190,.14), 0 0 24px rgba(80,200,170,.22), inset 0 0 22px rgba(80,200,170,.08) !important;
+}
+html[data-xh-tex="xian"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 3; pointer-events: none; opacity: .92;
+  background-image:
+    radial-gradient(circle at 16% 44%, rgba(244,220,160,.92) 0 1.5px, rgba(244,220,160,.28) 2.4px, transparent 4.2px),
+    radial-gradient(circle at 71% 18%, rgba(176,238,218,.78) 0 1.05px, rgba(176,238,218,.2) 1.9px, transparent 3.2px),
+    radial-gradient(circle at 87% 72%, rgba(244,220,160,.82) 0 1.15px, rgba(244,220,160,.22) 2px, transparent 3.4px),
+    radial-gradient(circle at 41% 88%, rgba(176,238,218,.58) 0 .9px, rgba(176,238,218,.16) 1.7px, transparent 2.8px);
+  background-size: 100% 125px, 100% 155px, 100% 185px, 100% 215px;
+  background-repeat: repeat-y;
+  background-position: 0 0;
+  -webkit-mask-image: linear-gradient(to top, transparent 0%, rgba(0,0,0,.35) 9%, #000 24%, #000 72%, rgba(0,0,0,.35) 92%, transparent 100%);
+  mask-image: linear-gradient(to top, transparent 0%, rgba(0,0,0,.35) 9%, #000 24%, #000 72%, rgba(0,0,0,.35) 92%, transparent 100%);
+  animation: xh-ip-qi 11s linear infinite, xh-ip-qi-sway 7.3s ease-in-out infinite alternate;
+}
+html[data-xh-tex="xian"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: transparent !important;
+  background-image: linear-gradient(90deg, rgba(24,70,64,.95), rgba(10,30,34,.9)) !important;
+  color: #f4e3b0 !important;
+  border-bottom: 1px solid rgba(214,178,96,.55);
+  border-radius: 8px 8px 0 0 !important;
+  letter-spacing: 2.5px;
+  font-family: "KaiTi", "STKaiti", "SimSun", serif !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.6) !important;
+  padding-right: 30px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="xian"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="xian"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #bfe9dd !important;
+  font-family: "KaiTi", "STKaiti", "SimSun", serif !important;
+}
+html[data-xh-tex="xian"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+  content: ""; position: absolute; top: 3px; right: 7px; width: 22px; height: 22px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22gb%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%230d4234%22%2F%3E%3Cstop%20offset%3D%22.36%22%20stop-color%3D%22%232a9a6c%22%2F%3E%20%3Cstop%20offset%3D%22.58%22%20stop-color%3D%22%23a9f7d2%22%2F%3E%3Cstop%20offset%3D%22.8%22%20stop-color%3D%22%231e7a56%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230a2e24%22%2F%3E%20%3C%2FlinearGradient%3E%20%3CradialGradient%20id%3D%22gbg%22%20cx%3D%22.5%22%20cy%3D%22.56%22%20r%3D%22.55%22%3E%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e6fff2%22%20stop-opacity%3D%22.95%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%2362e0a8%22%20stop-opacity%3D%22.5%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23145040%22%20stop-opacity%3D%220%22%2F%3E%20%3C%2FradialGradient%3E%20%3C%2Fdefs%3E%20%3Cpath%20d%3D%22M16.6%2015.4%20C16.6%2017.8%2010.2%2019.4%2010.2%2026.2%20C10.2%2032.4%2014.4%2035.4%2020%2035.4%20C25.6%2035.4%2029.8%2032.4%2029.8%2026.2%20C29.8%2019.4%2023.4%2017.8%2023.4%2015.4%20Z%22%20fill%3D%22url%28%23gb%29%22%20stroke%3D%22%23e2fbee%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%22.9%22%2F%3E%20%3Cellipse%20cx%3D%2220%22%20cy%3D%2227.2%22%20rx%3D%227.2%22%20ry%3D%226.4%22%20fill%3D%22url%28%23gbg%29%22%2F%3E%20%3Cpath%20d%3D%22M16.8%209.6%20C16.8%2012.4%2016.4%2013.2%2016.6%2015.4%20L23.4%2015.4%20C23.6%2013.2%2023.2%2012.4%2023.2%209.6%20Z%22%20fill%3D%22%231a6e55%22%20stroke%3D%22%23e2fbee%22%20stroke-opacity%3D%22.45%22%20stroke-width%3D%22.8%22%2F%3E%20%3Cellipse%20cx%3D%2220%22%20cy%3D%229.4%22%20rx%3D%224.5%22%20ry%3D%221.9%22%20fill%3D%22%230c3a2e%22%20stroke%3D%22%237cf0c0%22%20stroke-width%3D%221.1%22%2F%3E%20%3Cellipse%20cx%3D%2220%22%20cy%3D%229.6%22%20rx%3D%222.8%22%20ry%3D%221%22%20fill%3D%22%2303150f%22%2F%3E%20%3Cpath%20d%3D%22M16.2%2027.4%20C17.4%2023.4%2022.6%2023.4%2023.8%2027.4%22%20fill%3D%22none%22%20stroke%3D%22%23d9ffe9%22%20stroke-width%3D%22.9%22%20opacity%3D%22.5%22%2F%3E%20%3Cpath%20d%3D%22M13%2025%20C12.8%2022%2013.8%2020.6%2015%2019.8%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.75%22%20fill%3D%22none%22%2F%3E%20%3Ccircle%20cx%3D%2225.4%22%20cy%3D%2231%22%20r%3D%221%22%20fill%3D%22%23eafff3%22%20opacity%3D%22.6%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 0 3px rgba(140,240,195,.55));
+  animation: xh-ip-float 3.4s ease-in-out infinite, xh-bottle-glint 6.4s ease-in-out infinite;
+}
+
+/* ── 大闹天宫 Wukong：宣纸底 + 朱红标题 + 石青藤黄 + 描金边 + 筋斗云徽章（1960s 上美影味） ── */
+html[data-xh-tex="wukong"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: #f3e2bd !important;
+  background-image:
+    radial-gradient(circle at 90% 12%, rgba(200,50,43,.13) 0 18%, transparent 19%),
+    radial-gradient(circle at 8% 92%, rgba(42,143,134,.14) 0 16%, transparent 17%),
+    linear-gradient(180deg, #f7e8c8, #ecd3a3) !important;
+  border: 2px solid #d9a441 !important;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(200,50,43,.35), 0 5px 0 rgba(0,0,0,.35), inset 0 0 0 2px rgba(255,255,255,.35) !important;
+}
+html[data-xh-tex="wukong"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="wukong"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #c0392b !important;
+  background-image: linear-gradient(180deg, #d0402f, #a3271d) !important;
+  color: #ffe9b0 !important;
+  border-bottom: 2px solid #d9a441;
+  border-radius: 9px 9px 0 0 !important;
+  letter-spacing: 2.5px;
+  font-family: "KaiTi", "STKaiti", "SimSun", serif !important;
+  text-shadow: 1px 1px 0 #6e1a12 !important;
+  padding-right: 30px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="wukong"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="wukong"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="wukong"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #4a2a1a !important;
+  font-family: "KaiTi", "STKaiti", "SimSun", serif !important;
+}
+html[data-xh-tex="wukong"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg, #e0a93c, #b9812a) !important;
+  background-color: #d8a038 !important;
+  color: #4a1c0c !important;
+  border: 1.5px solid #6e1a12 !important;
+  border-radius: 4px !important;
+  font-weight: 800 !important;
+  font-family: "KaiTi", "STKaiti", "SimSun", serif !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="wukong"] .lg-node .xh-tp-foot { color: #6b4a2a !important; }
+html[data-xh-tex="wukong"] .lg-node[data-xh-family="1"] .bg-node-header::after {
+  content: ""; position: absolute; top: 4px; right: 7px; width: 23px; height: 19px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2036%22%3E%20%3Cpath%20d%3D%22M8%2027%20H38%20C43%2027%2044%2021%2040%2019%20C41%2014%2035%2011%2031%2014%20C29%208%2020%208%2018%2014%20C13%2011%207%2015%209%2020%20C4%2021%204%2027%208%2027%20Z%22%20fill%3D%22%23fff4d6%22%20stroke%3D%22%23b8862e%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%2F%3E%20%3Cpath%20d%3D%22M14%2022.5%20C14%2019.5%2018%2018.5%2019.5%2020.5%20M24%2021.5%20C24%2018.5%2029%2017.5%2030.5%2019.8%20M33%2020.5%20C33%2018.5%2036%2018%2037%2019.5%22%20stroke%3D%22%23c99b3f%22%20stroke-width%3D%221.5%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Cpath%20d%3D%22M8%2027%20C4%2029%202.5%2026%204.5%2024.2%22%20fill%3D%22none%22%20stroke%3D%22%23b8862e%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.35));
+  animation: xh-ip-float 3.6s ease-in-out infinite;
+}
+html[data-xh-tex="wukong"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: #f3e2bd !important;
+  background-image:
+    radial-gradient(circle at 90% 12%, rgba(200,50,43,.13) 0 18%, transparent 19%),
+    radial-gradient(circle at 8% 92%, rgba(42,143,134,.14) 0 16%, transparent 17%),
+    linear-gradient(180deg, #f7e8c8, #ecd3a3) !important;
+  border: 2px solid #d9a441 !important;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(200,50,43,.35), 0 5px 0 rgba(0,0,0,.35), inset 0 0 0 2px rgba(255,255,255,.35) !important;
+}
+html[data-xh-tex="wukong"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #c0392b !important;
+  background-image: linear-gradient(180deg, #d0402f, #a3271d) !important;
+  color: #ffe9b0 !important;
+  border-bottom: 2px solid #d9a441;
+  border-radius: 9px 9px 0 0 !important;
+  letter-spacing: 2.5px;
+  font-family: "KaiTi", "STKaiti", "SimSun", serif !important;
+  text-shadow: 1px 1px 0 #6e1a12 !important;
+  padding-right: 30px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="wukong"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="wukong"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #4a2a1a !important;
+  font-family: "KaiTi", "STKaiti", "SimSun", serif !important;
+}
+html[data-xh-tex="wukong"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+  content: ""; position: absolute; top: 4px; right: 7px; width: 23px; height: 19px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2036%22%3E%20%3Cpath%20d%3D%22M8%2027%20H38%20C43%2027%2044%2021%2040%2019%20C41%2014%2035%2011%2031%2014%20C29%208%2020%208%2018%2014%20C13%2011%207%2015%209%2020%20C4%2021%204%2027%208%2027%20Z%22%20fill%3D%22%23fff4d6%22%20stroke%3D%22%23b8862e%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%2F%3E%20%3Cpath%20d%3D%22M14%2022.5%20C14%2019.5%2018%2018.5%2019.5%2020.5%20M24%2021.5%20C24%2018.5%2029%2017.5%2030.5%2019.8%20M33%2020.5%20C33%2018.5%2036%2018%2037%2019.5%22%20stroke%3D%22%23c99b3f%22%20stroke-width%3D%221.5%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Cpath%20d%3D%22M8%2027%20C4%2029%202.5%2026%204.5%2024.2%22%20fill%3D%22none%22%20stroke%3D%22%23b8862e%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.35));
+  animation: xh-ip-float 3.6s ease-in-out infinite;
+}
+
+/* ── 海贼王 One Piece：红标题 + 金绳边 + 深海蓝底 + 草帽徽章 ── */
+html[data-xh-tex="pirate"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: #0b1f33 !important;
+  background-image: linear-gradient(180deg, #12314c 0%, #0a1d30 100%) !important;
+  border: 2px solid #d9a441 !important;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(217,164,65,.25), 0 5px 0 rgba(0,0,0,.38), inset 0 0 18px rgba(0,0,0,.35) !important;
+}
+html[data-xh-tex="pirate"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="pirate"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #8f1f17 !important;
+  background-image: linear-gradient(180deg, #c8372b, #8f1f17) !important;
+  color: #ffe9b5 !important;
+  border-bottom: 2px solid #d9a441;
+  border-radius: 8px 8px 0 0 !important;
+  letter-spacing: 1.2px;
+  text-shadow: 1px 1px 0 #5e130d !important;
+  padding-right: 32px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="pirate"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="pirate"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="pirate"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #f0e2c4 !important;
+}
+html[data-xh-tex="pirate"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg, #f0c35a, #c8902a) !important;
+  background-color: #d9a441 !important;
+  color: #4a1c0c !important;
+  border: 1.5px solid #6e4a12 !important;
+  border-radius: 5px !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="pirate"] .lg-node .xh-tp-foot { color: #e2cfa8 !important; }
+html[data-xh-tex="pirate"] .lg-node[data-xh-family="1"] .bg-node-header::after {
+  content: ""; position: absolute; top: 3px; right: 6px; width: 24px; height: 22px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2040%22%3E%20%3Cellipse%20cx%3D%2222%22%20cy%3D%2228%22%20rx%3D%2220%22%20ry%3D%228%22%20fill%3D%22%23f0c560%22%20stroke%3D%22%238a5a12%22%20stroke-width%3D%221.8%22%2F%3E%20%3Cpath%20d%3D%22M9%2026%20C9%2011%2035%2011%2035%2026%20Z%22%20fill%3D%22%23ffd97a%22%20stroke%3D%22%238a5a12%22%20stroke-width%3D%221.8%22%2F%3E%20%3Cpath%20d%3D%22M9.6%2022.2%20C14%2025.4%2030%2025.4%2034.4%2022.2%20L34.8%2026%20C30%2028.8%2014%2028.8%209.2%2026%20Z%22%20fill%3D%22%23d9342b%22%20stroke%3D%22%238e1b13%22%20stroke-width%3D%221.2%22%2F%3E%20%3Cellipse%20cx%3D%2221%22%20cy%3D%2216.5%22%20rx%3D%226.4%22%20ry%3D%222%22%20fill%3D%22%23fff%22%20opacity%3D%22.4%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.45));
+  transform-origin: 50% 90%;
+  animation: xh-ip-sway 3.8s ease-in-out infinite;
+}
+html[data-xh-tex="pirate"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: #0b1f33 !important;
+  background-image: linear-gradient(180deg, #12314c 0%, #0a1d30 100%) !important;
+  border: 2px solid #d9a441 !important;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(217,164,65,.25), 0 5px 0 rgba(0,0,0,.38), inset 0 0 18px rgba(0,0,0,.35) !important;
+}
+html[data-xh-tex="pirate"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #8f1f17 !important;
+  background-image: linear-gradient(180deg, #c8372b, #8f1f17) !important;
+  color: #ffe9b5 !important;
+  border-bottom: 2px solid #d9a441;
+  border-radius: 8px 8px 0 0 !important;
+  letter-spacing: 1.2px;
+  text-shadow: 1px 1px 0 #5e130d !important;
+  padding-right: 32px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="pirate"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="pirate"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #f0e2c4 !important;
+}
+html[data-xh-tex="pirate"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+  content: ""; position: absolute; top: 3px; right: 6px; width: 24px; height: 22px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2040%22%3E%20%3Cellipse%20cx%3D%2222%22%20cy%3D%2228%22%20rx%3D%2220%22%20ry%3D%228%22%20fill%3D%22%23f0c560%22%20stroke%3D%22%238a5a12%22%20stroke-width%3D%221.8%22%2F%3E%20%3Cpath%20d%3D%22M9%2026%20C9%2011%2035%2011%2035%2026%20Z%22%20fill%3D%22%23ffd97a%22%20stroke%3D%22%238a5a12%22%20stroke-width%3D%221.8%22%2F%3E%20%3Cpath%20d%3D%22M9.6%2022.2%20C14%2025.4%2030%2025.4%2034.4%2022.2%20L34.8%2026%20C30%2028.8%2014%2028.8%209.2%2026%20Z%22%20fill%3D%22%23d9342b%22%20stroke%3D%22%238e1b13%22%20stroke-width%3D%221.2%22%2F%3E%20%3Cellipse%20cx%3D%2221%22%20cy%3D%2216.5%22%20rx%3D%226.4%22%20ry%3D%222%22%20fill%3D%22%23fff%22%20opacity%3D%22.4%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.45));
+  transform-origin: 50% 90%;
+  animation: xh-ip-sway 3.8s ease-in-out infinite;
+}
+
+/* ── 火影忍者 Naruto：橙标题 + 深蓝忍服底 + 橙光描边 + 木叶护额徽章 ── */
+html[data-xh-tex="naruto"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: #101a2c !important;
+  background-image: linear-gradient(180deg, #17233a 0%, #0d1525 100%) !important;
+  border: 1.5px solid #ff9a2e !important;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(255,154,46,.28), 0 0 20px rgba(255,120,20,.24), inset 0 0 18px rgba(60,100,190,.16) !important;
+}
+html[data-xh-tex="naruto"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="naruto"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #e0680f !important;
+  background-image: linear-gradient(180deg, #ff9d33, #e0680f) !important;
+  color: #231405 !important;
+  border-bottom: 1.5px solid #7a3a08;
+  border-radius: 8px 8px 0 0 !important;
+  letter-spacing: 1.6px;
+  text-shadow: 0 1px 0 rgba(255,220,160,.5) !important;
+  padding-right: 32px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="naruto"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="naruto"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="naruto"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #e6ecf5 !important;
+}
+html[data-xh-tex="naruto"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg, #ffab45, #d96a10) !important;
+  background-color: #f07a1a !important;
+  color: #231405 !important;
+  border: 1px solid #8a4308 !important;
+  border-radius: 4px !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="naruto"] .lg-node .xh-tp-foot { color: #dbe4f2 !important; }
+html[data-xh-tex="naruto"] .lg-node[data-xh-family="1"] .bg-node-header::after {
+  content: ""; position: absolute; top: 3px; right: 6px; width: 24px; height: 24px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2044%22%3E%20%3Crect%20x%3D%222%22%20y%3D%2214%22%20width%3D%2240%22%20height%3D%2216%22%20rx%3D%224%22%20fill%3D%22%231b3f7a%22%20stroke%3D%22%230e274c%22%20stroke-width%3D%221.4%22%2F%3E%20%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%2222%22%20height%3D%2220%22%20rx%3D%223%22%20fill%3D%22%23cdd6dc%22%20stroke%3D%22%235a6773%22%20stroke-width%3D%221.5%22%2F%3E%20%3Crect%20x%3D%2214%22%20y%3D%2214%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%222%22%20fill%3D%22none%22%20stroke%3D%22%2397a4ae%22%20stroke-width%3D%221%22%2F%3E%20%3Cpath%20d%3D%22M22%2026%20C18%2026%2016%2022.4%2017.8%2019.6%20C19.8%2016.8%2024.4%2016.8%2026.2%2019.4%20C27.6%2021.8%2026.2%2024.6%2023.8%2025.2%22%20fill%3D%22none%22%20stroke%3D%22%233a444e%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Cpath%20d%3D%22M23.8%2025.2%20C23.2%2027%2021.6%2027.8%2019.4%2027.4%22%20fill%3D%22none%22%20stroke%3D%22%233a444e%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Ccircle%20cx%3D%2215.4%22%20cy%3D%2215.4%22%20r%3D%221%22%20fill%3D%22%237c8994%22%2F%3E%3Ccircle%20cx%3D%2228.6%22%20cy%3D%2215.4%22%20r%3D%221%22%20fill%3D%22%237c8994%22%2F%3E%20%3Ccircle%20cx%3D%2215.4%22%20cy%3D%2228.6%22%20r%3D%221%22%20fill%3D%22%237c8994%22%2F%3E%3Ccircle%20cx%3D%2228.6%22%20cy%3D%2228.6%22%20r%3D%221%22%20fill%3D%22%237c8994%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.4));
+  animation: xh-ip-float 3.2s ease-in-out infinite;
+}
+html[data-xh-tex="naruto"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: #101a2c !important;
+  background-image: linear-gradient(180deg, #17233a 0%, #0d1525 100%) !important;
+  border: 1.5px solid #ff9a2e !important;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(255,154,46,.28), 0 0 20px rgba(255,120,20,.24), inset 0 0 18px rgba(60,100,190,.16) !important;
+}
+html[data-xh-tex="naruto"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #e0680f !important;
+  background-image: linear-gradient(180deg, #ff9d33, #e0680f) !important;
+  color: #231405 !important;
+  border-bottom: 1.5px solid #7a3a08;
+  border-radius: 8px 8px 0 0 !important;
+  letter-spacing: 1.6px;
+  text-shadow: 0 1px 0 rgba(255,220,160,.5) !important;
+  padding-right: 32px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="naruto"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="naruto"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #e6ecf5 !important;
+}
+html[data-xh-tex="naruto"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+  content: ""; position: absolute; top: 3px; right: 6px; width: 24px; height: 24px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2044%22%3E%20%3Crect%20x%3D%222%22%20y%3D%2214%22%20width%3D%2240%22%20height%3D%2216%22%20rx%3D%224%22%20fill%3D%22%231b3f7a%22%20stroke%3D%22%230e274c%22%20stroke-width%3D%221.4%22%2F%3E%20%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%2222%22%20height%3D%2220%22%20rx%3D%223%22%20fill%3D%22%23cdd6dc%22%20stroke%3D%22%235a6773%22%20stroke-width%3D%221.5%22%2F%3E%20%3Crect%20x%3D%2214%22%20y%3D%2214%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%222%22%20fill%3D%22none%22%20stroke%3D%22%2397a4ae%22%20stroke-width%3D%221%22%2F%3E%20%3Cpath%20d%3D%22M22%2026%20C18%2026%2016%2022.4%2017.8%2019.6%20C19.8%2016.8%2024.4%2016.8%2026.2%2019.4%20C27.6%2021.8%2026.2%2024.6%2023.8%2025.2%22%20fill%3D%22none%22%20stroke%3D%22%233a444e%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Cpath%20d%3D%22M23.8%2025.2%20C23.2%2027%2021.6%2027.8%2019.4%2027.4%22%20fill%3D%22none%22%20stroke%3D%22%233a444e%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Ccircle%20cx%3D%2215.4%22%20cy%3D%2215.4%22%20r%3D%221%22%20fill%3D%22%237c8994%22%2F%3E%3Ccircle%20cx%3D%2228.6%22%20cy%3D%2215.4%22%20r%3D%221%22%20fill%3D%22%237c8994%22%2F%3E%20%3Ccircle%20cx%3D%2215.4%22%20cy%3D%2228.6%22%20r%3D%221%22%20fill%3D%22%237c8994%22%2F%3E%3Ccircle%20cx%3D%2228.6%22%20cy%3D%2228.6%22%20r%3D%221%22%20fill%3D%22%237c8994%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.4));
+  animation: xh-ip-float 3.2s ease-in-out infinite;
+}
+
+/* ── 龙珠 Dragon Ball：橙黄气焰底 + 蓝斜体标题 + 四星龙珠徽章 ── */
+html[data-xh-tex="dbz"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: #ff9a2b !important;
+  background-image: linear-gradient(180deg, #ffb43f 0%, #ff8f20 100%) !important;
+  border: 2px solid #16233f !important;
+  border-radius: 10px;
+  box-shadow: 0 4px 0 rgba(0,0,0,.35), inset 0 0 0 2px rgba(255,255,255,.25) !important;
+}
+html[data-xh-tex="dbz"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="dbz"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #1c57a8 !important;
+  background-image: linear-gradient(180deg, #3f8ee0, #1c57a8) !important;
+  color: #ffe14d !important;
+  border-bottom: 2px solid #16233f;
+  border-radius: 8px 8px 0 0 !important;
+  letter-spacing: 1.2px;
+  font-style: italic;
+  text-shadow: 1px 1px 0 #102f63 !important;
+  padding-right: 32px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="dbz"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="dbz"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="dbz"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #2a1a08 !important;
+  font-weight: 600;
+}
+html[data-xh-tex="dbz"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg, #2f72c9, #1c57a8) !important;
+  background-color: #1c57a8 !important;
+  color: #ffe14d !important;
+  border: 2px solid #16233f !important;
+  border-radius: 5px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 0 #16233f !important;
+}
+html[data-xh-tex="dbz"] .lg-node .xh-tp-foot { color: #3a2008 !important; }
+html[data-xh-tex="dbz"] .lg-node[data-xh-family="1"] .bg-node-header::after {
+  content: ""; position: absolute; top: 3px; right: 6px; width: 24px; height: 24px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%20%3Cdefs%3E%3CradialGradient%20id%3D%22g%22%20cx%3D%2235%25%22%20cy%3D%2230%25%22%20r%3D%2278%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff0a8%22%2F%3E%3Cstop%20offset%3D%22.42%22%20stop-color%3D%22%23ffb42e%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23dd6208%22%2F%3E%3C%2FradialGradient%3E%3C%2Fdefs%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2216%22%20fill%3D%22url%28%23g%29%22%20stroke%3D%22%238a3706%22%20stroke-width%3D%221.6%22%2F%3E%20%3Cellipse%20cx%3D%2214%22%20cy%3D%2212%22%20rx%3D%225.6%22%20ry%3D%223%22%20fill%3D%22%23fff%22%20opacity%3D%22.55%22%20transform%3D%22rotate%28-25%2014%2012%29%22%2F%3E%20%3Cpath%20transform%3D%22translate%2815%2C15%29%20scale%28.42%29%22%20d%3D%22M0%2C-9%20L2.6%2C-2.8%209%2C-2.8%204%2C1.6%205.9%2C8.3%200%2C4.4%20-5.9%2C8.3%20-4%2C1.6%20-9%2C-2.8%20-2.6%2C-2.8Z%22%20fill%3D%22%23b81b10%22%2F%3E%3Cpath%20transform%3D%22translate%2825%2C16%29%20scale%28.42%29%22%20d%3D%22M0%2C-9%20L2.6%2C-2.8%209%2C-2.8%204%2C1.6%205.9%2C8.3%200%2C4.4%20-5.9%2C8.3%20-4%2C1.6%20-9%2C-2.8%20-2.6%2C-2.8Z%22%20fill%3D%22%23b81b10%22%2F%3E%3Cpath%20transform%3D%22translate%2816.5%2C25.5%29%20scale%28.42%29%22%20d%3D%22M0%2C-9%20L2.6%2C-2.8%209%2C-2.8%204%2C1.6%205.9%2C8.3%200%2C4.4%20-5.9%2C8.3%20-4%2C1.6%20-9%2C-2.8%20-2.6%2C-2.8Z%22%20fill%3D%22%23b81b10%22%2F%3E%3Cpath%20transform%3D%22translate%2826%2C24%29%20scale%28.42%29%22%20d%3D%22M0%2C-9%20L2.6%2C-2.8%209%2C-2.8%204%2C1.6%205.9%2C8.3%200%2C4.4%20-5.9%2C8.3%20-4%2C1.6%20-9%2C-2.8%20-2.6%2C-2.8Z%22%20fill%3D%22%23b81b10%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.4));
+  animation: xh-ip-float 3.1s ease-in-out infinite;
+}
+html[data-xh-tex="dbz"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: #ff9a2b !important;
+  background-image: linear-gradient(180deg, #ffb43f 0%, #ff8f20 100%) !important;
+  border: 2px solid #16233f !important;
+  border-radius: 10px;
+  box-shadow: 0 4px 0 rgba(0,0,0,.35), inset 0 0 0 2px rgba(255,255,255,.25) !important;
+}
+html[data-xh-tex="dbz"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #1c57a8 !important;
+  background-image: linear-gradient(180deg, #3f8ee0, #1c57a8) !important;
+  color: #ffe14d !important;
+  border-bottom: 2px solid #16233f;
+  border-radius: 8px 8px 0 0 !important;
+  letter-spacing: 1.2px;
+  font-style: italic;
+  text-shadow: 1px 1px 0 #102f63 !important;
+  padding-right: 32px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="dbz"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="dbz"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #2a1a08 !important;
+  font-weight: 600;
+}
+html[data-xh-tex="dbz"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+  content: ""; position: absolute; top: 3px; right: 6px; width: 24px; height: 24px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%20%3Cdefs%3E%3CradialGradient%20id%3D%22g%22%20cx%3D%2235%25%22%20cy%3D%2230%25%22%20r%3D%2278%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff0a8%22%2F%3E%3Cstop%20offset%3D%22.42%22%20stop-color%3D%22%23ffb42e%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23dd6208%22%2F%3E%3C%2FradialGradient%3E%3C%2Fdefs%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2216%22%20fill%3D%22url%28%23g%29%22%20stroke%3D%22%238a3706%22%20stroke-width%3D%221.6%22%2F%3E%20%3Cellipse%20cx%3D%2214%22%20cy%3D%2212%22%20rx%3D%225.6%22%20ry%3D%223%22%20fill%3D%22%23fff%22%20opacity%3D%22.55%22%20transform%3D%22rotate%28-25%2014%2012%29%22%2F%3E%20%3Cpath%20transform%3D%22translate%2815%2C15%29%20scale%28.42%29%22%20d%3D%22M0%2C-9%20L2.6%2C-2.8%209%2C-2.8%204%2C1.6%205.9%2C8.3%200%2C4.4%20-5.9%2C8.3%20-4%2C1.6%20-9%2C-2.8%20-2.6%2C-2.8Z%22%20fill%3D%22%23b81b10%22%2F%3E%3Cpath%20transform%3D%22translate%2825%2C16%29%20scale%28.42%29%22%20d%3D%22M0%2C-9%20L2.6%2C-2.8%209%2C-2.8%204%2C1.6%205.9%2C8.3%200%2C4.4%20-5.9%2C8.3%20-4%2C1.6%20-9%2C-2.8%20-2.6%2C-2.8Z%22%20fill%3D%22%23b81b10%22%2F%3E%3Cpath%20transform%3D%22translate%2816.5%2C25.5%29%20scale%28.42%29%22%20d%3D%22M0%2C-9%20L2.6%2C-2.8%209%2C-2.8%204%2C1.6%205.9%2C8.3%200%2C4.4%20-5.9%2C8.3%20-4%2C1.6%20-9%2C-2.8%20-2.6%2C-2.8Z%22%20fill%3D%22%23b81b10%22%2F%3E%3Cpath%20transform%3D%22translate%2826%2C24%29%20scale%28.42%29%22%20d%3D%22M0%2C-9%20L2.6%2C-2.8%209%2C-2.8%204%2C1.6%205.9%2C8.3%200%2C4.4%20-5.9%2C8.3%20-4%2C1.6%20-9%2C-2.8%20-2.6%2C-2.8Z%22%20fill%3D%22%23b81b10%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.4));
+  animation: xh-ip-float 3.1s ease-in-out infinite;
+}
+
+/* ── 宝可梦 Pokémon：精灵球红白分色 + 亮黄按钮 + 白净节点体 + 精灵球徽章 ── */
+html[data-xh-tex="poke"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: #f6f8fc !important;
+  background-image: linear-gradient(180deg, #ffffff 0%, #f2f6fb 100%) !important;
+  border: 2.5px solid #1f2a3a !important;
+  border-radius: 12px;
+  box-shadow: 0 4px 0 rgba(20,35,60,.35) !important;
+}
+html[data-xh-tex="poke"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="poke"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #c9291e !important;
+  background-image: linear-gradient(180deg, #ef4136, #c9291e) !important;
+  color: #fff !important;
+  border-bottom: 2.5px solid #1f2a3a;
+  border-radius: 8px 8px 0 0 !important;
+  letter-spacing: 1px;
+  text-shadow: 1px 1px 0 #8e1a13 !important;
+  padding-right: 30px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="poke"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="poke"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="poke"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #243a5e !important;
+  font-weight: 600;
+}
+html[data-xh-tex="poke"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: #ffcb05 !important;
+  color: #203a8a !important;
+  border: 2px solid #1f2a3a !important;
+  border-radius: 7px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 0 #1f2a3a !important;
+}
+html[data-xh-tex="poke"] .lg-node .xh-tp-foot { color: #243a5e !important; }
+html[data-xh-tex="poke"] .lg-node[data-xh-family="1"] .bg-node-header::after {
+  content: ""; position: absolute; top: 3px; right: 6px; width: 22px; height: 22px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff6a5e%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23d9271c%22%2F%3E%3C%2FlinearGradient%3E%3CclipPath%20id%3D%22c%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2215.5%22%2F%3E%3C%2FclipPath%3E%3C%2Fdefs%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2215.5%22%20fill%3D%22%23f7f9fc%22%2F%3E%20%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2234%22%20height%3D%2217%22%20fill%3D%22url%28%23g%29%22%20clip-path%3D%22url%28%23c%29%22%2F%3E%20%3Crect%20x%3D%223%22%20y%3D%2217.2%22%20width%3D%2234%22%20height%3D%225.6%22%20fill%3D%22%2320293a%22%20clip-path%3D%22url%28%23c%29%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%226.2%22%20fill%3D%22%2320293a%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%224.2%22%20fill%3D%22%23f7f9fc%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%222.4%22%20fill%3D%22%23e8eef5%22%20stroke%3D%22%2320293a%22%20stroke-width%3D%221.2%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2215.5%22%20fill%3D%22none%22%20stroke%3D%22%2320293a%22%20stroke-width%3D%222.2%22%2F%3E%20%3Cellipse%20cx%3D%2214%22%20cy%3D%2210%22%20rx%3D%226%22%20ry%3D%222.4%22%20fill%3D%22%23fff%22%20opacity%3D%22.45%22%20transform%3D%22rotate%28-28%2014%2010%29%22%20clip-path%3D%22url%28%23c%29%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.35));
+  animation: xh-ip-float 2.9s ease-in-out infinite;
+}
+html[data-xh-tex="poke"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: #f6f8fc !important;
+  background-image: linear-gradient(180deg, #ffffff 0%, #f2f6fb 100%) !important;
+  border: 2.5px solid #1f2a3a !important;
+  border-radius: 12px;
+  box-shadow: 0 4px 0 rgba(20,35,60,.35) !important;
+}
+html[data-xh-tex="poke"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #c9291e !important;
+  background-image: linear-gradient(180deg, #ef4136, #c9291e) !important;
+  color: #fff !important;
+  border-bottom: 2.5px solid #1f2a3a;
+  border-radius: 8px 8px 0 0 !important;
+  letter-spacing: 1px;
+  text-shadow: 1px 1px 0 #8e1a13 !important;
+  padding-right: 30px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="poke"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="poke"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #243a5e !important;
+  font-weight: 600;
+}
+html[data-xh-tex="poke"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+  content: ""; position: absolute; top: 3px; right: 6px; width: 22px; height: 22px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff6a5e%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23d9271c%22%2F%3E%3C%2FlinearGradient%3E%3CclipPath%20id%3D%22c%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2215.5%22%2F%3E%3C%2FclipPath%3E%3C%2Fdefs%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2215.5%22%20fill%3D%22%23f7f9fc%22%2F%3E%20%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2234%22%20height%3D%2217%22%20fill%3D%22url%28%23g%29%22%20clip-path%3D%22url%28%23c%29%22%2F%3E%20%3Crect%20x%3D%223%22%20y%3D%2217.2%22%20width%3D%2234%22%20height%3D%225.6%22%20fill%3D%22%2320293a%22%20clip-path%3D%22url%28%23c%29%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%226.2%22%20fill%3D%22%2320293a%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%224.2%22%20fill%3D%22%23f7f9fc%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%222.4%22%20fill%3D%22%23e8eef5%22%20stroke%3D%22%2320293a%22%20stroke-width%3D%221.2%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2215.5%22%20fill%3D%22none%22%20stroke%3D%22%2320293a%22%20stroke-width%3D%222.2%22%2F%3E%20%3Cellipse%20cx%3D%2214%22%20cy%3D%2210%22%20rx%3D%226%22%20ry%3D%222.4%22%20fill%3D%22%23fff%22%20opacity%3D%22.45%22%20transform%3D%22rotate%28-28%2014%2010%29%22%20clip-path%3D%22url%28%23c%29%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.35));
+  animation: xh-ip-float 2.9s ease-in-out infinite;
+}
+
+/* ── 鬼灭之刃 Kimetsu：绿黑市松格纹节点体 + 水青发光 + 朱红描边 + 日轮刀徽章 ── */
+html[data-xh-tex="kny"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: #121c1c !important;
+  background-image: repeating-conic-gradient(#111c1c 0 25%, #192b29 0 50%) !important;
+  background-size: 14px 14px !important;
+  border: 1.5px solid #2b8f7c !important;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px rgba(43,143,124,.3), 0 0 22px rgba(60,200,180,.2), inset 0 0 0 1px rgba(0,0,0,.4) !important;
+}
+html[data-xh-tex="kny"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="kny"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #1f5a4c !important;
+  background-image: linear-gradient(90deg, #14312e 0%, #1f5a4c 50%, #14312e 100%) !important;
+  color: #eafff8 !important;
+  border-bottom: 1.5px solid #d94b3a;
+  border-radius: 6px 6px 0 0 !important;
+  letter-spacing: 2.2px;
+  text-shadow: 0 0 8px rgba(120,230,210,.55) !important;
+  padding-right: 30px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="kny"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="kny"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="kny"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #c8ece3 !important;
+}
+html[data-xh-tex="kny"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: linear-gradient(180deg, #2b8f7c, #1c5f55) !important;
+  background-color: #2b8f7c !important;
+  color: #eafff8 !important;
+  border: 1px solid #7ce0cf !important;
+  border-radius: 4px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 8px rgba(60,200,180,.3) !important;
+}
+html[data-xh-tex="kny"] .lg-node .xh-tp-foot { color: #a8ded3 !important; }
+html[data-xh-tex="kny"] .lg-node[data-xh-family="1"] .bg-node-header::after {
+  content: ""; position: absolute; top: 3px; right: 6px; width: 23px; height: 23px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2044%22%3E%20%3Cg%20transform%3D%22rotate%28-40%2022%2022%29%22%3E%20%3Crect%20x%3D%2221.5%22%20y%3D%2219%22%20width%3D%2219%22%20height%3D%225.2%22%20rx%3D%221.2%22%20fill%3D%22%2316181b%22%20stroke%3D%22%23000%22%20stroke-width%3D%221%22%2F%3E%20%3Crect%20x%3D%2223.5%22%20y%3D%2221.2%22%20width%3D%2215.5%22%20height%3D%221.5%22%20fill%3D%22%23d9432f%22%20opacity%3D%22.9%22%2F%3E%20%3Crect%20x%3D%2211.5%22%20y%3D%2219.3%22%20width%3D%2210%22%20height%3D%224.4%22%20rx%3D%221.6%22%20fill%3D%22%232b2f33%22%2F%3E%20%3Ccircle%20cx%3D%2221.4%22%20cy%3D%2221.6%22%20r%3D%224.6%22%20fill%3D%22%230f1214%22%20stroke%3D%22%23d9a441%22%20stroke-width%3D%221.8%22%2F%3E%20%3Crect%20x%3D%229.4%22%20y%3D%2219.6%22%20width%3D%224%22%20height%3D%223.8%22%20rx%3D%221.2%22%20fill%3D%22%23d9a441%22%2F%3E%20%3C%2Fg%3E%20%3Cpath%20d%3D%22M5%2036%20C8%2032%2012%2037%2016%2033%20M30%2038%20C33%2034%2037%2038%2040%2035%22%20stroke%3D%22%238ce6da%22%20stroke-width%3D%221.4%22%20fill%3D%22none%22%20opacity%3D%22.75%22%20stroke-linecap%3D%22round%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 0 3px rgba(120,230,210,.45));
+}
+html[data-xh-tex="kny"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: #121c1c !important;
+  background-image: repeating-conic-gradient(#111c1c 0 25%, #192b29 0 50%) !important;
+  background-size: 14px 14px !important;
+  border: 1.5px solid #2b8f7c !important;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px rgba(43,143,124,.3), 0 0 22px rgba(60,200,180,.2), inset 0 0 0 1px rgba(0,0,0,.4) !important;
+}
+html[data-xh-tex="kny"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #1f5a4c !important;
+  background-image: linear-gradient(90deg, #14312e 0%, #1f5a4c 50%, #14312e 100%) !important;
+  color: #eafff8 !important;
+  border-bottom: 1.5px solid #d94b3a;
+  border-radius: 6px 6px 0 0 !important;
+  letter-spacing: 2.2px;
+  text-shadow: 0 0 8px rgba(120,230,210,.55) !important;
+  padding-right: 30px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="kny"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="kny"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #c8ece3 !important;
+}
+html[data-xh-tex="kny"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+  content: ""; position: absolute; top: 3px; right: 6px; width: 23px; height: 23px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2044%22%3E%20%3Cg%20transform%3D%22rotate%28-40%2022%2022%29%22%3E%20%3Crect%20x%3D%2221.5%22%20y%3D%2219%22%20width%3D%2219%22%20height%3D%225.2%22%20rx%3D%221.2%22%20fill%3D%22%2316181b%22%20stroke%3D%22%23000%22%20stroke-width%3D%221%22%2F%3E%20%3Crect%20x%3D%2223.5%22%20y%3D%2221.2%22%20width%3D%2215.5%22%20height%3D%221.5%22%20fill%3D%22%23d9432f%22%20opacity%3D%22.9%22%2F%3E%20%3Crect%20x%3D%2211.5%22%20y%3D%2219.3%22%20width%3D%2210%22%20height%3D%224.4%22%20rx%3D%221.6%22%20fill%3D%22%232b2f33%22%2F%3E%20%3Ccircle%20cx%3D%2221.4%22%20cy%3D%2221.6%22%20r%3D%224.6%22%20fill%3D%22%230f1214%22%20stroke%3D%22%23d9a441%22%20stroke-width%3D%221.8%22%2F%3E%20%3Crect%20x%3D%229.4%22%20y%3D%2219.6%22%20width%3D%224%22%20height%3D%223.8%22%20rx%3D%221.2%22%20fill%3D%22%23d9a441%22%2F%3E%20%3C%2Fg%3E%20%3Cpath%20d%3D%22M5%2036%20C8%2032%2012%2037%2016%2033%20M30%2038%20C33%2034%2037%2038%2040%2035%22%20stroke%3D%22%238ce6da%22%20stroke-width%3D%221.4%22%20fill%3D%22none%22%20opacity%3D%22.75%22%20stroke-linecap%3D%22round%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 0 3px rgba(120,230,210,.45));
+}
+
+/* ── 猫和老鼠 Tom & Jerry：奶油纸底 + 歪扭圆角 + 砖红标题 + 奶酪徽章 ── */
+html[data-xh-tex="tj"] .lg-node[data-xh-family="1"] .bg-node-header {
+  position: relative;
+  background-color: #f5e5ba !important;
+  background-image: linear-gradient(180deg, #f8e9c0, #efd9a3) !important;
+  border: 2.5px solid #3b2318 !important;
+  border-radius: 15px 11px 16px 12px / 11px 15px 12px 16px !important;
+  box-shadow: 3px 4px 0 rgba(0,0,0,.4), inset 0 0 0 2px rgba(255,255,255,.4) !important;
+}
+html[data-xh-tex="tj"] .lg-node[data-xh-family="1"] .lg-node-header,
+html[data-xh-tex="tj"] .lg-node .lg-node-header.xh-family-header {
+  background-color: #a83420 !important;
+  background-image: linear-gradient(180deg, #cf4d33, #a83420) !important;
+  color: #fff3d6 !important;
+  border-bottom: 2.5px solid #3b2318;
+  border-radius: 11px 7px 0 0 / 7px 11px 0 0 !important;
+  letter-spacing: 1.2px;
+  text-shadow: 1px 1px 0 #6b1f12 !important;
+  padding-right: 30px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="tj"] .lg-node[data-xh-family="1"] .lg-node-header *,
+html[data-xh-tex="tj"] .lg-node .lg-node-header.xh-family-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="tj"] .lg-node[data-xh-family="1"] .bg-node-header .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #4a2a18 !important;
+  font-weight: 600;
+}
+html[data-xh-tex="tj"] .lg-node[data-xh-family="1"] .bg-node button {
+  background-image: none !important;
+  background-color: #cf4d33 !important;
+  color: #fff3d6 !important;
+  border: 2px solid #3b2318 !important;
+  border-radius: 9px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 0 #3b2318 !important;
+}
+html[data-xh-tex="tj"] .lg-node .xh-tp-foot { color: #6b4a2e !important; }
+html[data-xh-tex="tj"] .lg-node[data-xh-family="1"] .bg-node-header::after {
+  content: ""; position: absolute; top: 3px; right: 6px; width: 23px; height: 23px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2044%22%3E%20%3Cpath%20d%3D%22M6%2034%20L6%2022%20C6%2019%208%2017%2011%2015%20L36%2024%20C38%2025%2039%2027%2039%2029%20L39%2034%20C39%2036%2037%2037%2035%2037%20L10%2037%20C7.5%2037%206%2036%206%2034%20Z%22%20fill%3D%22%23f7c948%22%20stroke%3D%22%238a5a12%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%2F%3E%20%3Cpath%20d%3D%22M6%2022%20C6%2019%208%2017%2011%2015%20L36%2024%22%20fill%3D%22none%22%20stroke%3D%22%23d9a02a%22%20stroke-width%3D%221.4%22%2F%3E%20%3Cellipse%20cx%3D%2214%22%20cy%3D%2229.5%22%20rx%3D%223.4%22%20ry%3D%223.9%22%20fill%3D%22%23e0a92a%22%20stroke%3D%22%238a5a12%22%20stroke-width%3D%221%22%2F%3E%20%3Cellipse%20cx%3D%2224.5%22%20cy%3D%2232%22%20rx%3D%222.8%22%20ry%3D%223.1%22%20fill%3D%22%23e0a92a%22%20stroke%3D%22%238a5a12%22%20stroke-width%3D%221%22%2F%3E%20%3Cellipse%20cx%3D%2231%22%20cy%3D%2225.5%22%20rx%3D%222%22%20ry%3D%222.2%22%20fill%3D%22%23e0a92a%22%20stroke%3D%22%238a5a12%22%20stroke-width%3D%221%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2222%22%20r%3D%221.5%22%20fill%3D%22%23e0a92a%22%20stroke%3D%22%238a5a12%22%20stroke-width%3D%22.8%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.35));
+}
+html[data-xh-tex="tj"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  position: relative;
+  background-color: #f5e5ba !important;
+  background-image: linear-gradient(180deg, #f8e9c0, #efd9a3) !important;
+  border: 2.5px solid #3b2318 !important;
+  border-radius: 15px 11px 16px 12px / 11px 15px 12px 16px !important;
+  box-shadow: 3px 4px 0 rgba(0,0,0,.4), inset 0 0 0 2px rgba(255,255,255,.4) !important;
+}
+html[data-xh-tex="tj"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header {
+  background-color: #a83420 !important;
+  background-image: linear-gradient(180deg, #cf4d33, #a83420) !important;
+  color: #fff3d6 !important;
+  border-bottom: 2.5px solid #3b2318;
+  border-radius: 11px 7px 0 0 / 7px 11px 0 0 !important;
+  letter-spacing: 1.2px;
+  text-shadow: 1px 1px 0 #6b1f12 !important;
+  padding-right: 30px !important;
+  box-shadow: none !important;
+}
+html[data-xh-tex="tj"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * { color: inherit !important; text-shadow: inherit !important; }
+html[data-xh-tex="tj"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #4a2a18 !important;
+  font-weight: 600;
+}
+html[data-xh-tex="tj"][data-xh-gloss-scope="all"] .lg-node:not([data-xh-family="1"]) .bg-node-header::after {
+  content: ""; position: absolute; top: 3px; right: 6px; width: 23px; height: 23px; z-index: 6; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2044%22%3E%20%3Cpath%20d%3D%22M6%2034%20L6%2022%20C6%2019%208%2017%2011%2015%20L36%2024%20C38%2025%2039%2027%2039%2029%20L39%2034%20C39%2036%2037%2037%2035%2037%20L10%2037%20C7.5%2037%206%2036%206%2034%20Z%22%20fill%3D%22%23f7c948%22%20stroke%3D%22%238a5a12%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%2F%3E%20%3Cpath%20d%3D%22M6%2022%20C6%2019%208%2017%2011%2015%20L36%2024%22%20fill%3D%22none%22%20stroke%3D%22%23d9a02a%22%20stroke-width%3D%221.4%22%2F%3E%20%3Cellipse%20cx%3D%2214%22%20cy%3D%2229.5%22%20rx%3D%223.4%22%20ry%3D%223.9%22%20fill%3D%22%23e0a92a%22%20stroke%3D%22%238a5a12%22%20stroke-width%3D%221%22%2F%3E%20%3Cellipse%20cx%3D%2224.5%22%20cy%3D%2232%22%20rx%3D%222.8%22%20ry%3D%223.1%22%20fill%3D%22%23e0a92a%22%20stroke%3D%22%238a5a12%22%20stroke-width%3D%221%22%2F%3E%20%3Cellipse%20cx%3D%2231%22%20cy%3D%2225.5%22%20rx%3D%222%22%20ry%3D%222.2%22%20fill%3D%22%23e0a92a%22%20stroke%3D%22%238a5a12%22%20stroke-width%3D%221%22%2F%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2222%22%20r%3D%221.5%22%20fill%3D%22%23e0a92a%22%20stroke%3D%22%238a5a12%22%20stroke-width%3D%22.8%22%2F%3E%20%3C%2Fsvg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.35));
+}
+
+/* 动画 IP 组：遵守系统「减少动态效果」 */
+@media (prefers-reduced-motion: reduce) {
+  html[data-xh-tex="sponge"] .lg-node .bg-node-header::after,
+  html[data-xh-tex="iron"] .lg-node .bg-node-header::before,
+  html[data-xh-tex="iron"] .lg-node .bg-node-header::after,
+  html[data-xh-tex="xian"] .lg-node .bg-node-header::before,
+  html[data-xh-tex="xian"] .lg-node .bg-node-header::after,
+  html[data-xh-tex="wukong"] .lg-node .bg-node-header::after,
+  html[data-xh-tex="pirate"] .lg-node .bg-node-header::after,
+  html[data-xh-tex="naruto"] .lg-node .bg-node-header::after,
+  html[data-xh-tex="dbz"] .lg-node .bg-node-header::after,
+  html[data-xh-tex="poke"] .lg-node .bg-node-header::after { animation: none !important; }
+}
+
+/* ══ 2026-12-16 浅底质感打磨：统一裁切圆角（消除贴纸感黑影/露角）+ 内部输入区按主题换肤 ══ */
+html[data-xh-tex="cel"] .lg-node .bg-node-header,
+html[data-xh-tex="comic"] .lg-node .bg-node-header,
+html[data-xh-tex="paper"] .lg-node .bg-node-header,
+html[data-xh-tex="kawaii"] .lg-node .bg-node-header,
+html[data-xh-tex="sakura"] .lg-node .bg-node-header,
+html[data-xh-tex="poke"] .lg-node .bg-node-header,
+html[data-xh-tex="wukong"] .lg-node .bg-node-header,
+html[data-xh-tex="tj"] .lg-node .bg-node-header,
+html[data-xh-tex="sponge"] .lg-node .bg-node-header {
+  overflow: hidden !important;
+}
+html[data-xh-tex="cel"] .lg-node .lg-node-header,
+html[data-xh-tex="comic"] .lg-node .lg-node-header,
+html[data-xh-tex="kawaii"] .lg-node .lg-node-header {
+  border-radius: inherit !important;
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+/* 主题变量换肤：让节点内部输入框 / 提示词表 / 标签补全 / 预览等改用主题配色 */
+html[data-xh-tex="cel"] .lg-node .bg-node {
+  --secondary: #ffffff; --background: #ffd23f; --foreground: #1c1b26; --border: #101018; --muted: #6b6170; --xh-primary: #ff5c92;
+ --input: #ffffff; --muted-foreground: #6b6170; --node-border: #101018; --ring: #ff5c92;}
+html[data-xh-tex="comic"] .lg-node .bg-node {
+  --secondary: #fffdf5; --background: #ffd23f; --foreground: #141414; --border: #0b0b0b; --muted: #6f6650; --xh-primary: #ff5a4e;
+ --input: #fffdf5; --muted-foreground: #6f6650; --node-border: #0b0b0b; --ring: #ff5a4e;}
+html[data-xh-tex="paper"] .lg-node .bg-node {
+  --secondary: #fbf6ea; --background: #f6efdd; --foreground: #4a3a22; --border: #b89f76; --muted: #8a7458; --xh-primary: #b0894a;
+ --input: #fbf6ea; --muted-foreground: #8a7458; --node-border: #b89f76; --ring: #b0894a;}
+html[data-xh-tex="kawaii"] .lg-node .bg-node {
+  --secondary: #fff7fb; --background: #ffe3f1; --foreground: #8a4a6e; --border: #ffb0d4; --muted: #b97c9b; --xh-primary: #ff6fb0;
+ --input: #fff7fb; --muted-foreground: #b97c9b; --node-border: #ffb0d4; --ring: #ff6fb0;}
+html[data-xh-tex="sakura"] .lg-node .bg-node {
+  --secondary: #fffaf2; --background: #fbf3e6; --foreground: #4a2c2a; --border: #d9a7a0; --muted: #9a7a72; --xh-primary: #c94a42;
+ --input: #fffaf2; --muted-foreground: #9a7a72; --node-border: #d9a7a0; --ring: #c94a42;}
+html[data-xh-tex="poke"] .lg-node .bg-node {
+  --secondary: #ffffff; --background: #ffcb05; --foreground: #243a5e; --border: #1f2a3a; --muted: #5f7396; --xh-primary: #e3352a;
+ --input: #ffffff; --muted-foreground: #5f7396; --node-border: #1f2a3a; --ring: #e3352a;}
+html[data-xh-tex="wukong"] .lg-node .bg-node {
+  --secondary: #fbf1dc; --background: #f3e2bd; --foreground: #4a2a1a; --border: #b8862e; --muted: #8a6a4a; --xh-primary: #c0392b;
+ --input: #fbf1dc; --muted-foreground: #8a6a4a; --node-border: #b8862e; --ring: #c0392b;}
+html[data-xh-tex="tj"] .lg-node .bg-node {
+  --secondary: #fff8e6; --background: #f5e5ba; --foreground: #4a2a18; --border: #3b2318; --muted: #8a6a50; --xh-primary: #cf4d33;
+ --input: #fff8e6; --muted-foreground: #8a6a50; --node-border: #3b2318; --ring: #cf4d33;}
+html[data-xh-tex="sponge"] .lg-node .bg-node {
+  --secondary: #fffdf0; --background: #ffe14d; --foreground: #24334a; --border: #1b1b1b; --muted: #5f6e86; --xh-primary: #1a72b8;
+ --input: #fffdf0; --muted-foreground: #5f6e86; --node-border: #1b1b1b; --ring: #1a72b8;}
+
+/* 提示词输入框：由深灰塑料盒换成各主题的纸面/面板 + 主题描边 */
+html[data-xh-tex="cel"] .lg-node .bg-node .xh-tag-back {
+  background: #ffffff !important; border: 2px solid #101018 !important; border-radius: 8px !important; color: #1c1b26 !important;
+}
+html[data-xh-tex="comic"] .lg-node .bg-node .xh-tag-back {
+  background: #fffdf5 !important; border: 2px solid #0b0b0b !important; border-radius: 6px !important; color: #141414 !important;
+}
+html[data-xh-tex="paper"] .lg-node .bg-node .xh-tag-back {
+  background: #fbf6ea !important; border: 1px dashed #b89f76 !important; border-radius: 4px !important; color: #4a3a22 !important;
+}
+html[data-xh-tex="kawaii"] .lg-node .bg-node .xh-tag-back {
+  background: #fff7fb !important; border: 2px solid #ffb0d4 !important; border-radius: 14px !important; color: #8a4a6e !important;
+}
+html[data-xh-tex="sakura"] .lg-node .bg-node .xh-tag-back {
+  background: #fffaf2 !important; border: 1px solid #d9a7a0 !important; border-radius: 8px !important; color: #4a2c2a !important;
+}
+html[data-xh-tex="poke"] .lg-node .bg-node .xh-tag-back {
+  background: #ffffff !important; border: 2px solid #1f2a3a !important; border-radius: 8px !important; color: #243a5e !important;
+}
+html[data-xh-tex="wukong"] .lg-node .bg-node .xh-tag-back {
+  background: #fbf1dc !important; border: 1.5px solid #b8862e !important; border-radius: 5px !important; color: #4a2a1a !important;
+}
+html[data-xh-tex="tj"] .lg-node .bg-node .xh-tag-back {
+  background: #fff8e6 !important; border: 2px solid #3b2318 !important; border-radius: 12px !important; color: #4a2a18 !important;
+}
+html[data-xh-tex="sponge"] .lg-node .bg-node .xh-tag-back {
+  background: #fffdf0 !important; border: 2px solid #1b1b1b !important; border-radius: 10px !important; color: #24334a !important;
+}
+
+
+/* ══ 2026-12-16 浅底交互态修复：官方组件悬停用 hover:bg-accent / --accent（深色 #313235），
+   浅底节点上悬停值选择按钮会变成深灰块、深色字看不清（用户 12-16 截图反馈）。
+   按主题把 hover/组件 hover 令牌换成浅色高亮，并柔化官方四角 resize 手柄的灰线。 ══ */
+html[data-xh-tex="cel"] .lg-node .bg-node {
+  --accent: #ffe4ee; --accent-foreground: #1c1b26;
+  --content-hover-bg: #ffe4ee; --secondary-background-hover: #ffe4ee;
+  --secondary-background: #ffffff;
+  --component-node-widget-background-hovered: #ffe4ee;
+}
+html[data-xh-tex="cel"] .lg-node .absolute.z-30.size-5 { color: #8d8496 !important; }
+html[data-xh-tex="comic"] .lg-node .bg-node {
+  --accent: #ffe8dd; --accent-foreground: #141414;
+  --content-hover-bg: #ffe8dd; --secondary-background-hover: #ffe8dd;
+  --secondary-background: #fffdf5;
+  --component-node-widget-background-hovered: #ffe8dd;
+}
+html[data-xh-tex="comic"] .lg-node .absolute.z-30.size-5 { color: #7d7460 !important; }
+html[data-xh-tex="paper"] .lg-node .bg-node {
+  --accent: #f2e8d4; --accent-foreground: #4a3a22;
+  --content-hover-bg: #f2e8d4; --secondary-background-hover: #f2e8d4;
+  --secondary-background: #fbf6ea;
+  --component-node-widget-background-hovered: #f2e8d4;
+}
+html[data-xh-tex="paper"] .lg-node .absolute.z-30.size-5 { color: #b89f76 !important; }
+html[data-xh-tex="kawaii"] .lg-node .bg-node {
+  --accent: #ffe6f3; --accent-foreground: #8a4a6e;
+  --content-hover-bg: #ffe6f3; --secondary-background-hover: #ffe6f3;
+  --secondary-background: #fff7fb;
+  --component-node-widget-background-hovered: #ffe6f3;
+}
+html[data-xh-tex="kawaii"] .lg-node .absolute.z-30.size-5 { color: #d98cb7 !important; }
+html[data-xh-tex="sakura"] .lg-node .bg-node {
+  --accent: #fbe6e2; --accent-foreground: #4a2c2a;
+  --content-hover-bg: #fbe6e2; --secondary-background-hover: #fbe6e2;
+  --secondary-background: #fffaf2;
+  --component-node-widget-background-hovered: #fbe6e2;
+}
+html[data-xh-tex="sakura"] .lg-node .absolute.z-30.size-5 { color: #c9a29c !important; }
+html[data-xh-tex="poke"] .lg-node .bg-node {
+  --accent: #fff1bf; --accent-foreground: #243a5e;
+  --content-hover-bg: #fff1bf; --secondary-background-hover: #fff1bf;
+  --secondary-background: #ffffff;
+  --component-node-widget-background-hovered: #fff1bf;
+}
+html[data-xh-tex="poke"] .lg-node .absolute.z-30.size-5 { color: #8fa3c4 !important; }
+html[data-xh-tex="wukong"] .lg-node .bg-node {
+  --accent: #f7e7c7; --accent-foreground: #4a2a1a;
+  --content-hover-bg: #f7e7c7; --secondary-background-hover: #f7e7c7;
+  --secondary-background: #fbf1dc;
+  --component-node-widget-background-hovered: #f7e7c7;
+}
+html[data-xh-tex="wukong"] .lg-node .absolute.z-30.size-5 { color: #b08a52 !important; }
+html[data-xh-tex="tj"] .lg-node .bg-node {
+  --accent: #f7e9c5; --accent-foreground: #4a2a18;
+  --content-hover-bg: #f7e9c5; --secondary-background-hover: #f7e9c5;
+  --secondary-background: #fff8e6;
+  --component-node-widget-background-hovered: #f7e9c5;
+}
+html[data-xh-tex="tj"] .lg-node .absolute.z-30.size-5 { color: #a07a5c !important; }
+html[data-xh-tex="sponge"] .lg-node .bg-node {
+  --accent: #d9f1ff; --accent-foreground: #24334a;
+  --content-hover-bg: #d9f1ff; --secondary-background-hover: #d9f1ff;
+  --secondary-background: #fffdf0;
+  --component-node-widget-background-hovered: #d9f1ff;
+}
+html[data-xh-tex="sponge"] .lg-node .absolute.z-30.size-5 { color: #6f9ec4 !important; }
+
 /* ② 家族唯一保留的差异：标题字加粗。font-weight 不改盒模型，不会把字推离重心。 */
 .lg-node-header.xh-family-header [data-testid="node-title"],
 .lg-node-header.xh-family-header [data-testid="node-title"] *,
@@ -3703,6 +6762,431 @@ const XH_TITLE_CSS = `
 .lg-node[data-xh-family="1"] [data-part="widget-textarea"] {
   border-width: 1px !important;
 }
+
+/* ══ 2026-12-16 面板质感外壳 · 样张（工作流浏览器）：只换外框层，内容区保对比度 ══ */
+/* 思路：工作流浏览器 CSS 全走 --xh-* 变量 ⇒ 在 .xhwb-win 内重映射变量（底色/文字/主色/边框），
+   再用元素级规则换标题栏、按钮、列表选中态、logo 徽章。不碰节点，不碰官方 UI。 */
+
+/* ── 宝可梦 ─────────────────────────────────────────────────────── */
+html[data-xh-tex="poke"] .xhwb-win {
+  --xh-surface: #ffffff; --xh-card: #f6f8fc; --xh-side: #e9eff8;
+  --xh-border: #b9c8dd; --xh-text: #243a5e; --xh-sub: #5c7195; --xh-text-strong: #16263f;
+  --xh-hover: rgba(227, 53, 42, .08); --xh-input-bg: #ffffff; --xh-input: #ffffff;
+  --xh-primary: #e3352a; --xh-on-primary: #ffffff;
+  --xh-rest: #e3352a; --xh-on-rest: #ffffff; --xh-rest-bd: #1f2a3a;
+  --xh-title-bg: #c9291e; --xh-bar-bg: #e9eff8; --xh-foot-bg: #e9eff8;
+  --xh-chip-bg: #e7edf6; --xh-overlay: rgba(31, 42, 58, .06); --xh-danger: #c9291e;
+  background: #f6f8fc; border: 2px solid #1f2a3a; border-radius: 12px;
+  box-shadow: 0 0 0 3px #ffcb05, 0 20px 48px rgba(0, 0, 0, .55);
+}
+html[data-xh-tex="poke"] .xhwb-win .xhwb-title { background: #c9291e; border-bottom: 2px solid #1f2a3a; padding: 8px 10px 8px 8px; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-name { color: #ffffff; font-weight: 800; letter-spacing: .4px; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-count { color: #ffd6cf; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-logo {
+  width: 22px; height: 22px; border-radius: 50%; border: 2px solid #1f2a3a; color: transparent; font-size: 0;
+  background:
+    radial-gradient(circle at 50% 50%, #f6f8fc 0 3px, #1f2a3a 3.2px 4.6px, transparent 4.8px),
+    linear-gradient(#e3352a 0 48%, #1f2a3a 48% 56%, #f6f8fc 56% 100%);
+}
+html[data-xh-tex="poke"] .xhwb-win .xhwb-logo > * { display: none !important; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-wbtn { background: rgba(255, 255, 255, .16); color: #fff; border-radius: 6px; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-wbtn:hover { background: #ffcb05; color: #1f2a3a; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-bar { background: #e9eff8; border-bottom: 2px solid #1f2a3a; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-search input { border: 1.5px solid #1f2a3a; border-radius: 8px; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-search input:focus { border-color: #e3352a; box-shadow: 0 0 0 2px rgba(227, 53, 42, .18); }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-seg { border: 1.5px solid #1f2a3a; border-radius: 8px; background: #fff; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-seg button { background: #fff; color: #5c7195; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-seg button.on { background: #e3352a; color: #fff; font-weight: 700; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-tbtn { background: #fff; border: 1.5px solid #1f2a3a; border-radius: 8px; color: #243a5e; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-tbtn:hover { border-color: #e3352a; color: #16263f; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-tbtn.xhwb-primary { background: #e3352a; border-color: #1f2a3a; color: #fff; font-weight: 700; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-tbtn.xhwb-primary:hover { background: #ffcb05; color: #1f2a3a; border-color: #1f2a3a; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-side { border-right: 1px solid #c3d2e6; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-row { border-radius: 7px; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-row:hover { background: #fff7d9; color: #16263f; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-row.sel { background: #fff1bf; border-color: #e3352a; color: #16263f; font-weight: 600; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-fold { border-radius: 7px; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-fold:hover { background: #e6eefb; border-left-color: #e3352a; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-fold.on { background: #fff1bf; color: #16263f; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-card { border: 1.5px solid #b9c8dd; border-radius: 10px; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-card.sel { border-color: #e3352a; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-foot b { background: #ffffff; border-color: #b9c8dd; color: #5c7195; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-vername { color: #e3352a; }
+html[data-xh-tex="poke"] .xhwb-win .xhwb-detail { border-left: 1px solid #c3d2e6; }
+
+/* ── 赛璐璐 ─────────────────────────────────────────────────────── */
+html[data-xh-tex="cel"] .xhwb-win {
+  --xh-surface: #ffffff; --xh-card: #ffffff; --xh-side: #fff7dc; --xh-border: #b6ae95;
+  --xh-text: #1c1b26; --xh-sub: #5b5468; --xh-text-strong: #101018;
+  --xh-hover: rgba(255, 92, 146, .13); --xh-input-bg: #ffffff; --xh-input: #ffffff;
+  --xh-primary: #ff5c92; --xh-on-primary: #101018;
+  --xh-rest: #ffd23f; --xh-on-rest: #101018; --xh-rest-bd: #101018;
+  --xh-title-bg: #ff5c92; --xh-bar-bg: #ffd23f; --xh-foot-bg: #ffd23f;
+  --xh-chip-bg: #ffe9a8; --xh-overlay: rgba(16, 16, 24, .08); --xh-danger: #d92b4b;
+  background: #ffffff; border: 2.5px solid #101018; border-radius: 7px;
+  box-shadow: 5px 5px 0 #101018, 0 16px 36px rgba(0, 0, 0, .45);
+}
+html[data-xh-tex="cel"] .xhwb-win .xhwb-title { background: #ff5c92; border-bottom: 2.5px solid #101018; padding: 8px 10px; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-name { color: #fff; font-weight: 900; letter-spacing: 1px; text-shadow: 1.5px 1.5px 0 #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-count { color: #fff0f5; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-logo { background: #ffd23f; color: #101018; border: 2px solid #101018; border-radius: 4px; width: 20px; height: 20px; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-wbtn { background: #fff; color: #101018; border: 1.5px solid #101018; border-radius: 4px; font-weight: 700; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-wbtn:hover { background: #ffd23f; color: #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-bar { background: #ffd23f; border-bottom: 2.5px solid #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-search input { background: #fff; border: 2px solid #101018; border-radius: 4px; color: #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-search input:focus { border-color: #101018; box-shadow: 2px 2px 0 #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-seg { border: 2px solid #101018; border-radius: 4px; background: #fff; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-seg button { background: #fff; color: #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-seg button.on { background: #ff5c92; color: #101018; font-weight: 800; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-tbtn { background: #fff; border: 2px solid #101018; border-radius: 4px; color: #101018; font-weight: 700; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-tbtn:hover { background: #ffe066; border-color: #101018; color: #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-tbtn.xhwb-primary { background: #ffd23f; border: 2px solid #101018; color: #101018; font-weight: 800; box-shadow: 2px 2px 0 #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-tbtn.xhwb-primary:hover { background: #ff5c92; color: #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-side { background: #fff7dc; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-row { border-radius: 4px; font-weight: 500; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-row:hover { background: #fff0b3; color: #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-row.sel { background: #ffe066; border: 1.5px solid #101018; color: #101018; font-weight: 800; box-shadow: 2px 2px 0 #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-row.sel::before { display: none; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-fold:hover { border-left-color: #101018; background: #ffe066; color: #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-fold.on { background: #ffe066; color: #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-card { border: 2px solid #101018; border-radius: 5px; box-shadow: 2px 2px 0 #101018; background: #fff; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-card.sel { box-shadow: 3px 3px 0 #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-foot { background: #ffd23f; border-top: 2.5px solid #101018; color: #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-foot b { background: #fff; border: 1.5px solid #101018; color: #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-ver { border: 1.5px solid #101018; color: #101018; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-vername { color: #101018; font-weight: 800; }
+html[data-xh-tex="cel"] .xhwb-win .xhwb-detail { border-left: 2px solid #101018; }
+
+/* ── 凡人修仙传 ─────────────────────────────────────────────────── */
+html[data-xh-tex="xian"] .xhwb-win {
+  --xh-surface: #0b2026; --xh-card: #0e282e; --xh-side: #091b20; --xh-border: rgba(122, 214, 190, .3);
+  --xh-text: #bfe9dd; --xh-sub: #84b9ae; --xh-text-strong: #eef9f3;
+  --xh-hover: rgba(122, 214, 190, .12); --xh-input-bg: rgba(4, 14, 17, .85); --xh-input: rgba(4, 14, 17, .85);
+  --xh-primary: #d6b260; --xh-on-primary: #1a1206;
+  --xh-rest: #c8a253; --xh-on-rest: #1a1206; --xh-rest-bd: rgba(214, 178, 96, .7);
+  --xh-title-bg: transparent; --xh-bar-bg: rgba(9, 28, 32, .85); --xh-foot-bg: rgba(6, 18, 22, .7);
+  --xh-chip-bg: rgba(122, 214, 190, .1); --xh-overlay: rgba(122, 214, 190, .1); --xh-danger: #e08a8a;
+  font-family: "KaiTi", "STKaiti", "SimSun", serif;
+  background: linear-gradient(180deg, #123436 0%, #081a1e 100%);
+  border: 1px solid rgba(122, 214, 190, .55); border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(122, 214, 190, .14), 0 0 28px rgba(80, 200, 170, .25), inset 0 0 22px rgba(80, 200, 170, .08), 0 18px 48px rgba(0, 0, 0, .6);
+}
+html[data-xh-tex="xian"] .xhwb-win .xhwb-title { background: linear-gradient(90deg, rgba(24, 70, 64, .95), rgba(10, 30, 34, .9)); border-bottom: 1px solid rgba(214, 178, 96, .55); padding: 9px 10px; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-name { color: #f4e3b0; letter-spacing: 1.5px; font-weight: 700; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-count { color: #9bcbc0; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-logo {
+  width: 22px; height: 22px; background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22gb%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%230d4234%22%2F%3E%3Cstop%20offset%3D%22.36%22%20stop-color%3D%22%232a9a6c%22%2F%3E%20%3Cstop%20offset%3D%22.58%22%20stop-color%3D%22%23a9f7d2%22%2F%3E%3Cstop%20offset%3D%22.8%22%20stop-color%3D%22%231e7a56%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230a2e24%22%2F%3E%20%3C%2FlinearGradient%3E%20%3CradialGradient%20id%3D%22gbg%22%20cx%3D%22.5%22%20cy%3D%22.56%22%20r%3D%22.55%22%3E%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e6fff2%22%20stop-opacity%3D%22.95%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%2362e0a8%22%20stop-opacity%3D%22.5%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23145040%22%20stop-opacity%3D%220%22%2F%3E%20%3C%2FradialGradient%3E%20%3C%2Fdefs%3E%20%3Cpath%20d%3D%22M16.6%2015.4%20C16.6%2017.8%2010.2%2019.4%2010.2%2026.2%20C10.2%2032.4%2014.4%2035.4%2020%2035.4%20C25.6%2035.4%2029.8%2032.4%2029.8%2026.2%20C29.8%2019.4%2023.4%2017.8%2023.4%2015.4%20Z%22%20fill%3D%22url%28%23gb%29%22%20stroke%3D%22%23e2fbee%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%22.9%22%2F%3E%20%3Cellipse%20cx%3D%2220%22%20cy%3D%2227.2%22%20rx%3D%227.2%22%20ry%3D%226.4%22%20fill%3D%22url%28%23gbg%29%22%2F%3E%20%3Cpath%20d%3D%22M16.8%209.6%20C16.8%2012.4%2016.4%2013.2%2016.6%2015.4%20L23.4%2015.4%20C23.6%2013.2%2023.2%2012.4%2023.2%209.6%20Z%22%20fill%3D%22%231a6e55%22%20stroke%3D%22%23e2fbee%22%20stroke-opacity%3D%22.45%22%20stroke-width%3D%22.8%22%2F%3E%20%3Cellipse%20cx%3D%2220%22%20cy%3D%229.4%22%20rx%3D%224.5%22%20ry%3D%221.9%22%20fill%3D%22%230c3a2e%22%20stroke%3D%22%237cf0c0%22%20stroke-width%3D%221.1%22%2F%3E%20%3Cellipse%20cx%3D%2220%22%20cy%3D%229.6%22%20rx%3D%222.8%22%20ry%3D%221%22%20fill%3D%22%2303150f%22%2F%3E%20%3Cpath%20d%3D%22M16.2%2027.4%20C17.4%2023.4%2022.6%2023.4%2023.8%2027.4%22%20fill%3D%22none%22%20stroke%3D%22%23d9ffe9%22%20stroke-width%3D%22.9%22%20opacity%3D%22.5%22%2F%3E%20%3Cpath%20d%3D%22M13%2025%20C12.8%2022%2013.8%2020.6%2015%2019.8%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.75%22%20fill%3D%22none%22%2F%3E%20%3Ccircle%20cx%3D%2225.4%22%20cy%3D%2231%22%20r%3D%221%22%20fill%3D%22%23eafff3%22%20opacity%3D%22.6%22%2F%3E%20%3C%2Fsvg%3E") center / contain no-repeat;
+  color: transparent; font-size: 0; border-radius: 0; box-shadow: none;
+  filter: drop-shadow(0 0 3px rgba(140, 240, 195, .55));
+  animation: xh-ip-float 3.4s ease-in-out infinite;
+}
+html[data-xh-tex="xian"] .xhwb-win .xhwb-logo > * { display: none !important; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-wbtn { background: rgba(122, 214, 190, .1); color: #bfe9dd; border-radius: 4px; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-wbtn:hover { background: linear-gradient(180deg, #e0be6c, #966e28); color: #1a1206; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-bar { background: rgba(9, 28, 32, .85); border-bottom: 1px solid rgba(122, 214, 190, .22); }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-search input { background: rgba(4, 14, 17, .85); border: 1px solid rgba(122, 214, 190, .35); border-radius: 6px; color: #d9f3ea; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-search input::placeholder { color: #7fb3a8; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-search input:focus { border-color: #d6b260; box-shadow: 0 0 0 2px rgba(214, 178, 96, .2); }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-seg { border: 1px solid rgba(122, 214, 190, .35); border-radius: 6px; background: rgba(4, 14, 17, .5); }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-seg button { background: transparent; color: #9bcbc0; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-seg button:hover { color: #eef9f3; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-seg button.on { background: linear-gradient(180deg, #e0be6c, #966e28); color: #1a1206; font-weight: 700; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-tbtn { background: rgba(122, 214, 190, .1); border: 1px solid rgba(122, 214, 190, .35); border-radius: 4px; color: #c8ebe1; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-tbtn:hover { border-color: #d6b260; color: #f4e3b0; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-tbtn.xhwb-primary { background: linear-gradient(180deg, #e0be6c, #966e28); border-color: #8a6a24; color: #1a1206; font-weight: 700; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-tbtn.xhwb-primary:hover { background: linear-gradient(180deg, #f0d284, #a87c2e); border-color: #d6b260; color: #1a1206; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-side { background: rgba(7, 24, 29, .75); }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-row { border-radius: 6px; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-row:hover { background: rgba(122, 214, 190, .1); color: #eef9f3; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-row.sel { background: rgba(214, 178, 96, .16); border-color: rgba(214, 178, 96, .7); color: #f4e3b0; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-fold:hover { border-left-color: #d6b260; background: rgba(214, 178, 96, .12); color: #f4e3b0; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-fold.on { background: rgba(214, 178, 96, .16); color: #f4e3b0; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-card { border: 1px solid rgba(122, 214, 190, .3); border-radius: 8px; background: rgba(9, 28, 32, .7); }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-detail { background: rgba(6, 20, 24, .7); border-left: 1px solid rgba(122, 214, 190, .22); }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-foot { background: rgba(6, 18, 22, .7); border-top: 1px solid rgba(214, 178, 96, .35); color: #9bcbc0; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-foot b { background: rgba(4, 14, 17, .7); border-color: rgba(122, 214, 190, .3); color: #9bcbc0; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-ver { border-color: rgba(122, 214, 190, .35); color: #bfe9dd; }
+html[data-xh-tex="xian"] .xhwb-win .xhwb-vername { color: #f4e3b0; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-xh-tex="xian"] .xhwb-win .xhwb-logo { animation: none !important; }
+}
+
+/* ══ 2026-12-16 面板质感外壳 · 推广：小黑帮助 .xhhelp-win + 模型管理器 #xhmb-mask ══ */
+/* 规则同上：在面板根节点重映射 --xh-* 变量（底色/文字/主色/边框）+ 少量外框部件规则；
+   内容区保持浅底深字 / 深底浅字，不铺花纹、不挂动画。模型管理器的覆盖要 !important
+   （panel.css 与 HARD_CSS 后面有 !important 规则抢优先级）。 */
+
+/* ── 小黑帮助 · 宝可梦 ─────────────────────────────────────────── */
+html[data-xh-tex="poke"] .xhhelp-win {
+  --xh-surface: #f6f8fc; --xh-side: #e9eff8; --xh-card: #ffffff; --xh-border: #b9c8dd;
+  --xh-text: #243a5e; --xh-sub: #5c7195; --xh-text-strong: #16263f;
+  --xh-hover: rgba(227, 53, 42, .08); --xh-accent: #d02c22;
+  --xh-input-bg: #ffffff; --xh-input: #ffffff;
+  --xh-primary: #e3352a; --xh-on-primary: #ffffff; --xh-chip-bg: #e7edf6;
+  --xh-overlay: rgba(31, 42, 58, .06); --xh-shadow: rgba(0, 0, 0, .5); --xh-danger: #c9291e;
+  --xh-rest: #c9291e; --xh-on-rest: #ffffff; --xh-rest-bd: #1f2a3a;
+  --xh-title-bg: #c9291e; --xh-bar-bg: #e9eff8; --xh-foot-bg: #e9eff8;
+  background: #f6f8fc; border: 2px solid #1f2a3a; border-radius: 12px;
+  box-shadow: 0 0 0 3px #ffcb05, 0 20px 48px rgba(0, 0, 0, .55);
+}
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-title { background: #c9291e; border-bottom: 2px solid #1f2a3a; padding: 9px 10px 9px 12px; }
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-name { color: #fff; font-weight: 800; letter-spacing: .4px; }
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-tool { color: #fff; opacity: .9; }
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-tool:hover { background: #ffcb05; color: #1f2a3a; opacity: 1; }
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-bar { background: #e9eff8; border-bottom: 2px solid #1f2a3a; }
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-nav,
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-home { background: #fff; border: 1.5px solid #1f2a3a; border-radius: 8px; color: #243a5e; }
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-nav:hover:not(:disabled),
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-home:hover { background: #fff1bf; color: #16263f; }
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-search input { background: #fff; border: 1.5px solid #1f2a3a; border-radius: 8px; color: #16263f; }
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-search input:focus { border-color: #e3352a; box-shadow: 0 0 0 2px rgba(227, 53, 42, .18); }
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-side { border-right: 1px solid #c3d2e6; }
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-side .xhhelp-item.xhhelp-item-active,
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-side .xhhelp-side-home.xhhelp-item-active { color: #243a5e; background: #fff1bf; }
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-card { border: 1.5px solid #b9c8dd; border-radius: 10px; }
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-card:hover { border-color: #e3352a; }
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-foot { border-top: 2px solid #1f2a3a; }
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-btn-primary { background: #e3352a !important; color: #fff !important; border-color: #1f2a3a !important; }
+html[data-xh-tex="poke"] .xhhelp-win .xhhelp-btn-primary:hover { background: #ffcb05 !important; color: #1f2a3a !important; }
+
+/* ── 小黑帮助 · 赛璐璐 ─────────────────────────────────────────── */
+html[data-xh-tex="cel"] .xhhelp-win {
+  --xh-surface: #ffffff; --xh-side: #fff7dc; --xh-card: #ffffff; --xh-border: #101018;
+  --xh-text: #1c1b26; --xh-sub: #5b5468; --xh-text-strong: #101018;
+  --xh-hover: #ffe066; --xh-accent: #d92b4b;
+  --xh-input-bg: #ffffff; --xh-input: #ffffff;
+  --xh-primary: #ff5c92; --xh-on-primary: #101018; --xh-chip-bg: #ffe9a8;
+  --xh-overlay: rgba(16, 16, 24, .08); --xh-shadow: rgba(0, 0, 0, .45); --xh-danger: #d92b4b;
+  --xh-rest: #ff5c92; --xh-on-rest: #ffffff; --xh-rest-bd: #101018;
+  --xh-title-bg: #ff5c92; --xh-bar-bg: #ffd23f; --xh-foot-bg: #ffd23f;
+  background: #fff; border: 2.5px solid #101018; border-radius: 7px;
+  box-shadow: 5px 5px 0 #101018, 0 16px 36px rgba(0, 0, 0, .45);
+}
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-title { background: #ff5c92; border-bottom: 2.5px solid #101018; padding: 9px 10px; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-name { color: #fff; font-weight: 900; letter-spacing: 1px; text-shadow: 1.5px 1.5px 0 #101018; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-tool { color: #fff; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-tool:hover { background: #ffd23f; color: #101018; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-bar { background: #ffd23f; border-bottom: 2.5px solid #101018; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-nav,
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-home { background: #fff; border: 2px solid #101018; border-radius: 4px; color: #101018; font-weight: 700; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-nav:hover:not(:disabled),
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-home:hover { background: #ffe066; color: #101018; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-search input { background: #fff; border: 2px solid #101018; border-radius: 4px; color: #101018; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-search input:focus { border-color: #101018; box-shadow: 2px 2px 0 #101018; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-side { border-right: 2px solid #101018; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-side .xhhelp-item.xhhelp-item-active,
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-side .xhhelp-side-home.xhhelp-item-active { color: #101018; background: #ffe066; font-weight: 800; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-side .xhhelp-item:hover,
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-side .xhhelp-grp-head:hover { color: #101018; background: #ffe066; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-card { border: 2px solid #101018; border-radius: 5px; box-shadow: 2px 2px 0 #101018; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-card:hover { background: #fff0b3; border-color: #101018; transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #101018; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-foot { border-top: 2.5px solid #101018; color: #101018; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-btn { border: 2px solid #101018; border-radius: 4px; color: #101018; font-weight: 700; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-btn-primary { background: #ffd23f !important; color: #101018 !important; border: 2px solid #101018 !important; box-shadow: 2px 2px 0 #101018; }
+html[data-xh-tex="cel"] .xhhelp-win .xhhelp-btn-primary:hover { background: #ff5c92 !important; color: #101018 !important; }
+
+/* ── 小黑帮助 · 凡人修仙传 ─────────────────────────────────────── */
+html[data-xh-tex="xian"] .xhhelp-win {
+  --xh-surface: #0b2026; --xh-side: #091b20; --xh-card: #0e282e; --xh-border: rgba(122, 214, 190, .3);
+  --xh-text: #bfe9dd; --xh-sub: #84b9ae; --xh-text-strong: #eef9f3;
+  --xh-hover: rgba(122, 214, 190, .12); --xh-accent: #e6c77e;
+  --xh-input-bg: rgba(4, 14, 17, .85); --xh-input: rgba(4, 14, 17, .85);
+  --xh-primary: #d6b260; --xh-on-primary: #1a1206; --xh-chip-bg: rgba(122, 214, 190, .1);
+  --xh-overlay: rgba(122, 214, 190, .1); --xh-shadow: rgba(0, 0, 0, .6); --xh-danger: #e08a8a;
+  --xh-rest: #c8a253; --xh-on-rest: #1a1206; --xh-rest-bd: rgba(214, 178, 96, .7);
+  --xh-title-bg: transparent; --xh-bar-bg: rgba(9, 28, 32, .85); --xh-foot-bg: rgba(6, 18, 22, .7);
+  font-family: "KaiTi", "STKaiti", "SimSun", serif;
+  background: linear-gradient(180deg, #123436 0%, #081a1e 100%);
+  border: 1px solid rgba(122, 214, 190, .55); border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(122, 214, 190, .14), 0 0 28px rgba(80, 200, 170, .25), inset 0 0 22px rgba(80, 200, 170, .08), 0 18px 48px rgba(0, 0, 0, .6);
+}
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-title { background: linear-gradient(90deg, rgba(24, 70, 64, .95), rgba(10, 30, 34, .9)); border-bottom: 1px solid rgba(214, 178, 96, .55); padding: 9px 10px 9px 12px; }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-name { color: #f4e3b0; letter-spacing: 1.5px; font-weight: 700; }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-tool { color: #d9c084; opacity: 1; }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-tool:hover { background: linear-gradient(180deg, #e0be6c, #966e28); color: #1a1206; }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-bar { background: rgba(9, 28, 32, .85); border-bottom: 1px solid rgba(122, 214, 190, .22); }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-nav,
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-home { background: rgba(122, 214, 190, .1); border: 1px solid rgba(122, 214, 190, .35); border-radius: 4px; color: #c8ebe1; }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-nav:hover:not(:disabled),
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-home:hover { border-color: #d6b260; color: #f4e3b0; background: rgba(214, 178, 96, .14); }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-search input { background: rgba(4, 14, 17, .85); border: 1px solid rgba(122, 214, 190, .35); border-radius: 6px; color: #d9f3ea; }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-search input::placeholder { color: #7fb3a8; }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-search input:focus { border-color: #d6b260; box-shadow: 0 0 0 2px rgba(214, 178, 96, .2); }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-side { border-right: 1px solid rgba(122, 214, 190, .22); background: rgba(7, 24, 29, .75); }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-side .xhhelp-item.xhhelp-item-active,
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-side .xhhelp-side-home.xhhelp-item-active { color: #f4e3b0; background: rgba(214, 178, 96, .16); }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-card { background: rgba(9, 28, 32, .7); border: 1px solid rgba(122, 214, 190, .3); border-radius: 8px; }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-card:hover { border-color: rgba(214, 178, 96, .7); }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-foot { border-top: 1px solid rgba(214, 178, 96, .35); color: #9bcbc0; }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-btn { border-color: rgba(122, 214, 190, .35); color: #c8ebe1; border-radius: 4px; }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-btn-primary { background: linear-gradient(180deg, #e0be6c, #966e28) !important; color: #1a1206 !important; border-color: #8a6a24 !important; }
+html[data-xh-tex="xian"] .xhhelp-win .xhhelp-btn-primary:hover { background: linear-gradient(180deg, #f0d284, #a87c2e) !important; color: #1a1206 !important; border-color: #d6b260 !important; }
+
+/* 模型管理器：窗口继承字色走 --xh-text（.xhmb-mask 上写死的是 #d8dde1，浅底外壳下会变浅字） */
+html[data-xh-tex] #xhmb-mask .xhmb-win { color: var(--xh-text, #d8dde1); }
+
+/* ── 模型管理器 · 宝可梦 ───────────────────────────────────────── */
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-win {
+  --xh-surface: #f6f8fc; --xh-side: #e9eff8; --xh-card: #ffffff; --xh-border: #b9c8dd;
+  --xh-text: #243a5e; --xh-sub: #5c7195; --xh-text-strong: #16263f;
+  --xh-hover: rgba(227, 53, 42, .08); --xh-accent: #d02c22;
+  --xh-input-bg: #ffffff; --xh-primary: #e3352a; --xh-on-primary: #ffffff;
+  --xh-chip-bg: #e7edf6; --xh-overlay: rgba(31, 42, 58, .06); --xh-danger: #c9291e;
+  --xh-accent-light: #ffcb05;
+  background: #f6f8fc !important; border: 2px solid #1f2a3a !important; border-radius: 12px !important;
+  box-shadow: 0 0 0 3px #ffcb05, 0 20px 48px rgba(0, 0, 0, .55) !important;
+}
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-head { background: #c9291e !important; border-bottom: 2px solid #1f2a3a !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-title { color: #fff !important; font-weight: 800; letter-spacing: .4px; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-sub { color: #ffd6cf !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-x { color: #ffd6cf; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-x:hover { color: #ffcb05; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-toolbar { border-bottom: 2px solid #1f2a3a !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-tabs { background: #fff !important; border: 1.5px solid #1f2a3a !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-tab { color: #5c7195; font-weight: 600; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-tab.on { font-weight: 800; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-btn { background: #fff !important; border: 1.5px solid #1f2a3a !important; border-radius: 8px; color: #243a5e !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-btn:hover { background: #fff1bf !important; color: #16263f !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-btn.primary { background: #e3352a !important; border-color: #1f2a3a !important; color: #fff !important; font-weight: 700; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-btn.primary:hover { background: #ffcb05 !important; color: #1f2a3a !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-mini { background: #fff !important; border: 1.5px solid #1f2a3a !important; color: #243a5e !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-mini:hover { background: #fff1bf !important; color: #16263f !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-search,
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-path,
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-sort { border: 1.5px solid #1f2a3a !important; border-radius: 8px; color: #16263f !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-side { border-right: 1px solid #c3d2e6 !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-tr { color: #243a5e !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-tr.on { background: #e3352a !important; color: #fff !important; font-weight: 700; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-tr.on .xhmb-tk,
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-tr.on .xhmb-tp { color: #fff !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-card { background: #fff !important; border: 1.5px solid #b9c8dd !important; border-radius: 10px !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-card:hover { border-color: #e3352a !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-thumb { background: #eef2f8 !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-detail { background: #f6f8fc !important; border-left: 1px solid #c3d2e6 !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-d-head { background: #c9291e !important; color: #fff !important; border-bottom: 2px solid #1f2a3a !important; }
+html[data-xh-tex="poke"] #xhmb-mask .xhmb-dlg-box { background: #fff !important; border: 2px solid #1f2a3a !important; }
+
+/* ── 模型管理器 · 赛璐璐 ───────────────────────────────────────── */
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-win {
+  --xh-surface: #ffffff; --xh-side: #fff7dc; --xh-card: #ffffff; --xh-border: #101018;
+  --xh-text: #1c1b26; --xh-sub: #5b5468; --xh-text-strong: #101018;
+  --xh-hover: #ffe066; --xh-accent: #d92b4b;
+  --xh-input-bg: #ffffff; --xh-primary: #ff5c92; --xh-on-primary: #101018;
+  --xh-chip-bg: #ffe9a8; --xh-overlay: rgba(16, 16, 24, .08); --xh-danger: #d92b4b;
+  --xh-accent-light: #ffd23f;
+  background: #fff !important; border: 2.5px solid #101018 !important; border-radius: 7px !important;
+  box-shadow: 5px 5px 0 #101018, 0 16px 36px rgba(0, 0, 0, .45) !important;
+}
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-head { background: #ff5c92 !important; border-bottom: 2.5px solid #101018 !important; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-title { color: #fff !important; font-weight: 900; letter-spacing: 1px; text-shadow: 1.5px 1.5px 0 #101018; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-sub { color: #fff0f5 !important; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-x { color: #fff; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-x:hover { color: #ffd23f; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-toolbar { background: #ffd23f !important; border-bottom: 2.5px solid #101018 !important; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-tabs { background: #fff !important; border: 2px solid #101018 !important; border-radius: 4px; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-tab { color: #101018; font-weight: 600; border-radius: 2px; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-tab.on { background: #ff5c92 !important; color: #101018 !important; font-weight: 800; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-btn { background: #fff !important; border: 2px solid #101018 !important; border-radius: 4px; color: #101018 !important; font-weight: 700; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-btn:hover { background: #ffe066 !important; color: #101018 !important; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-btn.primary { background: #ffd23f !important; border: 2px solid #101018 !important; color: #101018 !important; font-weight: 800; box-shadow: 2px 2px 0 #101018; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-btn.primary:hover { background: #ff5c92 !important; color: #101018 !important; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-mini { background: #fff !important; border: 2px solid #101018 !important; color: #101018 !important; border-radius: 4px; font-weight: 700; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-mini:hover { background: #ffe066 !important; color: #101018 !important; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-search,
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-path,
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-sort { border: 2px solid #101018 !important; border-radius: 4px; color: #101018 !important; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-side { border-right: 2px solid #101018 !important; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-tr { color: #1c1b26 !important; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-tr:hover { background: #ffe066 !important; color: #101018 !important; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-tr.on { background: #ffd23f !important; color: #101018 !important; font-weight: 800; box-shadow: inset 0 0 0 1.5px #101018; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-tr.on .xhmb-tk,
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-tr.on .xhmb-tp { color: #101018 !important; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-card { background: #fff !important; border: 2px solid #101018 !important; border-radius: 5px !important; box-shadow: 2px 2px 0 #101018; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-card:hover { border-color: #101018 !important; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-thumb { background: #fff7dc !important; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-detail { background: #fff !important; border-left: 2.5px solid #101018 !important; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-d-head { background: #ff5c92 !important; color: #fff !important; border-bottom: 2.5px solid #101018 !important; }
+html[data-xh-tex="cel"] #xhmb-mask .xhmb-dlg-box { background: #fff !important; border: 2.5px solid #101018 !important; box-shadow: 4px 4px 0 #101018; }
+
+/* ── 模型管理器 · 凡人修仙传 ───────────────────────────────────── */
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-win {
+  --xh-surface: #0b2026; --xh-side: #091b20; --xh-card: #0e282e; --xh-border: rgba(122, 214, 190, .3);
+  --xh-text: #bfe9dd; --xh-sub: #84b9ae; --xh-text-strong: #eef9f3;
+  --xh-hover: rgba(122, 214, 190, .12); --xh-accent: #e6c77e;
+  --xh-input-bg: rgba(4, 14, 17, .85); --xh-primary: #d6b260; --xh-on-primary: #1a1206;
+  --xh-chip-bg: rgba(122, 214, 190, .1); --xh-overlay: rgba(122, 214, 190, .1);
+  font-family: "KaiTi", "STKaiti", "SimSun", serif;
+  background: linear-gradient(180deg, #123436 0%, #081a1e 100%) !important;
+  border: 1px solid rgba(122, 214, 190, .55) !important; border-radius: 10px !important;
+  box-shadow: 0 0 0 1px rgba(122, 214, 190, .14), 0 0 28px rgba(80, 200, 170, .25), inset 0 0 22px rgba(80, 200, 170, .08), 0 18px 48px rgba(0, 0, 0, .6) !important;
+}
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-head { background: linear-gradient(90deg, rgba(24, 70, 64, .95), rgba(10, 30, 34, .9)) !important; border-bottom: 1px solid rgba(214, 178, 96, .55) !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-title { color: #f4e3b0 !important; letter-spacing: 1.5px; font-weight: 700; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-sub { color: #9bcbc0 !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-x { color: #d9c084; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-x:hover { color: #f4e3b0; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-toolbar { background: rgba(9, 28, 32, .85) !important; border-bottom: 1px solid rgba(122, 214, 190, .22) !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-tabs { background: rgba(4, 14, 17, .5) !important; border: 1px solid rgba(122, 214, 190, .35) !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-tab { color: #9bcbc0; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-tab:hover { color: #eef9f3; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-tab.on { background: linear-gradient(180deg, #e0be6c, #966e28) !important; color: #1a1206 !important; font-weight: 700; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-btn { background: rgba(122, 214, 190, .1) !important; border: 1px solid rgba(122, 214, 190, .35) !important; border-radius: 4px; color: #c8ebe1 !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-btn:hover { border-color: #d6b260 !important; color: #f4e3b0 !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-btn.primary { background: linear-gradient(180deg, #e0be6c, #966e28) !important; border-color: #8a6a24 !important; color: #1a1206 !important; font-weight: 700; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-btn.primary:hover { background: linear-gradient(180deg, #f0d284, #a87c2e) !important; color: #1a1206 !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-mini { background: rgba(122, 214, 190, .1) !important; border: 1px solid rgba(122, 214, 190, .35) !important; color: #c8ebe1 !important; border-radius: 4px; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-mini:hover { border-color: #d6b260 !important; color: #f4e3b0 !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-search,
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-path,
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-sort { background: rgba(4, 14, 17, .85) !important; border: 1px solid rgba(122, 214, 190, .35) !important; border-radius: 6px; color: #d9f3ea !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-search::placeholder { color: #7fb3a8; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-side { background: rgba(7, 24, 29, .75) !important; border-right: 1px solid rgba(122, 214, 190, .22) !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-tr { color: #bfe9dd !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-tr.on { background: rgba(214, 178, 96, .28) !important; color: #f4e3b0 !important; font-weight: 700; box-shadow: inset 0 0 0 1px rgba(214, 178, 96, .55); }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-tr.on .xhmb-tk,
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-tr.on .xhmb-tp { color: #f4e3b0 !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-card { background: rgba(9, 28, 32, .7) !important; border: 1px solid rgba(122, 214, 190, .3) !important; border-radius: 8px !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-card:hover { border-color: rgba(214, 178, 96, .7) !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-thumb { background: rgba(4, 14, 17, .6) !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-detail { background: rgba(6, 20, 24, .84) !important; border-left: 1px solid rgba(122, 214, 190, .22) !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-d-head { background: rgba(10, 30, 34, .9) !important; color: #f4e3b0 !important; border-bottom: 1px solid rgba(214, 178, 96, .35) !important; }
+html[data-xh-tex="xian"] #xhmb-mask .xhmb-dlg-box { background: linear-gradient(180deg, #123436, #081a1e) !important; border: 1px solid rgba(122, 214, 190, .55) !important; }
+
+/* ══ 2026-12-16 全局轻量按压反馈（用户：全部可点的都要、轻一点）══
+   目标：节点里所有能点的东西，按下都有「轻微反馈」，让平面配色不再像贴纸。
+   设计约束：
+     · 强调色一律 var(--xh-tex-acc, --xh-primary)：跟随每款主题/手选按键色，零新增写死色值；
+       扁平（flat）不挂 data-xh-tex，但 --xh-tex-acc 定义在 .lg-node 上（回退 --xh-primary），照常生效。
+     · 范围 = 全部 .lg-node（家族 + 官方），不挑主题，深浅通用。
+     · 按钮类：按下缩到 0.96 + 主题色亮边；松开弹回 —— 轻、不挡字。
+     · 数字拖动框 / 输入 / 下拉 / 开关（左右拖动或输入的控件）：只加主题色高亮，
+       绝不做 transform 缩放（缩放会让拖动坐标跳动、输入框糊成一团）。
+     · 尊重系统「减少动态效果」：过渡只在 no-preference 下开；:active 即时态本身仍保留。 */
+/* 一、按钮 / 角色按钮 / 官方按钮：轻缩放 + 主题色描边 */
+html .lg-node :is(button, [role="button"], .comfyui-button, [role="switch"], [role="combobox"]):not(:disabled):active {
+  transform: scale(.96);
+  outline: 1px solid var(--xh-tex-acc, var(--xh-primary, #E8A33C));
+  outline-offset: -1px;
+}
+/* 二、数字框 / 文本输入 / 下拉值 / 开关轨：只高亮，不缩放（保住拖动与输入手感） */
+html .lg-node :is([data-part="widget-number-row"], [role="spinbutton"], [data-part="widget-value"], input, select):not(:disabled):active {
+  outline: 1px solid var(--xh-tex-acc, var(--xh-primary, #E8A33C));
+  outline-offset: -1px;
+  filter: brightness(1.08);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html .lg-node :is(button, [role="button"], .comfyui-button, [role="switch"], [role="combobox"],
+                       [data-part="widget-number-row"], [role="spinbutton"], [data-part="widget-value"], input, select) {
+    transition: transform .12s cubic-bezier(.2,.8,.3,1), filter .12s ease, outline-color .12s ease;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html .lg-node :is(button, [role="button"], .comfyui-button, [role="switch"], [role="combobox"],
+                       [data-part="widget-number-row"], [role="spinbutton"], [data-part="widget-value"], input, select) {
+    transition: none !important;
+  }
+}
+
 `;
 
 function installXHFamilyTitleStyle() {

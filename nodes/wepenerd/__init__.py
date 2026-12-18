@@ -8,7 +8,6 @@
 #     不是原包拷贝；它们只是复用本目录的 WN_RippleApply 链，放在这里便于相对导入。
 # ---------------------------------------------------------------------------
 from .resolution_suggest import WN_ResolutionSuggest
-from .drag_resolution import WN_DragResolution
 from .slider_node import WN_Slider
 from .resize_megapixels_node import WN_ResizeMegapixels
 from .zoom_crop_node import WN_ZoomCrop
@@ -21,7 +20,6 @@ from .web_cache import register_module_cache_headers
 
 NODE_CLASS_MAPPINGS = {
     "XH_WN_ResolutionSuggest": WN_ResolutionSuggest,
-    "XH_WN_DragResolution": WN_DragResolution,
     "XH_WN_Slider": WN_Slider,
     "XH_WN_ResizeMegapixels": WN_ResizeMegapixels,
     "XH_WN_ZoomCrop": WN_ZoomCrop,
@@ -33,7 +31,6 @@ NODE_CLASS_MAPPINGS = {
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     "XH_WN_ResolutionSuggest": "Resolution Suggest",
-    "XH_WN_DragResolution": "Drag Resolution",
     "XH_WN_Slider": "Slider",
     "XH_WN_ResizeMegapixels": "Resize Image Megapixels",
     "XH_WN_ZoomCrop": "Zoom Crop",
@@ -103,7 +100,6 @@ WEB_DIRECTORY = "js"
 #   原包各 .py 的英文显示名一个字没改，只在聚合器最后统一覆盖（EN 态由前端语言表负责）。
 _XH_WN_ZH_DISPLAY = {
     "XH_WN_ResolutionSuggest": "尺寸建议",
-    "XH_WN_DragResolution": "拖拽定尺寸",
     "XH_WN_Slider": "数值滑杆",
     "XH_WN_ResizeMegapixels": "按百万像素缩放",
     "XH_WN_ZoomCrop": "缩放裁切",

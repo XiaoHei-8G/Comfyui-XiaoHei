@@ -193,7 +193,7 @@ function injectStyle() {
     /* 顶部 Add / 全开关 / gear 簇 */
     .xh-pll-band{display:flex;flex-direction:column;gap:5px;margin-bottom:6px;}
     .xh-pll-add{width:100%;height:28px;border:0;border-radius:6px;background:var(--xh-acc,${XH_ACCENT});
-        color:var(--xh-on-primary,#fff);font:600 12px 'Segoe UI',sans-serif;cursor:pointer;display:flex;align-items:center;
+        color:var(--xh-acc-tx,var(--xh-on-primary,#fff));font:600 12px 'Segoe UI',sans-serif;cursor:pointer;display:flex;align-items:center;
         justify-content:center;gap:6px;}
     .xh-pll-add:hover{filter:brightness(1.1);}
     .xh-pll-toprow{display:flex;align-items:stretch;gap:6px;height:26px;}
@@ -216,7 +216,8 @@ function injectStyle() {
     .xh-pll-sw::after{content:"";position:absolute;top:1px;left:1px;width:12px;height:12px;border-radius:50%;
         background:#8a8a8a;transition:left .14s,background .14s;}
     .xh-pll-sw.on{background:var(--xh-acc,${XH_ACCENT});}
-    .xh-pll-sw.on::after{left:15px;background:#fff;}
+    /*  2026-12-16 浅色按键色（如白色）时 --xh-acc 当底色，圆点改跟 --xh-acc-tx 自适应（深色→白点；浅色→深墨点）。 */
+    .xh-pll-sw.on::after{left:15px;background:var(--xh-acc-tx,#fff);}
     .xh-pll-rows{display:flex;flex-direction:column;gap:6px;}
     .xh-pll-row{height:32px;display:flex;align-items:center;gap:6px;
         background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:0 6px;}
@@ -365,7 +366,7 @@ function injectStyle() {
     .xh-pll-set-row select:focus,.xh-pll-set-row input:focus{outline:none;border-color:var(--xh-acc,${XH_ACCENT});}
     .xh-pll-set-done{margin:4px 13px 13px;}
     .xh-pll-set-done button{width:100%;height:30px;border:0;border-radius:6px;
-        background:var(--xh-acc,${XH_ACCENT});color:var(--xh-on-primary,#fff);font:600 12px 'Segoe UI';cursor:pointer;}
+        background:var(--xh-acc,${XH_ACCENT});color:var(--xh-acc-tx,var(--xh-on-primary,#fff));font:600 12px 'Segoe UI';cursor:pointer;}
     .xh-pll-set-done button:hover{filter:brightness(1.08);}
     `;
     const el = document.createElement("style");

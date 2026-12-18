@@ -33,7 +33,7 @@ const DEFAULT_W = 470, DEFAULT_H = 260;
 const MIN_W = 440, MIN_H = 210, WIDGET_MIN_H = 200;
 const CSS = `
 .xh-tp{display:flex;flex-direction:column;gap:7px;padding:8px 10px;box-sizing:border-box;
-  width:100%;height:100%;overflow:hidden;
+  width:100%;height:100%;min-height:0;overflow:hidden;
   color:var(--foreground,#fff);font:12px var(--font-family,sans-serif)}
 .xh-tp > .xh-tag-wrap{flex:2 1 0;min-height:96px}
 .xh-tp-bar{display:flex;gap:5px;flex-wrap:wrap;align-items:center;flex:0 0 auto}

@@ -20,6 +20,7 @@
 //   • 一次只弹一个（后来的排队等前面的关掉）
 
 const { app } = window.comfyAPI.app;
+import { pt } from "./shared/panel_lang.mjs";
 
 let _seq = 0;
 
@@ -91,11 +92,11 @@ function _ask(opts) {
     const cancel = document.createElement("button");
     cancel.type = "button";
     cancel.className = "xh-ask-btn";
-    cancel.textContent = o.cancelText || "取消";
+    cancel.textContent = o.cancelText || pt("取消", "Cancel");
     const ok = document.createElement("button");
     ok.type = "button";
     ok.className = "xh-ask-btn " + (o.danger ? "danger" : "primary");
-    ok.textContent = o.okText || "确定";
+    ok.textContent = o.okText || pt("确定", "OK");
     acts.appendChild(cancel);
     acts.appendChild(ok);
     box.appendChild(acts);

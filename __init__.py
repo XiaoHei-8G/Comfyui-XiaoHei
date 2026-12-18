@@ -437,7 +437,7 @@
     controls/         ← XH_GroupController 等         24 节点  循环开始/结束 / 分组控制 / 标签 / 计时器 /
                                                               LoopIteration·Progress·Result / 整数运算 /
                                                               浮点运算 / 数字计数器 / 分段表 / 色调补偿 /
-                                                              分辨率选择器 / 种子 / 显示文本 / 音乐卡点表 /
+                                                              分辨率 小黑 / 种子 / 显示文本 / 音乐卡点表 /
                                                               加载音频（复刻官方 Load Audio，输出可互换，
                                                               前端粗时间线播放器：10px 轨道 + 16px 拖把手）/
                                                               H3 latent接续 / H3 动作校正（TST）
@@ -537,7 +537,7 @@
 #    分发 / 压缩命名规范：Comfyui-XiaoHei_v{主}.{次}.{修}_{YYYYMMDD}.zip
 #    改完节点包后升级对应位，再重新压缩，文件名版本号才对得上。
 # ---------------------------------------------------------------------------
-VERSION = "1.0.13"  # 标题栏「光泽/扁平」质感开关 + 配色面板整块渐变大卡；图像对比拼图标题行按实际接线数显示；计时器数字八档风格并取消字号上限；加载图片/保存图片/遮罩加载四节点前端 i18n 模块化 + 遮罩节点完整界面（上传/拖入/粘贴/预览/文件夹）；下线对齐线功能
+VERSION = "1.0.14"  # 分辨率/尺寸/对齐线功能重构：新分辨率中心(hub)+框选布局(layout_boxes)+多路开关(switch)三套新节点，替代旧分辨率选择器/快速尺寸/sizes/拖拽定尺寸；前端i18n模块化、设置面板与帮助浏览器重写；.comfyignore 补齐备份与受限素材排除
 
 # ---------------------------------------------------------------------------
 #  子模块加载：逐个 try，缺谁只少谁（2026-10-05 改造，为「分发给别人」而做）
@@ -701,7 +701,7 @@ try:
         NODE_DISPLAY_NAME_MAPPINGS as _D_CTRL,
     )
 except Exception as _e:
-    _fail("controls", "循环 / 分组控制 / 标签 / 计时器 / 分段表 / 分辨率选择器 / 显示文本",
+    _fail("controls", "循环 / 分组控制 / 标签 / 计时器 / 分段表 / 分辨率 小黑 / 显示文本",
           [("aiohttp", "aiohttp"), ("torch", "torch")], _e)
     _M_CTRL = _D_CTRL = {}
 
@@ -1219,15 +1219,17 @@ _CATEGORY_GROUPS = {
         "XHSketch",
         "XH_WN_Speedpaint",
     ),
+    # ── 图像 · 分辨率与尺寸（分辨率 小黑 + 尺寸建议；旧 4 个已并入总管并删除） ──
+    "XiaoHei/图像/分辨率与尺寸": (
+        "XH_ResolutionHub",
+        "XH_WN_ResolutionSuggest",
+    ),
     # ── 图像 · 尺寸缩放裁切 ──
     "XiaoHei/图像/尺寸缩放裁切": (
         "XHImageMaskScale",
         "XHImageResizeV2",
         "XHImageScaleByAspectRatio",
-        "XHResolutionSelect",
-        "XH_WN_DragResolution",
         "XH_WN_ResizeMegapixels",
-        "XH_WN_ResolutionSuggest",
         "XH_WN_ZoomCrop",
     ),
     # ── 图像 · 局部重绘与改图 ──
@@ -1343,6 +1345,7 @@ _CATEGORY_GROUPS = {
         "XHInfo",
         "XHLabelPix",
         "XHShowText",
+        "XHLayoutBoxes",
     ),
     # ── 提示词 · GTA6 风格（主题 / 人物 / 拼装 三件套） ──
     "XiaoHei/提示词/GTA6 风格": (
@@ -1366,6 +1369,7 @@ _CATEGORY_GROUPS = {
         "XHMathExpression",
         "XHNumberConvert",
         "XHSeed",
+        "XHSwitch",
         "XHTimer",
         "XH_WN_SigmaCurve",
         "XH_WN_Slider",
@@ -1417,12 +1421,10 @@ _CATEGORY_GROUPS = {
         "XHShapeMaskOverlay",
         "XHSolidMask",
     ),
-    # ── 工具 · 尺寸与采样 ──
-    "XiaoHei/工具/尺寸与采样": (
+    # ── 工具 · 采样与解码 ──
+    "XiaoHei/工具/采样与解码": (
         "XHSamplerSelect",
         "XHVAEDecodeTiled",
-        "XH_ResolutionQuick",
-        "XH_Sizes",
     ),
     # ── 工具 · 镜头色彩与卡点 ──
     "XiaoHei/工具/镜头色彩与卡点": (

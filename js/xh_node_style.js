@@ -1,19 +1,18 @@
-//  XiaoHei 家族 · 节点配色面板（整份移植自 Pixaroma 的 js/node_colors/index.js）
+//  XiaoHei 家族 · 节点配色面板（「节点外观」）
 // ══════════════════════════════════════════════════════════════════════
-// 原版 = 可拖动的浮动面板（按住标题栏拖）+ 大号 SV 取色面 + 色相条 + FAVS 收藏夹
-//        + Title/Body 双色号条 + 联动链条 + 45 格双色预设 + 恢复默认 + 中文帮助。
-// 本文件是**原版代码搬运**，只改了：英文文案→中文、class 前缀 xh-→xh-（避免与 Pixaroma 包
-// 同时装时样式互相覆盖）、品牌橙XiaoHei 主蓝。结构 / 尺寸 / 交互 / 拖拽逻辑一字未改。
-//
-// 与 XiaoHei 自己的关系：
-//   · 面板对**任何节点**开放（官方节点也能配）—— 原版也是这样的
-//   · XiaoHei 家族另有「全家族自动配色」（xh_brand.js），手动色优先级更高
-//   · 自带颜色管理的节点 ⇒ 通过它暴露的 setNodeColor() 走（否则被它自己的 _refresh 覆盖）
+//  2026-12-16 改版（方案 B · 色环工坊）：
+//    · 三段色带（标题栏 / 节点体 / 按键）选当前要改的颜色
+//    · 色环 + 中央 SV 方块（自绘 canvas）+ HEX 输入
+//    · 我的收藏（localStorage，兼容旧 XH.NodeColors.Favorites）+ 8 类 72 套方案卡
+//    · iOS 式材质：毛玻璃底、系统蓝 #0A84FF 选中、白底深字主按钮
+//  与 XiaoHei 自己的关系：
+//    · 面板对**任何节点**开放（官方节点也能配）
+//    · XiaoHei 家族另有「全家族自动配色」（xh_brand.js），手动色优先级更高
+//    · 自带颜色管理的节点 ⇒ 通过它暴露的 setNodeColor() 走（否则被它自己的 _refresh 覆盖）
 //
 // 零 Python 改动、零第三方依赖。
 
 import { installTitleAutoColor, refreshVueTitles, helpIconHTML, xhIconHTML } from "./xh_ui_kit.js";
-import { creatXHColorPicker } from "./xh_color_picker.js";
 import { iXHNode, isVueNodes } from "./xh_undo_remount.js";
 import { refreshNode } from "./xh_brand.js";
 //  2026-11-11：按键配色从选中工具条孤儿命令融合进本面板「按键」页签，
@@ -44,147 +43,217 @@ function injectCSS() {
   box-shadow: 0 8px 32px rgba(0,0,0,0.6);
   font: 13px system-ui, sans-serif;
 }
-.xh-nc-btn {
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.18);
-  color: rgba(255,255,255,0.88);
-  padding: 7px 18px;
-  border-radius: 4px;
-  font: 12px system-ui, sans-serif;
-  cursor: pointer;
-  min-width: 84px;
-  transition: background 0.1s, border-color 0.1s;
-}
-.xh-nc-btn:hover {
-  background: rgba(255,255,255,0.1);
-  border-color: rgba(255,255,255,0.3);
-}
-.xh-nc-btn.primary {
-  background: #ffffff;
-  border-color: #ffffff;
-  /*  黄底必须配深字（官方墨色 #1c1c1c），白字在黄底上几乎看不见 */
-  color: #1c1c1c;
-}
-.xh-nc-btn.primary:hover {
-  background: #e85a3a;
-  border-color: #e85a3a;
-}
-/* ── Palette popup shell (free-floating, draggable; both renderers) ── */
-.xh-nc-pal {
-  width: 470px;          /* embedded-picker layout: comfortable square picker + a small 15-wide preset grid */
+.xh-nc-modal.xh-nc-pal2 {
+  --xh-nc-acc: #0A84FF;
+  width: 336px;
   max-width: 96vw;
-  min-width: 0;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  padding: 14px 16px 16px;
+  padding: 13px 13px 11px;
+  color: #e9eaee;
+  background: rgba(28, 28, 30, 0.88);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 26px 60px rgba(0, 0, 0, 0.62);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 11px;
 }
-.xh-nc-pal-header {
-  display: flex; align-items: center; justify-content: space-between;
-  margin-bottom: 12px;
+.xh-nc-pal2 .xh-nc-pal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  cursor: move;
 }
-.xh-nc-pal-title { font-size: 15px; font-weight: 600; color: #e0e0e0; }
-.xh-nc-pal-close {
-  background: transparent; border: none; color: #999;
-  font-size: 15px; line-height: 1; cursor: pointer;
-  padding: 3px 7px; border-radius: 4px;
+.xh-nc-pal2 .xh-nc-pal-title { font-size: 13.5px; font-weight: 600; letter-spacing: 0.01em; color: #f2f3f5; }
+.xh-nc-pal2 .xh-nc-pal-close {
+  width: 22px; height: 22px; border-radius: 7px; border: none; background: transparent;
+  color: #8b8f98; display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; padding: 0; transition: background 0.12s, color 0.12s;
 }
-.xh-nc-pal-close:hover { color: #fff; background: rgba(255,255,255,0.08); }
-.xh-nc-pal-scroll { overflow-y: auto; overflow-x: hidden; padding-right: 4px; }
+.xh-nc-pal2 .xh-nc-pal-close:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.xh-nc-pal2-sub { font-size: 9.5px; color: #8b8f98; margin: 1px 0 0; }
 
-/* ── Redesigned palette: embedded picker + favourites strip + dark/orange
-   hex bars + small full-width preset grid (replaces the preview box +
-   separate "Pick custom" modal). ── */
-.xh-nc-pal-scroll { flex: 1 1 auto; min-height: 0; }
-.xh-nc-prow { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 2px; }
-.xh-nc-pickerwrap { flex: 1 1 auto; min-width: 0; display: flex; }
-.xh-nc-pickerwrap .xh-cp { width: 100%; gap: 0; }
-/* FIXED-height SV plane — NOT aspect-ratio, NOT flex-stretch. The shared
-   picker's renderSV writes canvas.height = clientHeight on every paint, so ANY
-   layout-derived height (flex stretch, OR aspect-ratio inside a flex row) feeds
-   back and the plane grows on every drag (the More-colors modal is immune only
-   because it's a fixed-WIDTH block, not a flex item). A fixed CSS px height makes
-   clientHeight constant => canvas.height constant => no feedback. Hue matches it.
-   min-width:0 lets the SV shrink so the 16px hue strip fits beside it (a canvas's
-   intrinsic width otherwise acts as a min-content floor and pushes the hue out). */
-.xh-nc-pickerwrap .xh-cp-sv { height: 300px; min-width: 0; border-radius: 6px; border-color: #3a3a3a; }
-.xh-nc-pickerwrap .xh-cp-hue { width: 16px; height: 300px; border-radius: 6px; border-color: #3a3a3a; }
-.xh-nc-pickerwrap .xh-cp-hexrow { display: none; }
-/* 66px keeps the 8-row favourites column ~300px tall to match the SV height,
-   so the picker and favourites bottoms line up. */
-.xh-nc-favcol { flex: 0 0 66px; display: flex; flex-direction: column; }
-.xh-nc-favlbl { font: 11px system-ui, sans-serif; letter-spacing: 0.06em; color: #8a8688; margin: 0 0 6px; }
-.xh-nc-favgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; align-content: start; }
-.xh-nc-sw {
-  width: 100%; aspect-ratio: 1; border-radius: 5px;
-  border: 1px solid rgba(255,255,255,0.14);
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25);
-  cursor: pointer; transition: border-color 0.1s;
+/* ── 三段色带 ── */
+.xh-nc-band {
+  display: flex; height: 32px; border-radius: 9px; overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.08); margin-top: 9px; flex: 0 0 auto;
 }
-.xh-nc-sw:hover { border-color: #ffffff; }
-.xh-nc-fav-empty {
-  width: 100%; aspect-ratio: 1; border-radius: 5px;
-  border: 1px dashed rgba(255,255,255,0.2);
+.xh-nc-bseg {
+  flex: 1; min-width: 0; border: none; cursor: pointer; position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  background: var(--c); color: var(--fg); font-size: 9px; font-weight: 600; padding: 0;
+  transition: filter 0.15s; font-family: inherit;
 }
-.xh-nc-addfav {
-  width: 100%; aspect-ratio: 1; border-radius: 5px;
-  border: 1px dashed #ffffff; color: #ffffff;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 14px; line-height: 1; cursor: pointer; transition: background 0.1s;
+.xh-nc-bseg em { font-style: normal; font: 400 7px/1 ui-monospace, Consolas, monospace; opacity: 0.72; letter-spacing: 0.03em; }
+.xh-nc-bseg:hover { filter: brightness(1.08); }
+.xh-nc-bseg.on { box-shadow: inset 0 -2px 0 var(--xh-nc-acc); }
+.xh-nc-bseg.on::before { content: ""; position: absolute; inset: 0; background: rgba(255,255,255,0.06); pointer-events: none; }
+
+/* ── 取色台：macOS 色盘（左） + 我的收藏（右，2 列小卡） ── */
+.xh-nc-stage { display: flex; align-items: flex-start; gap: 10px; margin-top: 10px; flex: 0 0 auto; }
+.xh-nc-wheelcol { flex: 0 0 130px; display: flex; flex-direction: column; align-items: center; }
+
+.xh-nc-mac { display: flex; flex-direction: column; align-items: center; width: 130px; }
+.xh-nc-mac-wheelwrap { position: relative; width: 130px; height: 130px; flex: 0 0 auto; }
+canvas.xh-nc-mac-wheel {
+  display: block; width: 130px; height: 130px; border-radius: 50%; cursor: crosshair; touch-action: none;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.5);
 }
-.xh-nc-addfav:hover { background: rgba(246,103,68,0.14); }
-.xh-nc-hexwrap { display: flex; gap: 8px; margin: 10px 0 0; }
-.xh-nc-hexbar {
-  flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px;
-  background: #161616; border: 1px solid #252525; border-radius: 6px; padding: 6px 9px;
+.xh-nc-mac-dot {
+  position: absolute; width: 13px; height: 13px; border-radius: 50%; border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.55), 0 2px 5px rgba(0,0,0,0.5);
+  transform: translate(-50%, -50%); pointer-events: none;
 }
-.xh-nc-chip { width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2); flex: 0 0 auto; }
-.xh-nc-hxk { font: 11px system-ui, sans-serif; color: #8a8688; flex: 0 0 auto; }
-.xh-nc-hxv {
-  flex: 1 1 auto; min-width: 0; background: transparent; border: none; outline: none;
-  color: #ffffff; font: 12.5px "Consolas", monospace; letter-spacing: 0.03em; padding: 0;
+.xh-nc-mac-bright {
+  position: relative; width: 130px; height: 10px; border-radius: 5px; margin-top: 8px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14); cursor: pointer; touch-action: none;
+  background: linear-gradient(90deg, #000, #888);
 }
-/* clean flat slider (no native stroke / focus ring / hover colour shift) */
-.xh-nc-slider {
-  -webkit-appearance: none; appearance: none;
-  flex: 1 1 auto; min-width: 0; height: 6px; cursor: pointer; margin: 0;
-  background: linear-gradient(to right, #ffffff 0%, #ffffff var(--fill, 50%), #252525 var(--fill, 50%), #252525 100%);
-  border-radius: 3px; border: none; outline: none;
+.xh-nc-mac-knob {
+  position: absolute; top: 50%; left: 50%; width: 13px; height: 13px; border-radius: 50%; background: #fff;
+  transform: translate(-50%, -50%); box-shadow: 0 1px 4px rgba(0,0,0,0.55); pointer-events: none;
 }
-.xh-nc-slider::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none;
-  width: 13px; height: 13px; border-radius: 50%;
-  background: #ffffff; border: none; box-shadow: 0 0 3px rgba(0,0,0,0.5);
-  cursor: pointer; margin-top: -3.5px;
+
+.xh-nc-favcol { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; height: 148px; }
+.xh-nc-favhead { display: flex; justify-content: space-between; align-items: center; margin: 0 0 5px; font-size: 9.5px; color: #8b8f98; flex: 0 0 auto; }
+.xh-nc-favhead b { font-weight: 500; color: #63666e; font-size: 8.5px; font-variant-numeric: tabular-nums; }
+.xh-nc-favgrid {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; align-content: start; padding-right: 2px;
 }
-.xh-nc-slider::-moz-range-thumb {
-  width: 13px; height: 13px; border-radius: 50%;
-  background: #ffffff; border: none; box-shadow: 0 0 3px rgba(0,0,0,0.5); cursor: pointer;
+.xh-nc-favgrid::-webkit-scrollbar { width: 5px; }
+.xh-nc-favgrid::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
+.xh-nc-addtile {
+  height: 28px; border-radius: 8px; border: 1px dashed rgba(255,255,255,0.26);
+  background: transparent; color: #a4a7af; cursor: pointer; padding: 0;
+  display: flex; align-items: center; justify-content: center; gap: 2px;
+  font-family: inherit; font-size: 8px; transition: all 0.12s;
 }
-.xh-nc-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: transparent; border: none; }
-.xh-nc-slider::-moz-range-track { height: 6px; border-radius: 3px; background: transparent; border: none; }
-.xh-nc-seg {
-  display: flex; background: #1d1d1d; border: 1px solid #252525;
-  border-radius: 7px; padding: 3px; gap: 3px; margin: 0 0 11px;
+.xh-nc-addtile:hover { border-color: var(--xh-nc-acc); color: #8EC5FF; background: rgba(10,132,255,0.08); }
+.xh-nc-addtile b { font-size: 10px; font-weight: 400; line-height: 1; }
+.xh-nc-addtile.ok { border-style: solid; border-color: var(--xh-nc-acc); color: #8EC5FF; }
+.xh-nc-favempty {
+  grid-column: 1 / -1; border: 1px dashed rgba(255,255,255,0.14); border-radius: 8px;
+  padding: 10px 6px; font-size: 9px; color: #7c808a; text-align: center; line-height: 1.5;
 }
-.xh-nc-seg button {
-  flex: 1; text-align: center; font: 12px system-ui, sans-serif;
-  padding: 5px 0; border-radius: 5px; color: #bdbdc2;
-  background: transparent; border: none; cursor: pointer; transition: background 0.1s, color 0.1s;
+
+/* ── HEX 行 ── */
+.xh-nc-hexrow { display: flex; align-items: center; gap: 6px; margin-top: 9px; flex: 0 0 auto; }
+.xh-nc-hexfield {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px;
+  border-radius: 8px; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.09);
+  transition: all 0.15s; margin: 0;
 }
-.xh-nc-seg button.on { background: #ffffff; color: #1c1c1c; }
-.xh-nc-presetlbl {
-  font: 11px system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase;
-  color: #888; margin: 13px 0 6px;
+.xh-nc-hexfield span { font-size: 8px; letter-spacing: 0.1em; color: #7c808a; font-weight: 600; }
+.xh-nc-hexfield input {
+  flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: #f1f2f4;
+  font: 500 10.5px/1 ui-monospace, Consolas, monospace; letter-spacing: 0.03em; text-transform: uppercase;
 }
-.xh-nc-presetgrid { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; }
-.xh-nc-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
-.xh-nc-hint { font: 11px system-ui, sans-serif; color: #8a8688; flex: 1 1 auto; }
-.xh-nc-hint b { color: #ffffff; font-weight: 400; }
-  `;
+.xh-nc-hexfield:focus-within {
+  border-color: rgba(10,132,255,0.65); background: rgba(10,132,255,0.07); box-shadow: 0 0 0 3px rgba(10,132,255,0.22);
+}
+.xh-nc-linkbtn {
+  flex: 0 0 auto; width: 26px; height: 26px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.09);
+  background: rgba(255,255,255,0.045); color: #9a9da6; display: inline-flex; align-items: center;
+  justify-content: center; cursor: pointer; padding: 0; transition: all 0.12s;
+}
+.xh-nc-linkbtn:hover { color: #fff; background: rgba(255,255,255,0.09); }
+.xh-nc-linkbtn.on { background: #fff; color: #111; border-color: #fff; }
+.xh-nc-editing { font-size: 9.5px; color: #8b8f98; white-space: nowrap; }
+.xh-nc-editing b { color: #e9eaee; font-weight: 600; }
+
+/* ── 滚动区：配色方案（3 列，与设置面板一致） ── */
+.xh-nc-pal2-scroll {
+  flex: 1 1 auto; min-height: 0; max-height: 206px; overflow-y: auto; overflow-x: hidden; margin-top: 9px; padding-right: 2px;
+}
+.xh-nc-pal2-scroll::-webkit-scrollbar { width: 5px; }
+.xh-nc-pal2-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
+.xh-nc-sechead { display: flex; justify-content: space-between; align-items: center; margin: 0 0 6px; font-size: 9.5px; color: #8b8f98; }
+.xh-nc-sechint { color: #63666e; font-size: 8.5px; }
+.xh-nc-cats { display: flex; gap: 3px; flex-wrap: wrap; margin: 0 0 7px; }
+.xh-nc-cat {
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.07); color: #9a9da6;
+  font-size: 8.5px; padding: 1.5px 6px; border-radius: 99px; cursor: pointer; transition: all 0.12s;
+  line-height: 1.35; font-family: inherit;
+}
+.xh-nc-cat:hover { color: #e9eaee; }
+.xh-nc-cat.on { background: #e9eaee; color: #16171b; border-color: transparent; font-weight: 600; }
+.xh-nc-themegrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+/* ── 节点色卡（沿用 XiaoHei 设置色卡风格：标题栏渐变 / 节点体 / 右下按键块 / 白点） ── */
+.xh-nc-tcard, .xh-nc-favtile {
+  position: relative; display: block; width: 100%; padding: 0; text-align: left;
+  border-radius: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,0.10);
+  background: #101114; font-family: inherit; isolation: isolate; cursor: pointer;
+  transition: transform 0.12s, border-color 0.12s;
+}
+.xh-nc-tcard:hover, .xh-nc-favtile:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.24); }
+.xh-nc-tcard.on, .xh-nc-favtile.on { outline: 2px solid var(--xh-nc-acc); outline-offset: 1px; }
+.xh-nc-ch {
+  display: block; position: relative; height: 14px;
+  background: linear-gradient(152deg,
+    color-mix(in srgb, var(--t, #333) 68%, #fff) 0%,
+    var(--t, #333) 46%,
+    color-mix(in srgb, var(--t, #333) 74%, #000) 100%);
+}
+.xh-nc-ch::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), inset 0 -1px 0 rgba(0,0,0,0.20); }
+.xh-nc-ch i { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 4.5px; height: 4.5px; border-radius: 50%; background: rgba(255,255,255,0.80); box-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+.xh-nc-cb {
+  display: block; position: relative; height: 32px; padding: 4px 6px 0;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--b, #181818) 86%, #fff) 0%,
+    var(--b, #181818) 46%,
+    color-mix(in srgb, var(--b, #181818) 80%, #000) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+}
+.xh-nc-cn { display: block; font-size: 9.5px; font-weight: 700; color: #fff; line-height: 1.1; text-shadow: 0 1px 2px rgba(0,0,0,0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xh-nc-cx { display: block; font-size: 7px; color: rgba(255,255,255,0.50); margin-top: 1.5px; font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.2px; }
+.xh-nc-ck {
+  position: absolute; right: 5px; bottom: 5px; width: 18px; height: 6px; border-radius: 3px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--a, #888) 72%, #fff) 0%, var(--a, #888) 100%);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.45);
+}
+
+/* 收藏小卡（同一组件缩一档） */
+.xh-nc-favtile .xh-nc-ch { height: 8px; }
+.xh-nc-favtile .xh-nc-ch i { width: 3px; height: 3px; right: 3.5px; }
+.xh-nc-favtile .xh-nc-cb { height: 20px; padding: 0; }
+.xh-nc-favtile .xh-nc-cn { display: none; }
+.xh-nc-favtile .xh-nc-cx { display: none; }
+.xh-nc-favtile .xh-nc-ck { width: 10px; height: 4px; right: 3px; bottom: 3px; border-radius: 2px; }
+.xh-nc-favdel {
+  position: absolute; top: 2px; right: 2px; width: 13px; height: 13px; border-radius: 50%; border: none;
+  background: rgba(0,0,0,0.6); color: #fff; font-size: 7px; line-height: 1; display: none;
+  align-items: center; justify-content: center; cursor: pointer; padding: 0; z-index: 2;
+}
+.xh-nc-favtile:hover .xh-nc-favdel { display: flex; }
+
+/* ── 底栏 ── */
+.xh-nc-pal2-foot {
+  display: flex; justify-content: space-between; align-items: center; margin-top: 8px;
+  padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.07); flex: 0 0 auto;
+}
+.xh-nc-pal2-foot .xh-nc-foot-left { display: flex; align-items: center; gap: 4px; }
+.xh-nc-ghostbtn {
+  display: inline-flex; align-items: center; gap: 5px; background: transparent; border: none;
+  color: #a4a7af; font-size: 10px; padding: 5px 7px; border-radius: 7px; cursor: pointer;
+  transition: all 0.12s; font-family: inherit;
+}
+.xh-nc-ghostbtn:hover { color: #fff; background: rgba(255,255,255,0.06); }
+.xh-nc-primary {
+  border: none; background: #F5F5F7; color: #0B0C0E; font-weight: 600; font-size: 10.5px;
+  padding: 6px 16px; border-radius: 8px; cursor: pointer; transition: all 0.12s;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 1px 2px rgba(0,0,0,0.4); font-family: inherit;
+}
+.xh-nc-primary:hover { background: #FFFFFF; transform: translateY(-1px); }
+.xh-nc-primary:active { transform: translateY(0) scale(0.985); }
+`;
   document.head.appendChild(s);
 }
-
 
 function hexToRgb(hex) {
   const m = /^#?([0-9a-fA-F]{6})$/.exec(String(hex || "").trim());
@@ -194,154 +263,338 @@ function hexToRgb(hex) {
 }
 
 
-const XH_PRESET_COLORS = [
-  
-  { label: "XiaoHei 橙", color: "#f66744" },
-  { label: "Dark Gray",       color: "#4a4a4e" },
-  { label: "Light Red",    color: "#d57b7b" },
-  { label: "Soft Red",     color: "#d35050" },
-  { label: "Mid Red",      color: "#cf2a2a" },
-  { label: "Light Orange", color: "#d5a57b" },
-  { label: "Soft Orange",  color: "#d38d50" },
-  { label: "Mid Orange",   color: "#cf772a" },
-  { label: "Mid Gold",     color: "#cfa62a" },
-  { label: "Light Lime",   color: "#c3d57b" },
-  { label: "Soft Lime",    color: "#b9d350" },
-  { label: "Mid Lime",     color: "#aecf2a" },
-  { label: "Light Green",  color: "#8ad57b" },
-  { label: "Soft Green",   color: "#65d350" },
-  { label: "Rich Green",   color: "#38b21f" },
-  { label: "Soft Teal",    color: "#50d3a3" },
-  { label: "Mid Teal",     color: "#2acf93" },
-  { label: "Deep Teal",    color: "#189164" },
-  { label: "Soft Cyan",    color: "#50c2d3" },
-  { label: "Rich Cyan",    color: "#1f9eb2" },
-  { label: "Light Blue",   color: "#7ba1d5" },
-  { label: "Soft Blue",    color: "#5086d3" },
-  { label: "Mid Blue",     color: "#2a6fcf" },
-  { label: "Light Violet", color: "#9c7bd5" },
-  { label: "Soft Violet",  color: "#8050d3" },
-  { label: "Light Pink",   color: "#d57bba" },
-  { label: "Soft Pink",    color: "#d350ac" },
-  { label: "Mid Pink",     color: "#cf2a9e" },
-  
-  
-  { label: "Light Indigo", color: "#9b8ad5" },
-  { label: "Soft Indigo",  color: "#6a5fd3" },
-  { label: "Mid Indigo",   color: "#4a3fcf" },
-  { label: "Light Aqua",   color: "#8ad5cf" },
-  { label: "Rich Red",     color: "#b52833" },
-  { label: "Rich Orange",  color: "#b5602a" },
-  { label: "Rich Amber",   color: "#b5862a" },
-  { label: "Rich Gold",    color: "#9e8a2a" },
-  { label: "Rich Lime",    color: "#7a9e2a" },
-  { label: "Rich Green",   color: "#2f9e3f" },
-  { label: "Rich Emerald", color: "#1f9e6a" },
-  { label: "Rich Teal",    color: "#1f9285" },
-  { label: "Rich Cyan",    color: "#1f85a8" },
-  { label: "Rich Sky",     color: "#2f7fc0" },
-  { label: "Rich Blue",    color: "#2a55cf" },
-  { label: "Rich Violet",  color: "#6a3fcf" },
-  { label: "Rich Purple",  color: "#9e3fc0" },
-  
-];
-
-
 function darkBodyFor(hex) {
   const c = hexToRgb(hex) || { r: 36, g: 36, b: 36 };
   const mix = (ch) => Math.round(0.85 * 0x24 + 0.15 * ch);
   const to2 = (n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, "0");
   return "#" + to2(mix(c.r)) + to2(mix(c.g)) + to2(mix(c.b));
 }
-const NODE_PAIRS = XH_PRESET_COLORS.map((c) => ({ label: c.label, title: c.color, body: darkBodyFor(c.color) }));
 
+/* ══════════════════════════════════════════════════════════════════════
+   配色方案（8 类 72 套，每套 = 标题色 t / 节点体 b / 按键色 a）
+   ══════════════════════════════════════════════════════════════════════ */
+const XH_THEME_CATS = ["日常", "Apple", "大师", "莫兰迪", "传统", "极光", "霓虹", "浅色"];
+const XH_THEME_SETS = [
+  // 日常 · 深色 12 套
+  { cat: "日常", name: "松墨", t: "#0D3527", b: "#1B211E", a: "#3DDC97" },
+  { cat: "日常", name: "竹青", t: "#23402B", b: "#1D221E", a: "#7BCF63" },
+  { cat: "日常", name: "青瓷", t: "#0E3A3C", b: "#1A2325", a: "#2DD4BF" },
+  { cat: "日常", name: "群青", t: "#16295C", b: "#1A1F2B", a: "#6C8CFF" },
+  { cat: "日常", name: "黛蓝", t: "#14324F", b: "#1B222B", a: "#4DA3FF" },
+  { cat: "日常", name: "暮紫", t: "#2F2352", b: "#211F2B", a: "#A78BFA" },
+  { cat: "日常", name: "胭脂", t: "#4F1D32", b: "#261D22", a: "#FB7185" },
+  { cat: "日常", name: "赭石", t: "#4E2B18", b: "#241F1C", a: "#F59E0B" },
+  { cat: "日常", name: "琥珀", t: "#46370F", b: "#221F1A", a: "#FACC15" },
+  { cat: "日常", name: "橄榄", t: "#333D17", b: "#20221C", a: "#A3E635" },
+  { cat: "日常", name: "石墨", t: "#35373D", b: "#1F2024", a: "#E5E7EB" },
+  { cat: "日常", name: "檀木", t: "#3E2C20", b: "#221E1B", a: "#D9A066" },
+  // Apple · 钛金与系统色 12 套
+  { cat: "Apple", name: "原色钛", t: "#3A3A3C", b: "#1C1C1E", a: "#C7C7CC" },
+  { cat: "Apple", name: "沙漠钛", t: "#4A3B2C", b: "#211C17", a: "#D9B382" },
+  { cat: "Apple", name: "远峰蓝", t: "#24425C", b: "#141C24", a: "#7AB8E8" },
+  { cat: "Apple", name: "暗夜紫", t: "#30273C", b: "#17141C", a: "#B39DFF" },
+  { cat: "Apple", name: "苍岭绿", t: "#243A2E", b: "#141C17", a: "#6FCF97" },
+  { cat: "Apple", name: "午夜色", t: "#16181D", b: "#0D0E11", a: "#5AC8FA" },
+  { cat: "Apple", name: "红色", t: "#4A1416", b: "#1F1213", a: "#FF453A" },
+  { cat: "Apple", name: "蓝色", t: "#1C2E44", b: "#131A23", a: "#0A84FF" },
+  { cat: "Apple", name: "橙色", t: "#4A2A14", b: "#211811", a: "#FF9F0A" },
+  { cat: "Apple", name: "星光", t: "#E9E2D6", b: "#F7F3EC", a: "#C28B4A" },
+  { cat: "Apple", name: "粉色", t: "#F2D7DC", b: "#FBF1F3", a: "#D9537A" },
+  { cat: "Apple", name: "黄色", t: "#F2E4B8", b: "#FBF6E6", a: "#C99A1E" },
+  // 大师 · 名画里的配色 12 套
+  { cat: "大师", name: "星夜 · 梵高", t: "#1B2C5B", b: "#181C2B", a: "#F2C94C" },
+  { cat: "大师", name: "睡莲 · 莫奈", t: "#1F3E46", b: "#1A2224", a: "#EFA9C4" },
+  { cat: "大师", name: "日出 · 莫奈", t: "#33454E", b: "#20262A", a: "#F28C4B" },
+  { cat: "大师", name: "神奈川 · 北斋", t: "#15365A", b: "#18212B", a: "#BFE3F2" },
+  { cat: "大师", name: "珍珠 · 维米尔", t: "#2C2A22", b: "#1D1C18", a: "#D8CFAE" },
+  { cat: "大师", name: "金吻 · 克里姆特", t: "#3B2A12", b: "#201B13", a: "#D9A441" },
+  { cat: "大师", name: "呐喊 · 蒙克", t: "#222A43", b: "#171A22", a: "#F26B3A" },
+  { cat: "大师", name: "红室 · 马蒂斯", t: "#7A2220", b: "#2B1918", a: "#4E86B8" },
+  { cat: "大师", name: "夜巡 · 伦勃朗", t: "#2A2118", b: "#181410", a: "#D4A24C" },
+  { cat: "大师", name: "向日葵 · 梵高", t: "#4A3610", b: "#231C0F", a: "#F2B632" },
+  { cat: "大师", name: "红黄蓝 · 蒙德里安", t: "#2B2B2E", b: "#161618", a: "#E63B2E" },
+  { cat: "大师", name: "芭蕾 · 德加", t: "#2B3442", b: "#1A2029", a: "#E8B4C0" },
+  // 莫兰迪 · 低饱和高级灰 6 套
+  { cat: "莫兰迪", name: "雾灰", t: "#3C4046", b: "#22252A", a: "#8FA3B8" },
+  { cat: "莫兰迪", name: "豆沙", t: "#4A3A3E", b: "#262224", a: "#C08B8B" },
+  { cat: "莫兰迪", name: "芦苇", t: "#454233", b: "#24231F", a: "#C4B48A" },
+  { cat: "莫兰迪", name: "苍蓝", t: "#2E3B45", b: "#1F2428", a: "#7FA6BF" },
+  { cat: "莫兰迪", name: "苔绿", t: "#374237", b: "#20241F", a: "#8FB08F" },
+  { cat: "莫兰迪", name: "烟紫", t: "#3D3647", b: "#222028", a: "#A99BC1" },
+  // 传统 · 中国传统色 6 套
+  { cat: "传统", name: "朱砂", t: "#6B1F1A", b: "#2A1D1C", a: "#FF6B4A" },
+  { cat: "传统", name: "石青", t: "#123C4A", b: "#192327", a: "#38B6D6" },
+  { cat: "传统", name: "藤黄", t: "#4C3A0D", b: "#221F18", a: "#F5C842" },
+  { cat: "传统", name: "松花", t: "#3C4A1F", b: "#20221A", a: "#C3DD6B" },
+  { cat: "传统", name: "紫檀", t: "#3E1E28", b: "#231B1F", a: "#D96C86" },
+  { cat: "传统", name: "黛", t: "#262B3E", b: "#1B1D25", a: "#8193D6" },
+  // 极光 · 编辑器主题 12 套
+  { cat: "极光", name: "Nord", t: "#2B3442", b: "#1F242D", a: "#88C0D0" },
+  { cat: "极光", name: "Tokyo Night", t: "#1E2340", b: "#161926", a: "#7AA2F7" },
+  { cat: "极光", name: "Catppuccin", t: "#2A273F", b: "#1E1D2B", a: "#CBA6F7" },
+  { cat: "极光", name: "Dracula", t: "#2C2A3E", b: "#1D1B29", a: "#BD93F9" },
+  { cat: "极光", name: "Rosé Pine", t: "#2A273F", b: "#191724", a: "#EBBCBA" },
+  { cat: "极光", name: "Gruvbox", t: "#3B3327", b: "#211E1B", a: "#FABD2F" },
+  { cat: "极光", name: "Kanagawa", t: "#252A3A", b: "#161821", a: "#7E9CD8" },
+  { cat: "极光", name: "Solarized", t: "#003847", b: "#00212B", a: "#2AA198" },
+  { cat: "极光", name: "One Dark", t: "#282C34", b: "#1B1E24", a: "#61AFEF" },
+  { cat: "极光", name: "Monokai", t: "#2E2E28", b: "#1C1C18", a: "#A6E22E" },
+  { cat: "极光", name: "Ayu Mirage", t: "#1F2A33", b: "#12191F", a: "#FFCC66" },
+  { cat: "极光", name: "Everforest", t: "#2D353B", b: "#1E2328", a: "#A7C080" },
+  // 霓虹 · 高饱和电子 6 套
+  { cat: "霓虹", name: "赛博紫", t: "#241A3D", b: "#16121F", a: "#3EF2E0" },
+  { cat: "霓虹", name: "电光青", t: "#0F2F33", b: "#0F1719", a: "#29F1E1" },
+  { cat: "霓虹", name: "毒液绿", t: "#16301A", b: "#101A12", a: "#8CFF3D" },
+  { cat: "霓虹", name: "熔岩红", t: "#3A1418", b: "#1C1214", a: "#FF4D5E" },
+  { cat: "霓虹", name: "霓虹粉", t: "#3A1533", b: "#1E131C", a: "#FF5FD2" },
+  { cat: "霓虹", name: "酸橙", t: "#2D2F0D", b: "#191A11", a: "#EFFF4D" },
+  // 浅色 · 纸感亮色 6 套
+  { cat: "浅色", name: "月白", t: "#DDE6F0", b: "#F1F4F8", a: "#3B6FD4" },
+  { cat: "浅色", name: "宣纸", t: "#ECE3D2", b: "#F7F3EA", a: "#C2542E" },
+  { cat: "浅色", name: "雾青", t: "#D6E4DE", b: "#EEF4F1", a: "#1F8A70" },
+  { cat: "浅色", name: "樱粉", t: "#F2DDE3", b: "#FAF0F3", a: "#D9537A" },
+  { cat: "浅色", name: "奶油", t: "#F5EBDD", b: "#FFF8EE", a: "#D08B3E" },
+  { cat: "浅色", name: "浅灰", t: "#E4E4E6", b: "#F4F4F5", a: "#3A3A40" },
+];
 
-
-const FAVS_KEY = "XH.NodeColors.Favorites";
-const FAVORITE_SLOTS = 15;
-function getFavorites() {
-  try {
-    const raw = localStorage.getItem(FAVS_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    const out = new Array(FAVORITE_SLOTS).fill(null);
-    for (let i = 0; i < Math.min(arr.length, FAVORITE_SLOTS); i++) out[i] = arr[i];
-    return out;
-  } catch (_e) { return new Array(FAVORITE_SLOTS).fill(null); }
+//  2026-12-16：方案中英显示名。极光组是编辑器主题专名（Nord/Dracula…），中文模式给中文译名、悬停看原名；
+//    其余中文名方案在英文模式下给英文名。存储/比较只用颜色值，name 不进存档，随便换显示。
+const XH_NC_NAME_EN = {
+  "松墨": "Pine Ink", "竹青": "Bamboo", "青瓷": "Celadon", "群青": "Ultramarine", "黛蓝": "Indigo Blue",
+  "暮紫": "Dusk Purple", "胭脂": "Rouge", "赭石": "Ochre", "琥珀": "Amber", "橄榄": "Olive",
+  "石墨": "Graphite", "檀木": "Sandalwood",
+  "原色钛": "Natural Titanium", "沙漠钛": "Desert Titanium", "远峰蓝": "Blue Titanium", "暗夜紫": "Deep Purple",
+  "苍岭绿": "Green Titanium", "午夜色": "Midnight", "红色": "Red", "蓝色": "Blue", "橙色": "Orange",
+  "星光": "Starlight", "粉色": "Pink", "黄色": "Yellow",
+  "星夜 · 梵高": "Starry Night", "睡莲 · 莫奈": "Water Lilies", "日出 · 莫奈": "Impression, Sunrise",
+  "神奈川 · 北斋": "Great Wave", "珍珠 · 维米尔": "Girl with a Pearl", "金吻 · 克里姆特": "The Kiss",
+  "呐喊 · 蒙克": "The Scream", "红室 · 马蒂斯": "Red Room", "夜巡 · 伦勃朗": "Night Watch",
+  "向日葵 · 梵高": "Sunflowers", "红黄蓝 · 蒙德里安": "Mondrian", "芭蕾 · 德加": "Dancers",
+  "雾灰": "Mist Gray", "豆沙": "Bean Rose", "芦苇": "Reed", "苍蓝": "Pale Blue", "苔绿": "Moss Green", "烟紫": "Smoke Purple",
+  "朱砂": "Cinnabar", "石青": "Azurite", "藤黄": "Gamboge", "松花": "Pine Bud", "紫檀": "Rosewood", "黛": "Dai Indigo",
+  "赛博紫": "Cyber Purple", "电光青": "Electric Cyan", "毒液绿": "Venom Green", "熔岩红": "Lava Red",
+  "霓虹粉": "Neon Pink", "酸橙": "Acid Lime",
+  "月白": "Moon White", "宣纸": "Rice Paper", "雾青": "Mist Green", "樱粉": "Cherry Blossom",
+  "奶油": "Cream", "浅灰": "Light Gray",
+};
+const XH_NC_NAME_ZH = {
+  "Nord": "北境", "Tokyo Night": "东京夜", "Catppuccin": "卡普奇诺", "Dracula": "德古拉", "Rosé Pine": "玫瑰松",
+  "Gruvbox": "格鲁夫", "Kanagawa": "神奈川", "Solarized": "日光", "One Dark": "暗夜", "Monokai": "莫诺凯",
+  "Ayu Mirage": "幻梦", "Everforest": "常青林",
+};
+function xhNcName(n) {
+  if (xhMenuLang() === "en") return XH_NC_NAME_EN[n] || n;
+  return XH_NC_NAME_ZH[n] || n;
 }
-function setFavorites(arr) {
+
+/* ── 我的收藏（localStorage；兼容旧格式 {title, body} 与带 null 的定长数组） ── */
+const FAVS_KEY = "XH.NodeColors.Favorites";
+const FAV_MAX = 24;
+function readFavs() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FAVS_KEY) || "[]");
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const f of raw) {
+      if (!f) continue;
+      const t = normalizeHex(f.title), b = normalizeHex(f.body);
+      if (!t || !b) continue;
+      const o = { title: t, body: b };
+      const a = normalizeHex(f.btn);
+      if (a) o.btn = a;
+      out.push(o);
+    }
+    return out;
+  } catch (_e) { return []; }
+}
+function writeFavs(arr) {
   try { localStorage.setItem(FAVS_KEY, JSON.stringify(arr)); } catch (_e) {}
 }
-function saveFavoriteSlot(index, title, body) {
-  const arr = getFavorites();
-  arr[index] = { title, body };
-  setFavorites(arr);
-}
 
-
-function makeTwoToneSwatch(titleHex, bodyHex) {
-  const el = document.createElement("div");
-  el.className = "xh-nc-sw";
-  el.style.background =
-    `linear-gradient(to bottom, ${titleHex} 0%, ${titleHex} 40%, ${bodyHex} 40%, ${bodyHex} 100%)`;
-  return el;
-}
-
-function makeSingleSwatch(hex) {
-  const el = document.createElement("div");
-  el.className = "xh-nc-sw";
-  el.style.background = hex;
-  return el;
-}
-
-// Dark hex bar with a live color chip + orange code (typeable). Used by the
-// embedded palettes — group shows one, node shows two (Title / Body). getVal()
-// seeds the field; onCommit(hex) fires on a valid 6-digit hex. Returns a
-// `set(hex)` to refresh the chip + value when the color changes elsewhere
-// (SV drag, swatch click, toggle).
-function buildHexBar(label, getVal, onCommit) {
-  const el = document.createElement("div");
-  el.className = "xh-nc-hexbar";
-  const chip = document.createElement("span");
-  chip.className = "xh-nc-chip";
-  el.appendChild(chip);
-  if (label) {
-    const k = document.createElement("span");
-    k.className = "xh-nc-hxk";
-    k.textContent = label;
-    el.appendChild(k);
+/* ── 颜色换算（色环用） ── */
+function xhNcHsv(hex) {
+  const c = hexToRgb(hex);
+  if (!c) return null;
+  const r = c.r / 255, g = c.g / 255, b = c.b / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) {
+    if (mx === r) h = ((g - b) / d) % 6;
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60; if (h < 0) h += 360;
   }
-  const inp = document.createElement("input");
-  inp.type = "text";
-  inp.className = "xh-nc-hxv";
-  inp.spellcheck = false;
-  inp.setAttribute("aria-label", (label || "color") + " hex");
-  el.appendChild(inp);
-  // Keep the palette's drag / outside-close from hijacking the field.
-  inp.addEventListener("mousedown", (e) => e.stopPropagation());
-  inp.addEventListener("pointerdown", (e) => e.stopPropagation());
-  inp.addEventListener("input", () => {
-    let v = inp.value.trim();
-    if (!v.startsWith("#")) v = "#" + v;
-    if (/^#[0-9a-f]{6}$/i.test(v)) { chip.style.background = v; onCommit(v); }
-  });
-  const set = (v) => { inp.value = v || ""; chip.style.background = v || "transparent"; };
-  set(getVal());
-  // Click the swatch to copy the color code (with a brief green flash).
-  chip.style.cursor = "pointer";
-  chip.title = "复制色值";
-  chip.addEventListener("mousedown", (e) => e.stopPropagation());
-  chip.addEventListener("pointerdown", (e) => e.stopPropagation());
-  chip.addEventListener("click", () => {
-    const hex = (inp.value || "").trim();
-    if (!hex) return;
-    const flash = () => { const o = chip.style.boxShadow; chip.style.boxShadow = "0 0 0 2px #3ec371"; setTimeout(() => { chip.style.boxShadow = o; }, 600); };
-    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(hex).then(flash).catch(() => {}); }
-    else { try { const ta = document.createElement("textarea"); ta.value = hex; ta.style.cssText = "position:fixed;opacity:0;"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); flash(); } catch (_e) {} }
-  });
-  return { el, set };
+  return { h, s: mx ? d / mx : 0, v: mx };
+}
+function xhNcHex(h, s, v) {
+  h = ((h % 360) + 360) % 360;
+  const c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) [r, g, b] = [c, x, 0];
+  else if (h < 120) [r, g, b] = [x, c, 0];
+  else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c];
+  else if (h < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  const t = (n) => Math.max(0, Math.min(255, Math.round(n * 255))).toString(16).padStart(2, "0").toUpperCase();
+  return "#" + t(r + m) + t(g + m) + t(b + m);
+}
+function xhNcFg(hex) {
+  const c = hexToRgb(hex);
+  if (!c) return "#F5F6F8";
+  const L = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
+  return L > 0.62 ? "#111318" : "#F5F6F8";
 }
 
+/* ── macOS 色盘：角度 = 色相、半径 = 饱和度（圆心白 → 外圈纯色），下方一条亮度滑杆 ── */
+function xhNcRgb(h, s, v) {
+  h = ((h % 360) + 360) % 360;
+  const c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) [r, g, b] = [c, x, 0];
+  else if (h < 120) [r, g, b] = [x, c, 0];
+  else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c];
+  else if (h < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+}
+function makeNodeColorWheel({ initial, onChange }) {
+  const root = document.createElement("div");
+  root.className = "xh-nc-mac";
+  const wrap = document.createElement("div");
+  wrap.className = "xh-nc-mac-wheelwrap";
+  const wc = document.createElement("canvas");
+  wc.className = "xh-nc-mac-wheel";
+  const dot = document.createElement("span");
+  dot.className = "xh-nc-mac-dot";
+  wrap.appendChild(wc); wrap.appendChild(dot);
+  const bar = document.createElement("div");
+  bar.className = "xh-nc-mac-bright";
+  const knob = document.createElement("span");
+  knob.className = "xh-nc-mac-knob";
+  bar.appendChild(knob);
+  root.appendChild(wrap); root.appendChild(bar);
 
+  const SIZE = 130, R = 62;
+  let cur = xhNcHsv(initial) || { h: 150, s: 0.7, v: 0.5 };
+  let savedH = cur.h;
+  let discCache = null, discDpr = 0;
+
+  function ensureDisc(dpr) {
+    if (discCache && discDpr === dpr) return;
+    const px = Math.round(SIZE * dpr);
+    discCache = document.createElement("canvas");
+    discCache.width = px; discCache.height = px;
+    const ctx = discCache.getContext("2d");
+    const img = ctx.createImageData(px, px);
+    const cx = px / 2, cy = px / 2, rr = R * dpr;
+    for (let y = 0; y < px; y++) {
+      for (let x = 0; x < px; x++) {
+        const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+        const r = Math.sqrt(dx * dx + dy * dy);
+        const i = (y * px + x) * 4;
+        if (r > rr + 1) { img.data[i + 3] = 0; continue; }
+        const h = ((Math.atan2(dx, -dy) * 180 / Math.PI) + 360) % 360;
+        const sat = Math.min(1, r / rr);
+        const c = xhNcRgb(h, sat, 1);
+        img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2];
+        img.data[i + 3] = Math.round(Math.min(1, Math.max(0, rr - r + 1)) * 255);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    discDpr = dpr;
+  }
+
+  function paint() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const px = Math.round(SIZE * dpr);
+    if (wc.width !== px) { wc.width = px; wc.height = px; }
+    const ctx = wc.getContext("2d");
+    ensureDisc(dpr);
+    ctx.clearRect(0, 0, px, px);
+    ctx.drawImage(discCache, 0, 0);
+    const ang = cur.h * Math.PI / 180;
+    const rr = cur.s * R;
+    dot.style.left = (SIZE / 2 + Math.sin(ang) * rr) + "px";
+    dot.style.top = (SIZE / 2 - Math.cos(ang) * rr) + "px";
+    bar.style.background = "linear-gradient(90deg, #000 0%, " + xhNcHex(cur.h, cur.s, 1) + " 100%)";
+    knob.style.left = (cur.v * 100) + "%";
+    knob.style.background = xhNcHex(cur.h, cur.s, cur.v);
+  }
+
+  function emit() {
+    cur.h = ((cur.h % 360) + 360) % 360;
+    if (cur.s > 0.004) savedH = cur.h;
+    paint();
+    onChange(xhNcHex(cur.h, cur.s, cur.v));
+  }
+
+  function updWheel(e) {
+    const r = wc.getBoundingClientRect();
+    if (!r.width) return;
+    const x = (e.clientX - r.left) * (SIZE / r.width) - SIZE / 2;
+    const y = (e.clientY - r.top) * (SIZE / r.height) - SIZE / 2;
+    const d = Math.min(1, Math.hypot(x, y) / R);
+    cur.s = d;
+    if (d > 0.004) cur.h = ((Math.atan2(x, -y) * 180 / Math.PI) + 360) % 360;
+    else cur.h = savedH;
+    emit();
+  }
+  function updBright(e) {
+    const r = bar.getBoundingClientRect();
+    if (!r.width) return;
+    cur.v = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    emit();
+  }
+
+  let drag = null;
+  wc.addEventListener("pointerdown", (e) => {
+    drag = "w"; try { wc.setPointerCapture(e.pointerId); } catch (_e) {}
+    updWheel(e); e.preventDefault();
+  });
+  wc.addEventListener("pointermove", (e) => { if (drag === "w") { e.preventDefault(); updWheel(e); } });
+  const endDrag = () => { drag = null; };
+  wc.addEventListener("pointerup", endDrag);
+  wc.addEventListener("pointercancel", endDrag);
+  bar.addEventListener("pointerdown", (e) => {
+    drag = "b"; try { bar.setPointerCapture(e.pointerId); } catch (_e) {}
+    updBright(e); e.preventDefault();
+  });
+  bar.addEventListener("pointermove", (e) => { if (drag === "b") { e.preventDefault(); updBright(e); } });
+  bar.addEventListener("pointerup", endDrag);
+  bar.addEventListener("pointercancel", endDrag);
+
+  function setColor(hex) {
+    const c = xhNcHsv(hex);
+    if (!c) return;
+    cur.s = c.s; cur.v = c.v;
+    if (c.s > 0.004) { cur.h = c.h; savedH = c.h; } else cur.h = savedH;
+    paint();
+  }
+
+  paint();
+  return { el: root, setColor, destroy() {} };
+}
+
+/* 节点色卡内容（方案卡与收藏小卡共用）：标题栏渐变 + 节点体 + 右下按键块 + 白点 */
+function fillNodeCard(card, t, b, a, name, hexText) {
+  if (t) card.style.setProperty("--t", t);
+  if (b) card.style.setProperty("--b", b);
+  if (a) card.style.setProperty("--a", a);
+  const ch = document.createElement("span"); ch.className = "xh-nc-ch";
+  ch.appendChild(document.createElement("i"));
+  const cb = document.createElement("span"); cb.className = "xh-nc-cb";
+  const cn = document.createElement("span"); cn.className = "xh-nc-cn"; cn.textContent = name || "";
+  cb.appendChild(cn);
+  if (hexText) {
+    const cx = document.createElement("span"); cx.className = "xh-nc-cx";
+    cx.textContent = String(hexText).toUpperCase();
+    cb.appendChild(cx);
+  }
+  if (a) { const ck = document.createElement("span"); ck.className = "xh-nc-ck"; cb.appendChild(ck); }
+  card.appendChild(ch); card.appendChild(cb);
+}
 
 function makePalShell(titleText) {
   injectCSS();
@@ -362,7 +615,7 @@ function makePalShell(titleText) {
   closeX.className = "xh-nc-pal-close";
   //  2026-11-13 家族图标统一：Unicode ✕ → 图标库「关闭」→ x。
   closeX.innerHTML = xhIconHTML("关闭", { size: 12, color: "current" });
-  closeX.title = "Close";
+  closeX.title = xhMenuT("关闭", "Close");
   header.appendChild(titleEl);
   header.appendChild(closeX);
   modal.appendChild(header);
@@ -508,7 +761,7 @@ function makXHHelpBtn() {
   //     「节点配色」专题页 —— 和 Pixaroma 的 ? 按钮（openHelpFor 跳帮助浏览器）一个路子。
   const b = document.createElement("button");
   b.type = "button";
-  b.title = "打开帮助：节点配色说明";
+  b.title = xhMenuT("打开帮助：节点配色说明", "Open help: Node colors");
   b.style.cssText = "width:26px;height:26px;flex:0 0 auto;border-radius:50%;" +
     "background:#ffffff;color:#1c1c1c;border:none;cursor:pointer;" +
     "display:inline-flex;align-items:center;justify-content:center;line-height:1;";
@@ -523,188 +776,350 @@ function makXHHelpBtn() {
   });
   return b;
 }
+const XH_NC_SEG_LABEL = { title: "标题栏", body: "节点体", btn: "按键" };
+//  2026-12-16：节点配色面板整面板中英双语（跟 window.XH_LANG，与设置面板/右键菜单同一真源）。
+const XH_NC_SEG_LABEL_EN = { title: "Title Bar", body: "Body", btn: "Buttons" };
+function xhNcL(key) { return xhMenuLang() === "en" ? XH_NC_SEG_LABEL_EN[key] : XH_NC_SEG_LABEL[key]; }
+const XH_NC_CAT_EN = { "日常": "Daily", "Apple": "Apple", "大师": "Masters", "莫兰迪": "Morandi", "传统": "Classic", "极光": "Aurora", "霓虹": "Neon", "浅色": "Light" };
+function xhNcCat(c) { return xhMenuLang() === "en" ? (XH_NC_CAT_EN[c] || c) : c; }
+
 function openNodeColorsPalette(targets, node) {
-  const suffix = targets.length > 1 ? `（${targets.length} 个节点）` : "";
-  const { modal, place, onClose } = makePalShell(`XiaoHei 节点配色${suffix}`);
+  const suffix = targets.length > 1
+    ? xhMenuT(`（${targets.length} 个节点）`, ` (${targets.length} nodes)`)
+    : "";
+  const { modal, close, place, onClose } = makePalShell(xhMenuT(`节点外观${suffix}`, `Node Appearance${suffix}`));
+  modal.classList.add("xh-nc-pal2");
+
+  const head = modal.querySelector(".xh-nc-pal-header");
+  const sub = document.createElement("div");
+  sub.className = "xh-nc-pal2-sub";
+  sub.textContent = xhMenuT("一套颜色，三处一起换", "One palette, three parts together");
+  if (head) head.after(sub);
 
   const applied = captureColors(node);
   let titleHex = applied.title, bodyHex = applied.body;
-  let target = "title"; // which color the single picker edits: "title" | "body" | "btn"
-  let linked = false;   // link: Body follows Title (Body = a darker tint of Title)
-  // 按键配色（2026-11-11 从选中工具条孤儿命令 XH.ShowNodeStyle 融进本面板）
-  // 初值 = 节点当前实际强调色（手选 > 每类默认 > 主题预设），空工作流也有色可显示
+  let target = "title";
+  let linked = false;
+  const hasBtns = nodeHasButtons(node);
   let btnHex = normalizeHex(node?.properties?.xhBtnColor) || normalizeHex(accentOf(node)) || null;
   const applyBtnNow = () => { for (const n of targets) applyBtnColor(n, btnHex); };
-  let linkBtn = null, linkIco = null;
-  const syncLink = () => {
-    if (!linkBtn) return;
-    linkBtn.style.background = linked ? "#ffffff" : "rgba(255,255,255,0.05)";
-    linkBtn.style.border = "1px solid " + (linked ? "#ffffff" : "rgba(255,255,255,0.14)");
-    linkIco.style.background = linked ? "#fff" : "#bbb";
-  };
+  const applyNow = () => applyColors(targets, titleHex, bodyHex);
 
-  // Apply the current title+body to all target nodes; co-selected groups get
-  // the more-saturated of the two as their single color (one pick → both).
-  const applyNow = () => {
-    applyColors(targets, titleHex, bodyHex);
+  // ── 三段色带：标题栏 / 节点体 / 按键 ──
+  const band = document.createElement("div");
+  band.className = "xh-nc-band";
+  const segs = {};
+  for (const key of ["title", "body", "btn"]) {
+    if (key === "btn" && !hasBtns) continue;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "xh-nc-bseg";
+    const sp = document.createElement("span"); sp.textContent = xhNcL(key);
+    const em = document.createElement("em");
+    b.appendChild(sp); b.appendChild(em);
+    b.addEventListener("click", () => selectTarget(key));
+    band.appendChild(b);
+    segs[key] = { b, em };
+  }
+  modal.appendChild(band);
 
-  };
+  const colorOf = (k) => (k === "btn" ? btnHex : k === "body" ? bodyHex : titleHex);
 
-  // ── Title / Body / 按键 toggle: which color the one picker edits ──
-  const hasBtns = nodeHasButtons(node);
-  const seg = document.createElement("div");
-  seg.className = "xh-nc-seg";
-  const titleBtn = document.createElement("button"); titleBtn.type = "button"; titleBtn.textContent = "标题栏";
-  const bodyBtn  = document.createElement("button"); bodyBtn.type  = "button"; bodyBtn.textContent  = "节点体";
-  seg.appendChild(titleBtn); seg.appendChild(bodyBtn);
-  let btnBtn = null;
-  if (hasBtns) { btnBtn = document.createElement("button"); btnBtn.type = "button"; btnBtn.textContent = "按键"; seg.appendChild(btnBtn); }
-  modal.appendChild(seg);
-  const syncSeg = () => {
-    titleBtn.classList.toggle("on", target === "title");
-    bodyBtn.classList.toggle("on", target === "body");
-    if (btnBtn) btnBtn.classList.toggle("on", target === "btn");
-  };
-
-  // ── Picker + favourites row ──
-  const prow = document.createElement("div"); prow.className = "xh-nc-prow";
-  const pickerWrap = document.createElement("div"); pickerWrap.className = "xh-nc-pickerwrap";
-  const picker = creatXHColorPicker({
-    initialColor: titleHex, swatches: [], hideReset: true,
-    onChange: (c) => {
-      if (c == null) return;
-      if (target === "btn") { btnHex = c; applyBtnNow(); refreshHex(); return; }
-      if (target === "title") { titleHex = c; if (linked) bodyHex = darkBodyFor(c); }
-      else { bodyHex = c; if (linked) { linked = false; syncLink(); } }
+  // ── 色环 + 中央 SV 方块 ──
+  const wheel = makeNodeColorWheel({
+    initial: titleHex,
+    onChange: (hex) => {
+      if (target === "btn") { btnHex = hex; applyBtnNow(); syncAll({ fromPicker: true }); return; }
+      if (target === "title") { titleHex = hex; if (linked) bodyHex = darkBodyFor(hex); }
+      else { bodyHex = hex; if (linked) { linked = false; syncLink(); } }
       applyNow();
-      refreshHex();
+      syncAll({ fromPicker: true });
     },
   });
-  pickerWrap.appendChild(picker.element);
-  prow.appendChild(pickerWrap);
-  onClose(() => picker.destroy());
+  const stage = document.createElement("div"); stage.className = "xh-nc-stage";
+  const wheelCol = document.createElement("div"); wheelCol.className = "xh-nc-wheelcol";
+  wheelCol.appendChild(wheel.el);
+  stage.appendChild(wheelCol);
+  modal.appendChild(stage);
+  onClose(() => wheel.destroy());
 
-  const favCol = document.createElement("div"); favCol.className = "xh-nc-favcol";
-  const favLbl = document.createElement("div"); favLbl.className = "xh-nc-favlbl"; favLbl.textContent = "收藏";
-  favCol.appendChild(favLbl);
-  const favGrid = document.createElement("div"); favGrid.className = "xh-nc-favgrid";
-  favCol.appendChild(favGrid);
-  prow.appendChild(favCol);
-  modal.appendChild(prow);
+  // ── HEX 行 + 联动 ──
+  const hexRow = document.createElement("div"); hexRow.className = "xh-nc-hexrow";
+  const hexField = document.createElement("label"); hexField.className = "xh-nc-hexfield";
+  const hexKey = document.createElement("span"); hexKey.textContent = "HEX";
+  const hexInput = document.createElement("input");
+  hexInput.type = "text"; hexInput.spellcheck = false; hexInput.maxLength = 7; hexInput.autocomplete = "off";
+  hexInput.setAttribute("aria-label", xhMenuT("颜色 HEX", "Color HEX"));
+  hexField.appendChild(hexKey); hexField.appendChild(hexInput);
+  hexInput.addEventListener("mousedown", (e) => e.stopPropagation());
+  hexInput.addEventListener("pointerdown", (e) => e.stopPropagation());
+  hexInput.addEventListener("input", () => { const v = normalizeHex(hexInput.value); if (v) commitHex(v); });
+  hexInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); hexInput.blur(); } });
+  hexInput.addEventListener("blur", () => {
+    const v = normalizeHex(hexInput.value);
+    hexInput.value = v ? v.toUpperCase() : (colorOf(target) || "").toUpperCase();
+  });
+  hexRow.appendChild(hexField);
 
-  // Apply a stored / preset pair, then sync the picker + hex bars to it.
-  const applyPair = (t, b) => {
-    titleHex = t; bodyHex = b;
-    applyNow();
-    if (target === "btn") { target = "title"; syncSeg(); syncHexVisibility(); }
-    picker.setColor(titleHex);
-    refreshHex();
-  };
-  function renderFavorites() {
-    favGrid.innerHTML = "";
-    const add = document.createElement("div");
-    add.className = "xh-nc-addfav"; add.textContent = "+";
-    add.title = "把当前配色存进收藏";
-    add.addEventListener("click", () => {
-      const favs = getFavorites();
-      let idx = favs.findIndex((f) => !f);
-      if (idx < 0) idx = FAVORITE_SLOTS - 1; // all full → overwrite the last
-      saveFavoriteSlot(idx, titleHex, bodyHex);
-      renderFavorites();
-    });
-    favGrid.appendChild(add);
-    const favs = getFavorites();
-    for (let i = 0; i < FAVORITE_SLOTS; i++) {
-      const f = favs[i];
-      if (f) {
-        const sw = makeTwoToneSwatch(f.title, f.body);
-        sw.title = `收藏 ${i + 1} — 点击套用，右键删除`;
-        sw.addEventListener("click", () => applyPair(f.title, f.body));
-        sw.addEventListener("contextmenu", (e) => {
-          e.preventDefault();
-          const a = getFavorites().slice(); a[i] = null; setFavorites(a); renderFavorites();
-        });
-        favGrid.appendChild(sw);
-      } else {
-        const empty = document.createElement("div");
-        empty.className = "xh-nc-fav-empty"; empty.title = `收藏 ${i + 1}（空）`;
-        favGrid.appendChild(empty);
-      }
-    }
-  }
-  renderFavorites();
-
-  // ── Hex bars (Title / Body / 按键): dark field, orange code, live chip ──
-  const hexWrap = document.createElement("div"); hexWrap.className = "xh-nc-hexwrap";
-  const titleBar = buildHexBar("标题栏", () => titleHex, (v) => { titleHex = v; if (linked) { bodyHex = darkBodyFor(v); bodyBar.set(bodyHex); } applyNow(); if (target === "title") picker.setColor(v); });
-  const bodyBar  = buildHexBar("节点体",  () => bodyHex,  (v) => { bodyHex  = v; if (linked) { linked = false; syncLink(); } applyNow(); if (target === "body")  picker.setColor(v); });
-  // 按键色 Hex 条（仅按键页签显示）
-  const btnBar = buildHexBar("按键", () => btnHex, (v) => { btnHex = v; applyBtnNow(); if (target === "btn") picker.setColor(v); });
-  btnBar.el.style.display = "none";
-  // link toggle between Title & Body (when on, Body = a darker tint of Title)
-  linkBtn = document.createElement("button"); linkBtn.type = "button"; linkBtn.title = "联动标题与正文（正文 = 标题加深）";
-  linkBtn.style.cssText = "flex:0 0 auto;width:30px;align-self:stretch;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;padding:0;";
-  linkIco = document.createElement("span");
-  linkIco.style.cssText = "width:16px;height:16px;transform:rotate(45deg);background:currentColor;-webkit-mask:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 d=%22M9.5 14.5 14.5 9.5M8 12H6.5a4 4 0 0 1 0-8H10M16 12h1.5a4 4 0 0 1 0 8H14%22/%3E%3C/svg%3E') center/contain no-repeat;mask:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 d=%22M9.5 14.5 14.5 9.5M8 12H6.5a4 4 0 0 1 0-8H10M16 12h1.5a4 4 0 0 1 0 8H14%22/%3E%3C/svg%3E') center/contain no-repeat;";
-  linkBtn.appendChild(linkIco);
+  const linkBtn = document.createElement("button");
+  linkBtn.type = "button";
+  linkBtn.className = "xh-nc-linkbtn";
+  linkBtn.title = xhMenuT("联动标题与节点体（节点体 = 标题加深）", "Link title and body (body = darker title)");
+  linkBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.1 4.83"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07l1.73-1.73"/></svg>';
   linkBtn.addEventListener("click", () => {
     linked = !linked;
-    if (linked) { bodyHex = darkBodyFor(titleHex); bodyBar.set(bodyHex); if (target === "body") picker.setColor(bodyHex); }
-    applyNow(); refreshHex(); syncLink();
+    if (linked) { bodyHex = darkBodyFor(titleHex); applyNow(); syncAll(); }
+    syncLink();
   });
-  syncLink();
-  hexWrap.appendChild(titleBar.el); hexWrap.appendChild(linkBtn); hexWrap.appendChild(bodyBar.el); hexWrap.appendChild(btnBar.el);
-  modal.appendChild(hexWrap);
-  // 切换页签时显隐对应的 Hex 条（标题栏/节点体 ↔ 按键）
-  const syncHexVisibility = () => {
-    const showTB = target !== "btn";
-    titleBar.el.style.display = showTB ? "" : "none";
-    linkBtn.style.display = showTB ? "" : "none";
-    bodyBar.el.style.display = showTB ? "" : "none";
-    btnBar.el.style.display = target === "btn" ? "" : "none";
-  };
-  function refreshHex() { titleBar.set(titleHex); bodyBar.set(bodyHex); btnBar.set(btnHex); }
+  hexRow.appendChild(linkBtn);
 
-  // Toggle wiring. setColor does NOT fire onChange, so toggling re-applies nothing.
-  titleBtn.addEventListener("click", () => { target = "title"; syncSeg(); syncHexVisibility(); picker.setColor(titleHex); });
-  bodyBtn.addEventListener("click",  () => { target = "body";  syncSeg(); syncHexVisibility(); picker.setColor(bodyHex); });
-  if (btnBtn) btnBtn.addEventListener("click", () => { target = "btn"; syncSeg(); syncHexVisibility(); picker.setColor(btnHex || "#1A1613"); });
-  syncSeg(); syncHexVisibility();
+  const editing = document.createElement("span"); editing.className = "xh-nc-editing";
+  const editingB = document.createElement("b");
+  editing.append(xhMenuT("正在编辑：", "Editing: "), editingB);
+  hexRow.appendChild(editing);
+  modal.appendChild(hexRow);
 
-  // ── Preset node colors (one compact grid, derived from the group palette) ──
-  const scroll = document.createElement("div");
-  scroll.className = "xh-nc-pal-scroll";
-  modal.appendChild(scroll);
-  const plbl = document.createElement("div"); plbl.className = "xh-nc-presetlbl"; plbl.textContent = "节点配色预设";
-  scroll.appendChild(plbl);
-  const grid = document.createElement("div"); grid.className = "xh-nc-presetgrid";
-  for (const p of NODE_PAIRS) {
-    const sw = makeTwoToneSwatch(p.title, p.body);
-    sw.title = p.label;
-    sw.addEventListener("click", () => applyPair(p.title, p.body));
-    grid.appendChild(sw);
+  function syncLink() {
+    linkBtn.classList.toggle("on", linked);
+    linkBtn.style.display = target === "btn" ? "none" : "";
   }
-  scroll.appendChild(grid);
 
-  // ── Footer: save hint + Reset ──
-  const foot = document.createElement("div"); foot.className = "xh-nc-foot";
-  const hint = document.createElement("span"); hint.className = "xh-nc-hint";
-  hint.innerHTML = "<b>+</b> 保存当前 · 点击套用";
-  foot.appendChild(hint);
-  foot.appendChild(makXHHelpBtn());
-  foot.appendChild(palToolBtn("恢复默认配色", () => {
+  // ── 我的收藏（色环右侧竖列，小图预览；点小图套用，✕ / 右键删除） ──
+  const favCol = document.createElement("div"); favCol.className = "xh-nc-favcol";
+  const favHead = document.createElement("div"); favHead.className = "xh-nc-favhead";
+  const favTitle = document.createElement("span"); favTitle.textContent = xhMenuT("我的收藏", "Favorites");
+  const favCount = document.createElement("b");
+  favHead.appendChild(favTitle); favHead.appendChild(favCount);
+  favCol.appendChild(favHead);
+  const favGrid = document.createElement("div"); favGrid.className = "xh-nc-favgrid";
+  favCol.appendChild(favGrid);
+  stage.appendChild(favCol);
+
+  // ── 滚动区：配色方案 ──
+  const scroll = document.createElement("div"); scroll.className = "xh-nc-pal2-scroll";
+  modal.appendChild(scroll);
+
+  const preHead = document.createElement("div"); preHead.className = "xh-nc-sechead";
+  const preTitle = document.createElement("span"); preTitle.textContent = xhMenuT("配色方案", "Color Themes");
+  const preHint = document.createElement("span"); preHint.className = "xh-nc-sechint"; preHint.textContent = xhMenuT("整套套用 · 悬停看名", "Apply whole set · hover for name");
+  preHead.appendChild(preTitle); preHead.appendChild(preHint);
+  scroll.appendChild(preHead);
+  const cats = document.createElement("div"); cats.className = "xh-nc-cats";
+  scroll.appendChild(cats);
+  const themeGrid = document.createElement("div"); themeGrid.className = "xh-nc-themegrid";
+  scroll.appendChild(themeGrid);
+
+  let curCat = XH_THEME_CATS[0];
+
+  function buildCard({ t, b, a, name, tip, onPick, onDelete }) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "xh-nc-tcard";
+    card.dataset.xhIconDone = "1";
+    card.title = tip || name;
+    fillNodeCard(card, t, b, a, name, t);
+    card.dataset.t = String(t || "").toLowerCase();
+    card.dataset.b = String(b || "").toLowerCase();
+    card.dataset.a = String(a || "").toLowerCase();
+    if (onDelete) {
+      const del = document.createElement("span");
+      del.className = "xh-nc-favdel"; del.textContent = "✕"; del.title = xhMenuT("删除收藏", "Remove favorite");
+      del.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); onDelete(); });
+      card.appendChild(del);
+    }
+    card.addEventListener("click", onPick);
+    return card;
+  }
+
+  function applyTheme(p) {
+    titleHex = p.t; bodyHex = p.b;
+    if (hasBtns && p.a) { btnHex = p.a; applyBtnNow(); }
+    applyNow();
+    syncAll();
+  }
+  function applyFav(f) {
+    titleHex = f.title; bodyHex = f.body;
+    if (hasBtns && f.btn) { btnHex = f.btn; applyBtnNow(); }
+    applyNow();
+    syncAll();
+  }
+
+  let addTileEl = null;
+  function saveCurrent() {
+    const arr = readFavs();
+    const item = { title: titleHex, body: bodyHex };
+    if (hasBtns && btnHex) item.btn = btnHex;
+    const dup = arr.some((f) => f.title === item.title && f.body === item.body && (f.btn || "") === (item.btn || ""));
+    if (!dup) {
+      arr.push(item);
+      if (arr.length > FAV_MAX) arr.shift();
+      writeFavs(arr);
+    }
+    renderFavs();
+    const t = addTileEl;
+    if (t) {
+      t.add.classList.add("ok");
+      t.plus.textContent = "✓";
+      t.lab.textContent = dup ? xhMenuT("已在收藏里", "Already saved") : xhMenuT("已收藏", "Saved");
+      clearTimeout(t._t);
+      t._t = setTimeout(() => {
+        if (!t.add.isConnected) return;
+        t.add.classList.remove("ok");
+        t.plus.textContent = "＋";
+        t.lab.textContent = xhMenuT("保存", "Save");
+      }, 1300);
+    }
+  }
+
+  function renderFavs() {
+    favGrid.innerHTML = "";
+    const favs = readFavs();
+    favCount.textContent = favs.length ? `${favs.length} / ${FAV_MAX}` : "";
+    const add = document.createElement("button");
+    add.type = "button"; add.className = "xh-nc-addtile";
+    add.dataset.xhIconDone = "1";   // 别被 xh_icon_fill 的全页图标 sweep 清空重排（它是 "＋" 开头）
+    add.title = xhMenuT("把当前配色存进收藏", "Save current colors to favorites");
+    const plus = document.createElement("b"); plus.textContent = "＋";
+    const lab = document.createElement("span"); lab.textContent = xhMenuT("保存", "Save");
+    add.appendChild(plus); add.appendChild(lab);
+    add.addEventListener("click", saveCurrent);
+    favGrid.appendChild(add);
+    addTileEl = { add, plus, lab, _t: 0 };
+    if (!favs.length) {
+      const e = document.createElement("div"); e.className = "xh-nc-favempty";
+      e.textContent = xhMenuT("点 ＋ 把当前配色存进来", "Tap ＋ to save current colors");
+      favGrid.appendChild(e);
+      return;
+    }
+    favs.forEach((f, i) => {
+      const tile = document.createElement("button");
+      tile.type = "button"; tile.className = "xh-nc-favtile";
+      tile.dataset.xhIconDone = "1";   // 别被 xh_icon_fill sweep 清掉小图（里面有 ✕ 符号）
+      tile.title = xhMenuT(`收藏 ${i + 1} — 点击套用，悬停右上角 ✕ 或右键删除`, `Favorite ${i + 1} — click to apply, hover ✕ or right-click to remove`);
+      tile.dataset.t = String(f.title || "").toLowerCase();
+      tile.dataset.b = String(f.body || "").toLowerCase();
+      tile.dataset.a = String(f.btn || "").toLowerCase();
+      //  2026-12-16 用户拍板：收藏小图不写字（收藏 1/2/3… 没必要，肉眼认颜色就行），
+      //    纯图案 + 缩到 3 列，一次能多看 6 个。
+      fillNodeCard(tile, f.title, f.body, f.btn, "", null);
+      const del = document.createElement("span");
+      del.className = "xh-nc-favdel"; del.textContent = "✕"; del.title = xhMenuT("删除收藏", "Remove favorite");
+      del.addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const a = readFavs(); a.splice(i, 1); writeFavs(a); renderFavs(); syncAll();
+      });
+      tile.appendChild(del);
+      tile.addEventListener("click", () => applyFav(f));
+      tile.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        const a = readFavs(); a.splice(i, 1); writeFavs(a); renderFavs(); syncAll();
+      });
+      favGrid.appendChild(tile);
+    });
+  }
+
+  function renderCats() {
+    cats.innerHTML = "";
+    for (const c of XH_THEME_CATS) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "xh-nc-cat" + (c === curCat ? " on" : "");
+      b.dataset.xhIconDone = "1";
+      b.textContent = xhNcCat(c);
+      b.addEventListener("click", () => { curCat = c; renderCats(); renderThemes(); });
+      cats.appendChild(b);
+    }
+  }
+
+  function renderThemes() {
+    themeGrid.innerHTML = "";
+    for (const p of XH_THEME_SETS) {
+      if (p.cat !== curCat) continue;
+      const dn = xhNcName(p.name);
+      const tip = dn === p.name ? p.name : `${dn} · ${p.name}`;
+      themeGrid.appendChild(buildCard({
+        t: p.t, b: p.b, a: p.a, name: dn, tip: tip,
+        onPick: () => applyTheme(p),
+      }));
+    }
+    markActive();
+  }
+
+  function markActive() {
+    const t = String(titleHex || "").toLowerCase(), b = String(bodyHex || "").toLowerCase();
+    const btn = hasBtns ? String(btnHex || "").toLowerCase() : "";
+    for (const el of themeGrid.children) {
+      const hit = el.dataset.t === t && el.dataset.b === b && (!hasBtns || !el.dataset.a || el.dataset.a === btn);
+      el.classList.toggle("on", hit);
+    }
+    for (const el of favGrid.children) {
+      if (!el.classList || !el.classList.contains("xh-nc-favtile")) continue;
+      const hit = el.dataset.t === t && el.dataset.b === b && (!el.dataset.a || el.dataset.a === btn);
+      el.classList.toggle("on", hit);
+    }
+  }
+
+  function commitHex(v) {
+    if (target === "btn") { btnHex = v; applyBtnNow(); }
+    else if (target === "title") { titleHex = v; if (linked) bodyHex = darkBodyFor(v); applyNow(); }
+    else { bodyHex = v; if (linked) { linked = false; syncLink(); } applyNow(); }
+    syncAll({ fromInput: true });
+  }
+
+  function selectTarget(key) {
+    if (key === target) return;
+    target = key;
+    if (target === "btn" && !btnHex) btnHex = normalizeHex(accentOf(node)) || "#0A84FF";
+    syncAll();
+  }
+
+  function syncAll(opts) {
+    opts = opts || {};
+    for (const key of Object.keys(segs)) {
+      const raw = colorOf(key);
+      const hex = raw || "#1c1c1e";
+      const seg = segs[key];
+      seg.b.style.setProperty("--c", hex);
+      seg.b.style.setProperty("--fg", xhNcFg(hex));
+      seg.em.textContent = raw ? raw.toUpperCase() : "—";
+      seg.b.classList.toggle("on", key === target);
+      seg.b.title = xhNcL(key);
+    }
+    editingB.textContent = xhNcL(target);
+    if (!opts.fromInput && document.activeElement !== hexInput) {
+      hexInput.value = (colorOf(target) || "").toUpperCase();
+    }
+    if (!opts.fromPicker) wheel.setColor(colorOf(target) || "#ffffff");
+    syncLink();
+    markActive();
+  }
+
+  // ── 底栏 ──
+  const foot = document.createElement("div"); foot.className = "xh-nc-pal2-foot";
+  const footLeft = document.createElement("div"); footLeft.className = "xh-nc-foot-left";
+  const resetBtn = document.createElement("button");
+  resetBtn.type = "button"; resetBtn.className = "xh-nc-ghostbtn";
+  resetBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>' + xhMenuT("恢复默认", "Reset");
+  resetBtn.addEventListener("click", () => {
     resetColors(targets);
-    for (const n of targets) applyBtnColor(n, null);   // 顺带清掉按键色
+    for (const n of targets) applyBtnColor(n, null);
     const c = captureColors(node);
     titleHex = c.title; bodyHex = c.body; btnHex = null;
-    picker.setColor(target === "title" ? titleHex : (target === "body" ? bodyHex : "#1A1613"));
-    refreshHex();
-  }));
+    syncAll();
+  });
+  footLeft.appendChild(resetBtn);
+  footLeft.appendChild(makXHHelpBtn());
+  const doneBtn = document.createElement("button");
+  doneBtn.type = "button"; doneBtn.className = "xh-nc-primary"; doneBtn.textContent = xhMenuT("完成", "Done");
+  doneBtn.addEventListener("click", close);
+  foot.appendChild(footLeft); foot.appendChild(doneBtn);
   modal.appendChild(foot);
 
+  renderFavs();
+  renderCats();
+  renderThemes();
+  syncAll();
   place(getNodeScreenRect(node));
 }
-
 
 
 
@@ -731,11 +1146,32 @@ const CLIP_KEY = "XH.NodeColorClipboard";
 //  （自己建的 DOM 不过 sanitizer）。图标源 = 官方全局已加载的 Material Design Icons 7.4.47。
 //  自家 2350 枚 Lucide SVG（js/xh_icons/）版权没问题，但这一格塞不进；节点内 UI / 浮层照常用。
 // ══════════════════════════════════════════════════════════════════════
+//  2026-12-16：右键菜单跟随家族中英切换（window.XH_LANG，与选中工具条 中/EN 同一真源）。
+function xhMenuLang() {
+    try {
+        const l = window.XH_LANG || localStorage.getItem("xh_node_lang") || "zh";
+        return l === "en" ? "en" : "zh";
+    } catch (e) { return "zh"; }
+}
+function xhMenuT(zh, en) { return xhMenuLang() === "en" ? en : zh; }
+
 const MENU_ICONS = {
     "节点配色": "mdi-palette",
     "复制节点颜色": "mdi-content-copy",
     "粘贴节点颜色": "mdi-content-paste",
     "恢复默认配色": "mdi-backup-restore",
+    //  2026-12-16：右键菜单按节点身份换文案（各自回各自默认色），图标同一枚；别名键让 xhMenuIconFor 认得出。
+    "恢复小黑默认配色": "mdi-backup-restore",
+    "恢复官方默认配色": "mdi-backup-restore",
+    "恢复各自默认配色": "mdi-backup-restore",
+    //  2026-12-16：英文菜单文案别名（菜单跟语言切到 EN 时图标照样认得出）。
+    "Node Colors": "mdi-palette",
+    "Copy Node Colors": "mdi-content-copy",
+    "Paste Node Colors": "mdi-content-paste",
+    "Reset Default Colors": "mdi-backup-restore",
+    "Reset to XiaoHei Default": "mdi-backup-restore",
+    "Reset to Official Default": "mdi-backup-restore",
+    "Reset Each to Default": "mdi-backup-restore",
 };
 const MENU_ICON_CSS_ID = "xh-menu-icon-css";
 
@@ -743,7 +1179,7 @@ const MENU_ICON_CSS_ID = "xh-menu-icon-css";
 function xhMenuIconFor(text) {
     const s = String(text || "").trim();
     for (const label of Object.keys(MENU_ICONS)) {
-        if (s === label || s.startsWith(label + "（")) return MENU_ICONS[label];
+        if (s === label || s.startsWith(label + "（") || s.startsWith(label + " (")) return MENU_ICONS[label];
     }
     return null;
 }
@@ -870,7 +1306,7 @@ function xhInstallMenuExtraItems() {
     const patchMenu = (menu) => {
         if (!menu || menu.__xhMenuPatched) return;
         menu.__xhMenuPatched = true;
-        if (/节点配色/.test(menu.textContent || "")) return;      //  官方已给（单选那条路）⇒ 别重复
+        if (/节点配色|Node Colors/.test(menu.textContent || "")) return;      //  官方已给（单选那条路）⇒ 别重复
         const st = ctx;
         if (!st || !st.targets.length || Date.now() - st.at > 4000) return;   //  画布菜单 / 过期菜单
         const mtext = menu.textContent || "";
@@ -883,7 +1319,8 @@ function xhInstallMenuExtraItems() {
         if (!items.length) return;
         const isReka = menu.hasAttribute("data-reka-menu-content");
         const tmpl = items[items.length - 1];
-        const suffix = st.targets.length > 1 ? `（${st.targets.length} 个节点）` : "";
+        const suffix = st.targets.length > 1
+            ? xhMenuT(`（${st.targets.length} 个节点）`, ` (${st.targets.length} nodes)`) : "";
 
         const mk = (label, icon, fn) => {
             let el;
@@ -922,16 +1359,16 @@ function xhInstallMenuExtraItems() {
         };
 
         const list = [
-            mk(`节点配色${suffix}`, MENU_ICONS["节点配色"], () => openNodeColorsPalette(st.targets, st.anchor)),
-            mk("复制节点颜色", MENU_ICONS["复制节点颜色"], () => { writeClip(captureColors(st.anchor)); notifyGraphChangedSafe(); }),
+            mk(`${xhMenuT("节点配色", "Node Colors")}${suffix}`, MENU_ICONS["节点配色"], () => openNodeColorsPalette(st.targets, st.anchor)),
+            mk(xhMenuT("复制节点颜色", "Copy Node Colors"), MENU_ICONS["复制节点颜色"], () => { writeClip(captureColors(st.anchor)); notifyGraphChangedSafe(); }),
         ];
         if (readClip()) {
-            list.push(mk(`粘贴节点颜色${suffix}`, MENU_ICONS["粘贴节点颜色"], () => {
+            list.push(mk(`${xhMenuT("粘贴节点颜色", "Paste Node Colors")}${suffix}`, MENU_ICONS["粘贴节点颜色"], () => {
                 const c = readClip();
                 if (c) { applyColors(st.targets, c.title, c.body); notifyGraphChangedSafe(); }
             }));
         }
-        list.push(mk(`恢复默认配色${suffix}`, MENU_ICONS["恢复默认配色"], () => {
+        list.push(mk(`${resetDefaultLabel(st.targets)}${suffix}`, MENU_ICONS["恢复默认配色"], () => {
             resetColors(st.targets); notifyGraphChangedSafe();
         }));
 
@@ -1007,6 +1444,22 @@ function applyColors(nodes, titleHex, bodyHex) {
  *   ⇒ 颜色静默失效直到刷新页面。必须**赋 undefined** 走 setter。
  * XiaoHei 节点清完后再让品牌钩子按分类补回默认色；官方节点回主题默认色。
  */
+/**
+ * 「恢复默认配色」按节点身份换说法（2026-12-16）：行为不变（各回各自出厂默认），
+ * 只把菜单文案写明，免得用户疑惑「为什么官方节点恢复出来是灰的、小黑节点恢复出来是主题色」。
+ *   全是 XiaoHei → 恢复小黑默认配色（= 小黑设置里的配色方案）
+ *   全是官方     → 恢复官方默认配色（= ComfyUI 官方默认色）
+ *   多选混合     → 恢复各自默认配色（各回各家）
+ */
+function resetDefaultLabel(nodes) {
+  const xs = (nodes || []).filter(Boolean);
+  if (!xs.length) return xhMenuT("恢复默认配色", "Reset Default Colors");
+  const fam = xs.map((n) => { try { return !!iXHNode(n); } catch (e) { return false; } });
+  if (fam.every(Boolean)) return xhMenuT("恢复小黑默认配色", "Reset to XiaoHei Default");
+  if (fam.every((x) => !x)) return xhMenuT("恢复官方默认配色", "Reset to Official Default");
+  return xhMenuT("恢复各自默认配色", "Reset Each to Default");
+}
+
 function resetColors(nodes) {
   for (const n of nodes) {
     if (!n) continue;
@@ -1104,23 +1557,24 @@ app.registerExtension({
   getNodeMenuItems(node) {
     if (!node) return [];
     const targets = getTargetNodes(node);
-    const suffix = targets.length > 1 ? `（${targets.length} 个节点）` : "";
+    const suffix = targets.length > 1
+      ? xhMenuT(`（${targets.length} 个节点）`, ` (${targets.length} nodes)`) : "";
     const items = [
       null,
       {
-        content: `节点配色${suffix}`,
+        content: `${xhMenuT("节点配色", "Node Colors")}${suffix}`,
         xhIcon: MENU_ICONS["节点配色"],
         callback: () => openNodeColorsPalette(targets, node),
       },
       {
-        content: "复制节点颜色",
+        content: xhMenuT("复制节点颜色", "Copy Node Colors"),
         xhIcon: MENU_ICONS["复制节点颜色"],
         callback: () => { writeClip(captureColors(node)); notifyGraphChangedSafe(); },
       },
     ];
     if (readClip()) {
       items.push({
-        content: `粘贴节点颜色${suffix}`,
+        content: `${xhMenuT("粘贴节点颜色", "Paste Node Colors")}${suffix}`,
         xhIcon: MENU_ICONS["粘贴节点颜色"],
         callback: () => {
           const c = readClip();
@@ -1131,7 +1585,7 @@ app.registerExtension({
       });
     }
     items.push({
-      content: `恢复默认配色${suffix}`,
+      content: `${resetDefaultLabel(targets)}${suffix}`,
       xhIcon: MENU_ICONS["恢复默认配色"],
       callback: () => { resetColors(targets); notifyGraphChangedSafe(); },
     });

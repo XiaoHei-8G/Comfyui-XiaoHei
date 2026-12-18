@@ -391,6 +391,9 @@ function pinIndexWidgets(node, info) {
  */
 function applySlotVisibility(node) {
     const n = readSlotsFromNode(node);
+    //  记住「上一次真正生效过的框数」：Vue 的回调里 w.value 常常**先被改成新值**
+    //  再调 callback，所以不能在回调开头读 w.value 当旧值（那是新值，动画不会触发）。
+    node._xh_cp_last_slots = n;
     let seen = 0;
     for (const w of node.widgets || []) {
         if (!w || !/^prompt_\d+$/.test(w.name || "")) continue;
@@ -630,7 +633,22 @@ function ensureSlotSkinStyle() {
         "-webkit-mask-composite:xor;" +
         "mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);" +
         "mask-composite:exclude;" +
-        "pointer-events:none;opacity:0;animation:xh-cp-sweep 3.4s linear infinite}";
+        "pointer-events:none;opacity:0;animation:xh-cp-sweep 3.4s linear infinite}" +
+        //  🔴 2026-12-16 用户反馈「加框咯噔一下、不稳当」+「框数折叠有时没收进去」。
+        //    高度跳跃的真相：Nodes 2.0 的节点根高度来自 --node-height / min-height，
+        //    只 transition:height 无效（min-height 仍瞬跳）⇒ 必须两个一起过渡。
+        //    只在 cpMarkAnimatedHeight() 挂 data 属性的短暂窗口里开过渡：
+        //    用户自己拖节点时不开，避免跟手变粘。
+        "@keyframes xh-cp-slot-in{from{opacity:0;transform:translateY(-6px) scale(.985)}" +
+        "to{opacity:1;transform:none}}" +
+        ".lg-node[data-xh-cp-anim=\"1\"]{transition:height 300ms cubic-bezier(.22,.8,.25,1)," +
+        "min-height 300ms cubic-bezier(.22,.8,.25,1) !important}" +
+        ".lg-node[data-xh-cp-anim=\"1\"] .lg-node-widgets > [data-xh-cp-enter=\"1\"]{" +
+        "animation:xh-cp-slot-in 260ms cubic-bezier(.22,.8,.25,1) both !important}" +
+        "@media(prefers-reduced-motion:reduce){" +
+        ".lg-node[data-xh-cp-anim=\"1\"]," +
+        ".lg-node[data-xh-cp-anim=\"1\"] .lg-node-widgets > [data-xh-cp-enter=\"1\"]{" +
+        "transition:none !important;animation:none !important}}";
     try { document.head.appendChild(st); } catch (e) {}
     document.__xh_cp_skin_style = true;
 }
@@ -1435,6 +1453,42 @@ function scheduleSlotBadges(node) {
     }
 }
 
+/** 2026-12-16：只在「程序改高度」的短窗口里给节点开高度过渡。
+ *  用户拖尺寸时不挂，避免过渡把拖拽跟手感拖慢。 */
+function cpMarkAnimatedHeight(node, ms) {
+    try {
+        const root = document.querySelector(`.lg-node[data-node-id="${node.id}"]`);
+        if (!root) return;
+        root.dataset.xhCpAnim = "1";
+        clearTimeout(node._xh_cp_anim_t);
+        node._xh_cp_anim_t = setTimeout(() => {
+            try { delete root.dataset.xhCpAnim; } catch (e) {}
+        }, ms || 380);
+    } catch (e) {}
+}
+
+/** 新框入场：Vue 挂载是异步的，60/180/400ms 各补一次；只动新增的那几行。
+ *  用 data 属性而不是内联 style —— Vue 重渲染会洗掉内联，但不碰未知 data-*。 */
+function cpMarkEnterSlots(node, fromIndex) {
+    try {
+        const root = document.querySelector(`.lg-node[data-node-id="${node.id}"]`);
+        const cont = root && root.querySelector(".lg-node-widgets");
+        if (!cont || getComputedStyle(cont).display !== "contents") return;
+        let i = 0;
+        for (const row of cont.children) {
+            //  新框在 Vue 里先以官方 textarea 出现，自绘皮肤晚 300~800ms 才挂上；
+            //  只认 .__xh_cp_skin 会错过入场时机，所以两种都要认。
+            if (!row.querySelector("textarea,.__xh_cp_skin")) continue;
+            if (!row.getClientRects().length) continue;
+            if (i >= fromIndex && !row.dataset.xhCpEnter) {
+                row.dataset.xhCpEnter = "1";
+                setTimeout(() => { try { delete row.dataset.xhCpEnter; } catch (e) {} }, 420);
+            }
+            i++;
+        }
+    } catch (e) {}
+}
+
 /** 给 num_slots 挂 callback：改完数字**不用点按钮**就当场折叠/展开（纯本地）。 */
 function bindSlotAutoApply(node) {
     if (node._xh_cp_slot_bound) return;
@@ -1442,10 +1496,25 @@ function bindSlotAutoApply(node) {
     if (!w) return;
     const orig = w.callback;
     w.callback = function (...args) {
+        //  旧值必须取「上次生效的框数」，不能读 w.value —— 回调触发时它往往已是新值。
+        const before = (typeof node._xh_cp_last_slots === "number") ? node._xh_cp_last_slots : readSlotsFromNode(node);
         const r = typeof orig === "function" ? orig.apply(this, args) : undefined;
         try {
+            //  2026-12-16：先把「程序改高度」的过渡窗口挂上，再让 applySlotVisibility 写尺寸。
+            //    顺序反了的话尺寸已经跳到新值，CSS transition 抓不到起点 ⇒ 还是"咯噔"。
+            cpMarkAnimatedHeight(node, 460);
             applySlotVisibility(node);
             setTimeout(() => compactNodeSize(node), 30);
+            const after = readSlotsFromNode(node);
+            if (after > before) {
+                //  Vue 挂载新框的时机不可预测（实测 100~800ms 都可能），多档补挂入场动画。
+                //  只动新出现的那几行，旧框不重播，免得整节点闪一下。
+                for (const d of [40, 140, 340]) {
+                    setTimeout(() => {
+                        try { cpMarkAnimatedHeight(node, 460); cpMarkEnterSlots(node, before); } catch (e) {}
+                    }, d);
+                }
+            }
         } catch (e) {}
         return r;
     };
@@ -3127,10 +3196,25 @@ function setParamsCollapsed(node, collapsed) {
     //    （source 永远藏、num_slots 只在文本框、prompt_folder 只在文件夹），必须压在循环之后。
     try { applyParamModeVisibility(node); } catch (e) {}
     paintGearBtn(node);
+    //  2026-12-16：折叠/展开也给一个短暂的尺寸过渡窗口（只在代码改高度时开，不粘鼠标）。
+    cpMarkAnimatedHeight(node, 460);
     try { node.setDirtyCanvas?.(true, true); } catch (e) {}
     try { node.graph?.setDirtyCanvas?.(true, true); } catch (e) {}
     // 收起后节点变矮 —— 只收不放大，且用户手动拖过尺寸就一律不碰（函数内部自保护）
     setTimeout(() => { try { compactNodeSize(node); } catch (e) {} }, 20);
+    //  🔴 2026-12-16「框数那栏有时没收进去、要多按一下」的真修：
+    //    compactNodeSize 被 _xh_cp_user_resized 挡住时，参数行虽然 hidden 了，
+    //    节点高度仍停在展开时的旧值 ⇒ Vue 把空出来的高度全灌给提示词框，看着就是没折。
+    //    syncCpSizeFromDom 走另一条护栏（只认 pinnedH），能在这种情况下把高度收回去；
+    //    同时重刷那三行参数的显隐与 body padding（Vue 重渲染会洗掉内联 display / padding）。
+    for (const d of [30, 180, 420]) {
+        setTimeout(() => {
+            try { cpMarkAnimatedHeight(node, 460); } catch (e) {}
+            try { applyParamModeVisibility(node); } catch (e) {}
+            try { applyCpFillCss(node, node._xh_cp_order_el); } catch (e) {}
+            try { syncCpSizeFromDom(node); } catch (e) {}
+        }, d);
+    }
     //  展开后「文件夹路径」那一行才存在 ⇒ 立刻补挂小图标 + 绑定回车/失焦扫描
     //    （Vue 渲染比这里晚，所以既排延迟也在 setup 轮询里兜底）
     for (const d of [120, 400, 900]) {

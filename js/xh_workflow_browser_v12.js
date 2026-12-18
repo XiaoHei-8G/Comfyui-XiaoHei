@@ -22,7 +22,11 @@ import { xhIconHTML, makeToolbarButton, setToolbarButtonOpen, XH_TB_ICON_SIZE } 
 //  2026-10-28：自建模态框替代 window.prompt / window.confirm
 //    （ComfyUI 桌面版是 Electron，禁用了原生弹窗 ⇒ 点按钮毫无反应）。
 import { XHAsk } from "./xh_ask.js";
+//  2026-12-17：中英双语（设置面板「中/EN」统一切；界面源码照旧写中文，由 trWB 译英文）
+import { makeTr, observeI18n, localizeTree, onPanelLang, pt } from "./shared/panel_lang.mjs";
+import { WB_EN, WB_RULES } from "./xh_workflow_browser_i18n.mjs";
 const NS = "XH.WorkflowBrowser";
+const trWB = makeTr(WB_EN, WB_RULES);
 const CMD_ID = "XH.OpenWorkflowBrowser";
 const CSS_ID = "xh-workflows-css";
 //  2026-10-27 15:55 XiaoHei 家族自己的配色（不再用 早期版本 的橘黄）。
@@ -166,14 +170,16 @@ function toast(msg) {
   const t = document.createElement("div");
   t.id = "xh-wfb-toast";
   t.className = "xhwb-toast";
-  t.textContent = msg;
+  t.textContent = trWB(msg);
   document.body.appendChild(t);
   requestAnimationFrame(() => t.classList.add("show"));
   setTimeout(() => { t.classList.remove("show"); setTimeout(() => t.remove(), 250); }, 2200);
 }
 /** 新建文件夹（UI「+」按钮 → 输入名字 → 后端 mkdir）。 */
 async function createFolderUI() {
-  const name = await XHAsk.text("新文件夹名字（建在 workflows 根目录下）", { placeholder: "比如：我的短剧" });
+  const name = await XHAsk.text(
+    pt("新文件夹名字（建在 workflows 根目录下）", "New folder name (created in the workflows root)"),
+    { placeholder: pt("比如：我的短剧", "e.g. My Short Drama"), cancelText: pt("取消", "Cancel"), okText: pt("确定", "OK") });
   if (!name || !name.trim()) return;
   try {
     await postJSON("/xh/workflows/mkdir", { dir: name.trim() });
@@ -186,10 +192,12 @@ async function createFolderUI() {
 /** 原地重命名文件夹，并迁移浏览器里所有受影响的相对路径。 */
 async function renameFolderUI(oldRel) {
   const oldName = oldRel.split("/").pop();
-  const input = await XHAsk.text("重命名文件夹「" + oldName + "」", {
+  const input = await XHAsk.text(
+    pt("重命名文件夹「" + oldName + "」", "Rename folder “" + oldName + "”"), {
     defaultValue: oldName,
-    placeholder: "输入新的文件夹名",
-    okText: "重命名",
+    placeholder: pt("输入新的文件夹名", "Enter the new folder name"),
+    okText: pt("重命名", "Rename"),
+    cancelText: pt("取消", "Cancel"),
   });
   if (input === null) return;
   const name = input.trim();
@@ -259,10 +267,14 @@ async function deleteFolderUI(rel) {
   if (!rel) return false;
   const name = rel.split("/").pop();
   const inside = allFiles().filter((x) => x.rel === rel || x.rel.startsWith(rel + "/")).length;
-  const msg = "确定删除文件夹「" + name + "」吗？\n"
-    + (inside ? ("里面还有 " + inside + " 个工作流，会一起删掉。\n") : "里面的子文件夹也会一起删掉。\n")
-    + "删了找不回来。";
-  if (!await XHAsk.confirm(msg, { danger: true, okText: "删除文件夹" })) return false;
+  const msg = pt(
+    "确定删除文件夹「" + name + "」吗？\n"
+      + (inside ? ("里面还有 " + inside + " 个工作流，会一起删掉。\n") : "里面的子文件夹也会一起删掉。\n")
+      + "删了找不回来。",
+    `Delete folder “${name}”?\n`
+      + (inside ? `${inside} workflows inside will be deleted too.\n` : "Subfolders inside will be deleted too.\n")
+      + "This cannot be undone.");
+  if (!await XHAsk.confirm(msg, { danger: true, okText: pt("删除文件夹", "Delete Folder"), cancelText: pt("取消", "Cancel") })) return false;
   try {
     await postJSON("/xh/workflows/delete_dir", { rel });
   } catch (e) {
@@ -319,11 +331,11 @@ async function moveWorkflow(rel, dir, dirLabel) {
 function fmtWhen(secs) {
   if (!secs) return "";
   const d = (Date.now() - secs * 1000) / 1000;
-  if (d < 90) return "刚刚";
-  if (d < 3600) return Math.round(d / 60) + " 分钟前";
-  if (d < 86400) return Math.round(d / 3600) + " 小时前";
-  if (d < 86400 * 7) return Math.round(d / 86400) + " 天前";
-  try { return new Date(secs * 1000).toLocaleDateString("zh-CN"); } catch (e) { return ""; }
+  if (d < 90) return pt("刚刚", "just now");
+  if (d < 3600) return pt(Math.round(d / 60) + " 分钟前", Math.round(d / 60) + " min ago");
+  if (d < 86400) return pt(Math.round(d / 3600) + " 小时前", Math.round(d / 3600) + " hr ago");
+  if (d < 86400 * 7) return pt(Math.round(d / 86400) + " 天前", Math.round(d / 86400) + " days ago");
+  try { return new Date(secs * 1000).toLocaleDateString(pt("zh-CN", "en-US")); } catch (e) { return ""; }
 }
 function fmtFull(secs) {
   try { return new Date(secs * 1000).toLocaleString("zh-CN", { hour12: false }); } catch (e) { return String(secs); }
@@ -485,7 +497,10 @@ async function duplicateWorkflow(rel) {
 
 /** 删除（不可撤销，所以先问一句 —— 作者也是这么做的）。 */
 async function deleteWorkflow(rel) {
-  if (!await XHAsk.confirm("确定删除「" + rel.split("/").pop() + "」吗？\n删了找不回来。", { danger: true, okText: "删除" })) return false;
+  const leaf = rel.split("/").pop();
+  if (!await XHAsk.confirm(
+    pt("确定删除「" + leaf + "」吗？\n删了找不回来。", `Delete “${leaf}”?\nThis cannot be undone.`),
+    { danger: true, okText: pt("删除", "Delete"), cancelText: pt("取消", "Cancel") })) return false;
   const r = await fetch(userdataUrl(rel), { method: "DELETE" });
   if (!r.ok && r.status !== 204) throw new Error("删除失败：" + r.status);
   return true;
@@ -518,8 +533,10 @@ async function saveOpenWorkflowTo(dir) {
   const store = getWorkflowStore();
   const active = store && store.activeWorkflow;
   if (!active) { toast("当前没有打开的工作流"); return false; }
-  const leaf = (active.path || "").split("/").pop().replace(/\.json$/i, "") || "未命名";
-  const name = await XHAsk.text("存到「" + (dir || "根目录") + "」下叫什么名字？", { defaultValue: leaf });
+  const leaf = (active.path || "").split("/").pop().replace(/\.json$/i, "") || pt("未命名", "Untitled");
+  const name = await XHAsk.text(
+    pt("存到「" + (dir || "根目录") + "」下叫什么名字？", `Save into “${dir || "root"}” as what name?`),
+    { defaultValue: leaf, cancelText: pt("取消", "Cancel"), okText: pt("确定", "OK") });
   if (!name || !name.trim()) return false;
   const newLeaf = name.trim().toLowerCase().endsWith(".json") ? name.trim() : name.trim() + ".json";
   const newPath = "workflows/" + (dir ? dir + "/" : "") + newLeaf;
@@ -651,6 +668,7 @@ function openDotPicker(key, hue, dotEl) {
 
   //  浮层挂 body（面板窗口 overflow:hidden 会裁掉它），z-index 高于窗口 1300。
   document.body.appendChild(pal);
+  try { localizeTree(pal, trWB); } catch (e) {}
   const r = dotEl.getBoundingClientRect();
   pal.style.left = Math.max(6, Math.min(r.left, window.innerWidth - pal.offsetWidth - 6)) + "px";
   let top = r.bottom + 6;
@@ -962,14 +980,33 @@ function injectCSS() {
 .xhwb-dotpal-btn:hover { background: var(--xh-primary); color: var(--xh-on-primary); border-color: var(--xh-primary); }
 /* ── 嵌套树：缩进占位 + 展开箭头（照 早期版本 .wfb-nest / .wfb-chev）── */
 .xhwb-nest { flex: none; }
+/* 2026-12-17 折叠三角 → 圆底折角：浅底圆角小按钮 + 15px 折角（收起向右 / 展开向下）
+   用户原话：「折叠的小三角太小了并且还不明显」。
+   ⚠ 只换外观不换逻辑：class / 点击 / .open 旋转 90° 全照旧；
+     pad 宽度同步 11 → 18，保证有/无箭头的行标签对齐同一列。 */
 .xhwb-chev {
-  flex: none; width: ${z(11)}; text-align: center; cursor: pointer;
-  color: var(--xh-sub); font-size: ${z(8)}; line-height: 1;
-  transition: transform .12s ease; user-select: none;
+  flex: none; width: ${z(17)}; height: ${z(17)}; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--xh-sub);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 5px;
+  transition: transform .12s ease, background .12s, border-color .12s, color .12s;
+  user-select: none;
 }
-.xhwb-chev.open { transform: rotate(90deg); }
-.xhwb-chev:hover { color: var(--xh-primary); }
-.xhwb-chevpad { flex: none; width: ${z(11)}; }
+.xhwb-chev:hover {
+  color: var(--xh-primary);
+  background: color-mix(in srgb, var(--xh-primary) 16%, transparent);
+  border-color: color-mix(in srgb, var(--xh-primary) 48%, transparent);
+}
+.xhwb-chev.open {
+  transform: rotate(90deg);
+  color: var(--xh-primary);
+  background: color-mix(in srgb, var(--xh-primary) 22%, transparent);
+  border-color: color-mix(in srgb, var(--xh-primary) 55%, transparent);
+}
+.xhwb-chev.open:hover { background: color-mix(in srgb, var(--xh-primary) 30%, transparent); }
+.xhwb-chevpad { flex: none; width: ${z(17)}; }
 .xhwb-favstar { color: var(--xh-primary); font-size: ${z(12)}; line-height: 1; flex: none; width: ${z(13)}; text-align: center; }
 
 /* 网格 / 列表 */
@@ -977,10 +1014,22 @@ function injectCSS() {
 .xhwb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(${z(132)}, 1fr)); gap: ${z(10)}; align-content: start; }
 .xhwb-card {
   background: var(--xh-card); border: 1px solid var(--xh-border); border-radius: 7px; overflow: hidden;
-  cursor: pointer; position: relative; transition: border-color .12s;
+  cursor: pointer; position: relative;
+  transition: border-color .12s, transform .18s cubic-bezier(.2, .8, .3, 1), box-shadow .18s ease;
 }
-.xhwb-card:hover { border-color: var(--xh-primary); }
+/* 2026-12-17：悬停「突出放大」——上浮 + 轻微放大 + 主题色描边投影（卡片整张弹起） */
+.xhwb-card:hover {
+  border-color: var(--xh-primary);
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--xh-primary, #E8A33C) 22%, transparent),
+              0 0 0 1px color-mix(in srgb, var(--xh-primary, #E8A33C) 42%, transparent);
+  z-index: 2;
+}
 .xhwb-card.sel { border-color: var(--xh-primary); box-shadow: 0 0 0 1px color-mix(in srgb, var(--xh-primary) 45%, transparent); }
+.xhwb-card.sel:hover {
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--xh-primary, #E8A33C) 22%, transparent),
+              0 0 0 1px color-mix(in srgb, var(--xh-primary, #E8A33C) 45%, transparent);
+}
 .xhwb-cov { display: block; width: 100%; height: ${z(68)}; background: var(--xh-surface); object-fit: contain; }
 .xhwb-cardname {
   padding: 5px 6px 1px; font-size: ${z(10.5)}; color: var(--xh-text); line-height: 1.3;
@@ -1022,6 +1071,9 @@ function injectCSS() {
         relative 给光斑定位；isolation 建独立层叠上下文，让 z-index:-1 的光斑
         压在行底色之上、文字之下；overflow 把放大后的光斑裁在圆角里。 */
   position: relative; isolation: isolate; overflow: hidden;
+  /* 2026-12-17：悬停「突出放大」过渡（缩放/浮起/投影），不只换底色 */
+  transition: transform .16s cubic-bezier(.2, .8, .3, 1), box-shadow .16s ease,
+              background .12s ease, border-color .12s ease, color .12s ease;
 }
 /*  光斑本体：锚在缩略图处（5% 50%），静止时缩到 .5 且透明。
     悬停放大 1.9 倍 ⇒ 软边推到行尾、右端还剩淡出 = 看着像「颜色从左边漫过来」。
@@ -1041,7 +1093,18 @@ function injectCSS() {
 @media (prefers-reduced-motion: reduce) {
   .xhwb-row::before { transition: none; }
 }
-.xhwb-row:hover { background: var(--xh-hover); color: var(--xh-text-strong, #1c1c1c); }
+/* 2026-12-17：悬停放大突出——光斑扩开的同时整行上浮微放大 + 主题色描边投影，z-index 抬到邻行之上 */
+.xhwb-row:hover {
+  background: var(--xh-hover); color: var(--xh-text-strong, #1c1c1c);
+  transform: scale(1.02) translateY(-1px);
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--xh-primary, #E8A33C) 20%, transparent),
+              0 0 0 1px color-mix(in srgb, var(--xh-primary, #E8A33C) 38%, transparent);
+  z-index: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .xhwb-row, .xhwb-card { transition: none; }
+  .xhwb-row:hover, .xhwb-card:hover { transform: none; }
+}
 .xhwb-row.sel { border-color: var(--xh-primary); background: color-mix(in srgb, var(--xh-primary) 12%, transparent); color: var(--xh-text-strong, #1c1c1c); }
 .xhwb-row .xhwb-rowcov { width: ${z(40)}; height: ${z(23)}; flex: none; border-radius: 3px; background: var(--xh-surface); object-fit: contain; }
 .xhwb-row .xhwb-rowname { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1462,6 +1525,16 @@ function buildPanel() {
     "  </div>" +
     '  <div class="xhwb-grip" id="xh-wfb-grip"></div>';
   document.body.appendChild(root);
+  //  2026-12-17：中英双语 —— 静态 DOM 自动翻译 + 切换语言时重画动态区域
+  observeI18n(root, trWB);
+  onPanelLang(() => {
+    if (!H) return;
+    try { localizeTree(H.root, trWB); } catch (e) {}
+    try {
+      renderSegs();
+      if (STATE.data) { renderCount(); renderSide(); renderMain(); renderDetail(); }
+    } catch (e) { /* 面板还没数据时忽略 */ }
+  });
   H = {
     root,
     win: root,
@@ -1504,9 +1577,11 @@ function buildPanel() {
     // 默认目标 = 当前左侧选中的文件夹（选中的是特殊项时退回根目录）
     const cur = STATE.folder && STATE.folder.indexOf("__") !== 0 ? STATE.folder : "";
     const hint = folders.length
-      ? (cur ? cur + "\n（可填子文件夹，如 " + cur + "/子目录）" : "留空 = 根目录\n可用文件夹：" + folders.slice(0, 8).join(" / "))
-      : "留空 = 根目录";
-    const dir = await XHAsk.text("存到哪个文件夹？\n" + hint, { defaultValue: cur });
+      ? (cur ? cur + pt("\n（可填子文件夹，如 " + cur + "/子目录）", `\n(subfolders allowed, e.g. ${cur}/sub)`)
+              : pt("留空 = 根目录\n可用文件夹：", "Leave empty = root\nAvailable folders: ") + folders.slice(0, 8).join(" / "))
+      : pt("留空 = 根目录", "Leave empty = root");
+    const dir = await XHAsk.text(pt("存到哪个文件夹？\n", "Save into which folder?\n") + hint, {
+      defaultValue: cur, cancelText: pt("取消", "Cancel"), okText: pt("确定", "OK") });
     if (dir === null) return;
     saveOpenWorkflowTo(dir.trim());
   };
@@ -1674,7 +1749,7 @@ function renderSide() {
       const c = document.createElement("span");
       c.className = "xhwb-chev" + (opts.twisty.open ? " open" : "");
       //  2026-11-13 家族图标统一：文件夹展开三角原来是 Unicode ▶，换成图标库 chevron-right。
-      c.innerHTML = xhIconHTML("chevron-right", { size: 12, color: "current" });
+      c.innerHTML = xhIconHTML("chevron-right", { size: 15, color: "current" });
       c.title = opts.twisty.open ? "收起" : "展开";
       c.addEventListener("click", (e) => {
         e.preventDefault();
@@ -2023,6 +2098,7 @@ function openCtxMenu(x, y, items) {
     m.appendChild(b);
   }
   document.body.appendChild(m);
+  try { localizeTree(m, trWB); } catch (e) {}
   // 贴边时往回收，别出视口
   const w = m.offsetWidth, h = m.offsetHeight;
   m.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + "px";
@@ -2077,7 +2153,7 @@ function renderMain() {
       meta.className = "xhwb-cardmeta";
       meta.innerHTML =
         (mod ? '<span class="xhwb-modtag">' + esc(modelShort(mod)) + " · </span>" : "") +
-        esc(fmtWhen(f.mtime)) + " · " + (f.nodes != null ? f.nodes : "?") + " 节点";
+        esc(fmtWhen(f.mtime)) + " · " + (f.nodes != null ? f.nodes : "?") + pt(" 节点", " nodes");
       card.appendChild(meta);
     }
     card.appendChild(starEl(f.rel, STATE.view === "list"));

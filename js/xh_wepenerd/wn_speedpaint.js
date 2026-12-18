@@ -92,9 +92,6 @@ function inputDimension(node, name, seen = new Set()) {
     const source = node.getInputNode(slot);
     if (!link || !source) return undefined;
     if (source.type === "Reroute") return inputDimension(source, source.inputs[0].name, seen);
-    if (source.type === "XH_WN_DragResolution" && (link.origin_slot === 0 || link.origin_slot === 1)) {
-        return inputDimension(source, link.origin_slot === 0 ? "width" : "height", seen);
-    }
     if (source.type === "PrimitiveNode" && link.origin_slot === 0) {
         return Number(source.widgets?.find(widget => widget.name === "value")?.value);
     }
