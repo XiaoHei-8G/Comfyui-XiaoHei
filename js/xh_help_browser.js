@@ -11,7 +11,7 @@ import { renderBadgeRow, QR_URL, primeAbout, COPY, getCopy } from "./xh_about_ba
 //  2026-12-17：帮助窗口跟随设置面板「中 / EN」切换（界面框架 / 分类 / 专题 / 设置项说明 / 预览卡 / 底部徽章）。
 //    共享底座 panel_lang：DOM 自动翻译 + 切语言事件；字典在 xh_help_browser_i18n.mjs（含三篇指南英文正文）。
 import { makeTr, observeI18n, localizeTree, onPanelLang, panelLang, pt } from "./shared/panel_lang.mjs";
-import { HB_EN, HB_RULES, hbCatEn, hbGroupLabelEn, TOPIC_EN_HELP } from "./xh_help_browser_i18n.mjs";
+import { HB_EN, HB_RULES, hbCatEn, hbGroupLabelEn, TOPIC_EN_HELP, SETTINGS_HELP_EN } from "./xh_help_browser_i18n.mjs";
 //  2026-11-25：家族白名单（归属判定的唯一真源）。帮助索引必须按它精确收录，
 //    否则第三方包只要把 CATEGORY 写成 `小黑/xxx`（如 Comfyui-XH_Krea2Catalog 的
 //    `小黑/Krea2`）就会混进我们的帮助首页，显示成纯英文分类「Krea2」。
@@ -290,6 +290,53 @@ function injectCSS() {
 .xhhelp-about p{margin:0;font-size:12.5px;line-height:1.6;color:var(--xh-text)}
 .xhhelp-about a{color:var(--xh-accent);cursor:pointer;font-size:12px;margin-top:6px;display:inline-block}
 
+/* ═══ 2026-12-19：正文排版升级（帮助窗口全站）═══
+   用户：说明「一大坨字」，要分类清楚、加 emoji / 符号抓重点。
+   所有旧说明的 p / ul / b 都吃这套；结构化说明走 .xhhelp-sec 卡片；
+   标题前 emoji 走 .xhhelp-emoji::before（attr(data-e)）⇒ 纯视觉，不进「复制文字」。 */
+.xhhelp-detail-body{line-height:1.75;font-size:13px}
+.xhhelp-detail-body > div{line-height:inherit !important}
+.xhhelp-desc{display:flex;flex-direction:column;gap:7px}
+.xhhelp-detail-body p{margin:0 0 8px}
+.xhhelp-desc p{margin:0}
+.xhhelp-detail-body > div:not([class]) > ul{margin:4px 0 12px}
+.xhhelp-detail-body > div:not([class]) > p:last-child{margin-bottom:0}
+.xhhelp-detail-body .xhhelp-desc > p{line-height:1.78}
+.xhhelp-detail-body b,.xhhelp-detail-body strong{font-weight:700;color:color-mix(in srgb,var(--xh-primary,#E8A33C) 42%,var(--xh-text))}
+.xhhelp-detail-body code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;padding:1px 5px;border-radius:4px;border:1px solid var(--xh-border);background:var(--xh-chip-bg,rgba(255,255,255,.07));color:var(--xh-text)}
+.xhhelp-q{color:var(--xh-text);font-weight:600}
+.xhhelp-tag{font-weight:600;color:color-mix(in srgb,var(--xh-primary,#E8A33C) 46%,var(--xh-text))}
+.xhhelp-detail-body ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.xhhelp-detail-body li{position:relative;padding-left:18px;line-height:1.72}
+.xhhelp-detail-body li::before{content:"";position:absolute;left:4px;top:.68em;width:6px;height:6px;border-radius:1.5px;background:color-mix(in srgb,var(--xh-primary,#E8A33C) 80%,var(--xh-text));transform:rotate(45deg)}
+.xhhelp-emoji{display:inline-flex;align-items:center;justify-content:center;flex:none;font-style:normal;line-height:1}
+.xhhelp-emoji::before{content:attr(data-e)}
+.xhhelp-h{display:flex;align-items:center;gap:8px;margin:6px 0 1px !important;padding:6px 11px;font-size:13px;font-weight:700;line-height:1.45;color:var(--xh-text);background:color-mix(in srgb,var(--xh-primary,#E8A33C) 9%,var(--xh-card));border:1px solid color-mix(in srgb,var(--xh-primary,#E8A33C) 22%,var(--xh-border));border-left:3px solid var(--xh-primary,#E8A33C);border-radius:7px}
+.xhhelp-h:first-child{margin-top:0 !important}
+.xhhelp-h > .xhhelp-emoji{font-size:15px}
+.xhhelp-h > .xhhelp-h-t{flex:1;min-width:0}
+.xhhelp-lead{display:flex;align-items:flex-start;gap:8px;margin:0 0 12px;padding:9px 12px;border:1px solid color-mix(in srgb,var(--xh-primary,#E8A33C) 28%,var(--xh-border));border-radius:9px;background:color-mix(in srgb,var(--xh-primary,#E8A33C) 7%,var(--xh-card));font-size:12.5px;line-height:1.68;color:var(--xh-text)}
+.xhhelp-lead .xhhelp-lead-ic{font-size:14px;margin-top:1px}
+.xhhelp-sec{margin:0;padding:9px 11px 9px 12px;border:1px solid var(--xh-border);border-radius:9px;background:var(--xh-card)}
+.xhhelp-sec-h{display:flex;align-items:center;gap:7px;margin-bottom:5px;font-size:13px;font-weight:700;line-height:1.4}
+.xhhelp-sec-ic{width:24px;height:24px;border-radius:6px;background:color-mix(in srgb,var(--xh-primary,#E8A33C) 15%,transparent);font-size:13.5px}
+.xhhelp-sec-t{color:color-mix(in srgb,var(--xh-primary,#E8A33C) 46%,var(--xh-text));letter-spacing:.01em}
+.xhhelp-sec-b{display:flex;flex-direction:column;gap:5px;font-size:12.8px;line-height:1.72}
+.xhhelp-sec-b p{margin:0}
+.xhhelp-note{margin:2px 0;padding:9px 12px;border-radius:9px;border:1px dashed color-mix(in srgb,var(--xh-primary,#E8A33C) 42%,var(--xh-border));background:color-mix(in srgb,var(--xh-primary,#E8A33C) 6%,var(--xh-card));line-height:1.72}
+.xhhelp-hero{display:flex;align-items:center;gap:11px;padding:12px 14px;border-radius:10px;border:1px solid color-mix(in srgb,var(--xh-primary,#E8A33C) 34%,var(--xh-border));border-left:3px solid var(--xh-primary,#E8A33C);background:linear-gradient(135deg,color-mix(in srgb,var(--xh-primary,#E8A33C) 14%,var(--xh-card)) 0%,var(--xh-card) 86%)}
+.xhhelp-hero-ic{width:36px;height:36px;border-radius:9px;background:color-mix(in srgb,var(--xh-primary,#E8A33C) 16%,transparent);font-size:19px}
+.xhhelp-hero-t{font-size:15px;font-weight:700;line-height:1.5;color:var(--xh-text)}
+.xhhelp-kicker{font-size:12px;color:var(--xh-sub)}
+.xhhelp-set-intro{margin:0;line-height:1.75}
+.xhhelp-set-group{display:flex;align-items:center;gap:8px;margin:14px 0 8px;padding:6px 11px;font-size:13px;font-weight:700;color:var(--xh-text);background:color-mix(in srgb,var(--xh-primary,#E8A33C) 9%,var(--xh-card));border:1px solid color-mix(in srgb,var(--xh-primary,#E8A33C) 22%,var(--xh-border));border-left:3px solid var(--xh-primary,#E8A33C);border-radius:7px}
+.xhhelp-set-group:first-of-type{margin-top:10px}
+.xhhelp-set-card{padding:9px 11px;margin-bottom:6px;border:1px solid var(--xh-border);border-radius:8px;background:var(--xh-card)}
+.xhhelp-set-name{font-weight:700;font-size:12.8px;color:var(--xh-text)}
+.xhhelp-set-desc{margin-top:3px;line-height:1.68;font-size:12.5px}
+.xhhelp-set-meta{font-size:11.5px;color:var(--xh-sub);margin-top:5px;padding-top:4px;border-top:1px dashed var(--xh-border)}
+.xhhelp-set-foot{font-size:11.5px;color:var(--xh-sub);margin-top:14px}
+
 /* ★ 2026-11-12：节点示意卡（点击节点说明时右侧实时出现「节点样子」） */
 .xhhelp-detail{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
 .xhhelp-detail-text{flex:1 1 320px;min-width:0}
@@ -406,6 +453,21 @@ function settingMeta(def) {
   }
   return bits.join(en ? " · " : "　·　");
 }
+function setGroupEmoji(name) {
+  const s = String(name || "");
+  const rules = [
+    [/顶栏|按钮|bar|button/i, "🧭"],
+    [/外观|主题|配色|质感|皮肤|界面|显示|appearance|theme|look/i, "🎨"],
+    [/节点|端口|连线|工作流|node|port|link|workflow/i, "🔗"],
+    [/快捷|键|shortcut|key/i, "⌨️"],
+    [/语言|中英|language/i, "🌐"],
+    [/缓存|性能|显存|速度|cache|perf|vram/i, "⚡"],
+    [/音频|声音|audio|sound/i, "🎵"],
+    [/提示|帮助|help|hint/i, "💡"],
+  ];
+  for (const [re, e] of rules) if (re.test(s)) return e;
+  return "⚙️";
+}
 function settingsHelpHtml() {
   const en = panelLang() === "en";
   const defs = ((typeof window !== "undefined" && window.XH_SETTING_DEFS) || [])
@@ -420,30 +482,30 @@ function settingsHelpHtml() {
   let keys = Object.keys(groups);
   // 与设置面板一致：「顶栏按钮」排第一
   if (keys.includes("顶栏按钮")) keys = ["顶栏按钮"].concat(keys.filter((k) => k !== "顶栏按钮"));
-  let out = `<div style="line-height:1.8">` +
+  let out = `<div class="xhhelp-desc">` +
+    `<div class="xhhelp-lead"><span class="xhhelp-lead-ic xhhelp-emoji" data-e="📖" aria-hidden="true"></span>` +
     (en
-      ? `<p>There are <b>${defs.length}</b> settings in total. The settings panel only shows feature names; what each one does and how to set it is all on this page. ` +
-        `Click the small <b>?</b> circle after a name in the settings panel to open this page right at that item.</p>`
+      ? SETTINGS_HELP_EN.lead(defs.length)
       : `<p>共 <b>${defs.length}</b> 项。设置面板里只显示功能名；想看某一项管什么、怎么填，都在这一页。` +
-        `点设置面板里名字后面的小圆 <b>?</b>，会直接打开本页并定位到那一项。</p>`);
+        `点设置面板里名字后面的小圆 <b>?</b>，会直接打开本页并定位到那一项。</p>`) +
+    `</div>`;
   for (const g of keys) {
     const gName = en ? spTrHelp(g) : g;
-    out += `<div style="font-weight:600;font-size:14px;margin:16px 0 8px;padding-left:8px;border-left:2px solid var(--xh-primary)">${esc(gName)}</div>`;
+    out += `<div class="xhhelp-set-group"><span class="xhhelp-emoji" data-e="${setGroupEmoji(g)}" aria-hidden="true"></span><span>${esc(gName)}</span></div>`;
     for (const d of groups[g]) {
       const meta = settingMeta(d);
       const nm = en ? spTrHelp(d.name) : d.name;
       const desc = en ? spDefDescHelp(d) : d.description;
-      out += `<div id="xhhelp-set-${esc(d.id)}" style="padding:8px 10px;margin-bottom:6px;border:0.5px solid var(--xh-border);border-radius:8px;background:var(--xh-card)">` +
-        `<div style="font-weight:600">${esc(nm)}</div>` +
-        (desc ? `<div style="margin-top:3px">${esc(desc)}</div>` : "") +
-        (meta ? `<div style="font-size:11.5px;color:var(--xh-sub);margin-top:4px">${esc(meta)}</div>` : "") +
+      out += `<div id="xhhelp-set-${esc(d.id)}" class="xhhelp-set-card">` +
+        `<div class="xhhelp-set-name">${esc(nm)}</div>` +
+        (desc ? `<div class="xhhelp-set-desc">${esc(desc)}</div>` : "") +
+        (meta ? `<div class="xhhelp-set-meta">${esc(meta)}</div>` : "") +
         `</div>`;
     }
   }
-  out += `<p style="font-size:11.5px;color:var(--xh-sub);margin-top:16px">` +
-    (en ? `This page reads the setting definitions directly — changing a description or adding a setting needs no edits here.`
-        : `本页直接读取设置项定义，改说明或加设置项不用改这里。`) + `</p></div>`;
-  return out;
+  out += `<p class="xhhelp-set-foot">` +
+    (en ? SETTINGS_HELP_EN.foot
+        : `本页直接读取设置项定义，改说明或加设置项不用改这里。`) + `</p></div>`;  return out;
 }
 /**
  *  2026-11-11 用户：「小黑指南下面也要加一下，也加一个入口，就是把这些信息放进去」。
@@ -454,13 +516,13 @@ function settingsHelpHtml() {
 function contactHelpHtml() {
   const C = getCopy();   // 2026-12-17：跟随中 / EN（与设置面板「关于」同源）
   const lines = C.contactLines.map((s) => `<li>${esc(s)}</li>`).join("");
-  return `<div style="line-height:1.85">
-<p>${esc(C.contactLead)}</p>
+  return `<div class="xhhelp-desc">
+<div class="xhhelp-lead"><span class="xhhelp-lead-ic xhhelp-emoji" data-e="💬" aria-hidden="true"></span><span>${esc(C.contactLead)}</span></div>
 <ul>${lines}</ul>
-<p>${esc(C.contactOutro)}</p>
-<div id="xhhelp-contact-badges" style="margin:12px 0"></div>
-<div id="xhhelp-contact-qr" style="margin-top:10px"></div>
-<p style="font-size:11.5px;color:var(--xh-sub);margin-top:12px">${esc(C.qqColumnTip)}</p>
+<div class="xhhelp-note">${esc(C.contactOutro)}</div>
+<div id="xhhelp-contact-badges" style="margin:4px 0"></div>
+<div id="xhhelp-contact-qr" style="margin-top:4px"></div>
+<p class="xhhelp-set-foot" style="margin-top:0">${esc(C.qqColumnTip)}</p>
 </div>`;
 }
 /** 专题页正文（按当前语言）：about / colors / shortcuts 英文版在 i18n；settings / contact 实时生成。 */
@@ -489,15 +551,27 @@ const TOPICS = [
     icon: xhIconHTML("flag", { size: 24, color: "brand" }),
     tagline: "我们做这套插件最朴素的念头：让 ComfyUI 真正好用在中国玩家手里",
     help: function () {
-      return `<div style="line-height:1.85">
-<p>做 XiaoHei（小黑）这套节点和插件，我们最朴素的念头就一句话：让 ComfyUI 真正好用在中国玩家手里。</p>
-<p>外面很多工具，思路都是跟着英文社区走的——术语绕、界面陌生，不少习惯并不贴合我们平时怎么用。我们不想只再多一个节点包，而是想从中国人的使用习惯出发：中文的说明、符合直觉的操作、把复杂的参数藏到背后、把常用的功能顶到手边。</p>
-<p>你看到的这个帮助窗口、每个节点下方的提示、每一句介绍，都是想让你少查资料、少走弯路，把时间省下来真正去做创作。</p>
-<p>要是觉得顺手，欢迎到「交流反馈」里告诉我们；哪里别扭，也直接说——它会越来越适合你。</p>
-<p><b>关于现阶段</b></p>
-<p>这套插件现在还处在<b>起步阶段</b>。我们精力有限，目前一部分节点的功能还不够完善、有些该做的还没做齐，界面上也难免有粗糙、不顺手的地方——这些都看在眼里。</p>
-<p>我们会一直慢慢往前磨：一边补完节点功能、一边把操作做得更顺、把说明写得更清楚，后续版本会持续更新优化，一点一点把它做扎实。</p>
-<p>过程中要是碰到哪个节点不好用、哪个地方别扭，欢迎随时到「交流反馈」里拍我们——你的每条意见，都会变成下一个版本里变好的那一块。谢谢大家包容，也谢谢愿意陪我们一起把它做起来的你。</p>
+      return `<div class="xhhelp-desc">
+<div class="xhhelp-hero">
+  <span class="xhhelp-hero-ic xhhelp-emoji" data-e="🚀" aria-hidden="true"></span>
+  <div><div class="xhhelp-hero-t">做 XiaoHei（小黑）这套节点和插件，最朴素的念头就一句话：<br>让 ComfyUI 真正好用在中国玩家手里。</div></div>
+</div>
+<div class="xhhelp-h"><span class="xhhelp-emoji" data-e="🧭" aria-hidden="true"></span><span class="xhhelp-h-t">我们想做的三件事</span></div>
+<ul>
+<li>🗣️ <b>中文的说明</b>：外面很多工具跟着英文社区走，术语绕、界面陌生；我们想让说明一眼看懂、不绕弯。</li>
+<li>🖱️ <b>符合直觉的操作</b>：从中国人的使用习惯出发，不顺手的习惯不硬塞给你。</li>
+<li>🧰 <b>复杂藏起来、常用顶到手边</b>：把复杂的参数藏到背后，把常用的功能顶到手边——不想只是再多一个节点包。</li>
+</ul>
+<div class="xhhelp-h"><span class="xhhelp-emoji" data-e="🎁" aria-hidden="true"></span><span class="xhhelp-h-t">这个帮助窗口也是为你准备的</span></div>
+<p>你看到的这个帮助窗口、每个节点下方的提示、每一句介绍，都是想让你<b>少查资料、少走弯路</b>，把时间省下来真正去做创作。</p>
+<div class="xhhelp-note">💬 觉得顺手，欢迎到「交流反馈」里告诉我们；哪里别扭，也直接说——它会越来越适合你。</div>
+<div class="xhhelp-h"><span class="xhhelp-emoji" data-e="🌱" aria-hidden="true"></span><span class="xhhelp-h-t">关于现阶段</span></div>
+<ul>
+<li>这套插件现在还处在<b>起步阶段</b>，我们精力有限：一部分节点的功能还不够完善、有些该做的还没做齐，界面上也难免有粗糙、不顺手的地方——<b>这些都看在眼里</b>。</li>
+<li>我们会一直慢慢往前磨：一边补完节点功能、一边把操作做得更顺、把说明写得更清楚，后续版本会持续更新优化，一点一点把它做扎实。</li>
+<li>碰到哪个节点不好用、哪个地方别扭，欢迎随时到「交流反馈」里拍我们——<b>你的每条意见，都会变成下一个版本里变好的那一块</b>。</li>
+</ul>
+<div class="xhhelp-note">🙏 谢谢大家包容，也谢谢愿意陪我们一起把它做起来的你。</div>
 </div>`;
     }
   },
@@ -506,17 +580,17 @@ const TOPICS = [
     icon: xhIconHTML("帮助", { size: 24, color: "current" }),
     tagline: "右键任意节点 →  节点配色：可拖动的浮动调色面板",
     help: `
-<div style="line-height:1.85">
-<p><b>怎么打开</b></p>
+<div class="xhhelp-desc">
+<div class="xhhelp-h"><span class="xhhelp-emoji" data-e="🚪" aria-hidden="true"></span><span class="xhhelp-h-t">怎么打开</span></div>
 <ul>
-<li>右键<b>任意节点</b>（XiaoHei 的、官方的都行）→ <b> 节点配色</b></li>
+<li>右键<b>任意节点</b>（XiaoHei 的、官方的都行）→ <b>🎨 节点配色</b></li>
 <li>选中节点后，浮动工具条上也有调色板按钮</li>
-<li>快捷键 <b>Shift + \\</b>（可在设置 → 快捷键里改）</li>
+<li>快捷键 <code>Shift + \\</code>（可在 设置 → 快捷键 里改）</li>
 </ul>
-<p><b>面板怎么用</b></p>
+<div class="xhhelp-h"><span class="xhhelp-emoji" data-e="🎛️" aria-hidden="true"></span><span class="xhhelp-h-t">面板怎么用</span></div>
 <ul>
-<li><b>按住标题栏可以拖动面板</b>，挪到不挡画布的地方；点面板外面或按 Esc 关闭</li>
-<li>大方块里拖动选颜色（饱和度 + 明度），右边竖条拖动换色相；下面色号框可直接填 #rrggbb</li>
+<li><b>拖动标题栏</b>把面板挪到不挡画布的地方；点面板外面或按 <code>Esc</code> 关闭</li>
+<li>大方块里拖动选颜色（饱和度 + 明度），右边竖条拖动换色相；下面色号框可直接填 <code>#rrggbb</code></li>
 <li><b>标题栏 / 节点体</b>：切这两个按钮，决定取色器在改哪一层颜色</li>
 <li>两条色号框前面的<b>小色块</b>点一下 = 复制色号</li>
 <li>两条色号框中间的<b>链条</b>点一下 = 联动（节点体色跟着标题栏色走）；手改节点体色会断开联动</li>
@@ -525,8 +599,7 @@ const TOPICS = [
 <li><b>恢复默认配色</b>：XiaoHei 节点回到自己的分类默认色，官方节点回到主题默认色</li>
 <li>多选时一次改一批；颜色会写进工作流存档，跟着工作流走</li>
 </ul>
-<p><b>另外</b>：XiaoHei默认会<b>按分类自动上色</b>（工具灰蓝 / 图像天蓝 / 视频靛蓝 / 音频品红 / 数学番茄红…），
-手动配色优先级更高，自动色不会覆盖你选过的。可在设置里关掉自动配色。</p>
+<div class="xhhelp-note">💡 <b>另外</b>：XiaoHei 默认会<b>按分类自动上色</b>（工具灰蓝 / 图像天蓝 / 视频靛蓝 / 音频品红 / 数学番茄红…），手动配色优先级更高，自动色不会覆盖你选过的。可在设置里关掉自动配色。</div>
 </div>`,
   },
   {
@@ -534,14 +607,16 @@ const TOPICS = [
     icon: xhIconHTML("帮助", { size: 24, color: "current" }),
     tagline: "XiaoHei 的面板入口都在顶栏这一排",
     help: `
-<div style="line-height:1.85">
+<div class="xhhelp-desc">
+<div class="xhhelp-h"><span class="xhhelp-emoji" data-e="🧭" aria-hidden="true"></span><span class="xhhelp-h-t">顶栏这一排，各管什么</span></div>
 <ul>
-<li><b>小狗爪</b>：XiaoHei 设置面板（连线流动、各节点开关、外观、顶栏按钮显隐）</li>
-<li><b>? 圆圈问号</b>：就是你现在看的这个 —— 所有 XiaoHei 组件的说明 + 使用指南</li>
-<li><b>工作流图标</b>（节点连线那个）：XiaoHei 工作流浏览器（找自己的工作流 / 拖进画布）</li>
+<li>🐾 <b>小狗爪</b>：XiaoHei 设置面板（连线流动、各节点开关、外观、顶栏按钮显隐）</li>
+<li>❓ <b>问号圆圈</b>：就是你现在看的这个——所有 XiaoHei 组件的说明 + 使用指南</li>
+<li>🗂️ <b>工作流图标</b>（节点连线那个）：XiaoHei 工作流浏览器（找自己的工作流 / 拖进画布）</li>
 </ul>
-<p>顶栏这排按钮都可以在 <b>XiaoHei 设置 → 顶栏按钮</b> 里逐个隐藏（只是藏按钮，功能和快捷键照常）。
-   每一项的完整说明见本帮助的「设置项说明」专题。万一把「小狗爪」那颗也藏了，就在同一处点 <b>打开XiaoHei 设置面板</b> 把面板叫回来。</p>
+<div class="xhhelp-h"><span class="xhhelp-emoji" data-e="🙈" aria-hidden="true"></span><span class="xhhelp-h-t">想把按钮藏起来？</span></div>
+<p>顶栏这排按钮都可以在 <b>XiaoHei 设置 → 顶栏按钮</b> 里逐个隐藏（只是藏按钮，功能和快捷键照常）。每一项的完整说明见本帮助的「设置项说明」专题。</p>
+<div class="xhhelp-note">💡 万一把「小狗爪」那颗也藏了，就在同一处点 <b>打开 XiaoHei 设置面板</b> 把面板叫回来。</div>
 <p>四颗按钮用的是<b>同一套样式</b>：底色跟随 ComfyUI 官方主题，鼠标移上去或面板打开时都会亮家族黄。</p>
 </div>`,
   },
@@ -763,6 +838,127 @@ function buildKw(parts) {
     .filter(Boolean).join(" ").toLowerCase();
 }
 
+// ═══════════════════════════════════════════════════════
+// 2026-12-19：说明正文自动排版（把后端纯文本 description 变成好扫的分区）
+//   用户：「字都是一大坨，没有分类，加点 emoji 小图案抓重点」。
+//   纯渲染层：不改后端 description、不改存档、不改搜索词；
+//   emoji 用 data-e + CSS ::before ⇒ 纯视觉，点「复制文字」不会带出一串 emoji。
+// ═══════════════════════════════════════════════════════
+const HELP_EMOJI_RULES = [
+  [/干什么|做什么|作用|是啥|是什么|它做什么|功能/, "🎯"],
+  [/怎么配|接线|接法|连接|配什么|配置/, "🔌"],
+  [/怎么用|用法|使用|操作|上手/, "🛠️"],
+  [/怎么调|调节|参数|设置/, "🎛️"],
+  [/输出/, "📤"],
+  [/输入/, "📥"],
+  [/注意|小心|警告|别忘|避免/, "⚠️"],
+  [/提示|技巧|建议|小贴士/, "💡"],
+  [/效果|特色|特点|亮点/, "✨"],
+  [/示例|例子|例如/, "📝"],
+  [/为什么|原理|原因/, "🧠"],
+  [/存在哪|保存|存档|存储|落盘/, "💾"],
+  [/互通|兼容|互换/, "🔗"],
+  [/校验|检查|验证/, "✅"],
+  [/同步/, "🔄"],
+  [/视频|画面|帧/, "🎬"],
+  [/图像|图片|画/, "🖼️"],
+  [/音频|声音|音效/, "🎵"],
+  [/从哪来|来源/, "🧭"],
+  [/信息|状态/, "📊"],
+  [/关于|现阶段/, "🌱"],
+];
+function helpEmojiFor(label) {
+  const s = String(label || "");
+  for (const [re, e] of HELP_EMOJI_RULES) if (re.test(s)) return e;
+  return "📌";
+}
+function inlineFormat(escaped) {
+  return escaped
+    .replace(/`([^`\n]{1,80})`/g, "<code>$1</code>")
+    .replace(/「([^」\n]{1,48})」/g, '<span class="xhhelp-q">$1</span>')
+    .replace(/【([^】\n]{1,24})】/g, '<span class="xhhelp-tag">【$1】</span>');
+}
+function fmtDescLines(text) {
+  const lines = String(text || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  if (!lines.length) return "";
+  let html = "", inUl = false;
+  const closeUl = () => { if (inUl) { html += "</ul>"; inUl = false; } };
+  for (const raw of lines) {
+    const m = raw.match(/^(?:[·•\-*]|\d+[.、)])\s+(.*)$/);
+    if (m) {
+      if (!inUl) { html += "<ul>"; inUl = true; }
+      html += `<li>${inlineFormat(esc(m[1]))}</li>`;
+      continue;
+    }
+    closeUl();
+    const cls = /^(注意|警告|提示|小贴士)[:：]/.test(raw) ? ' class="xhhelp-note"' : "";
+    html += `<p${cls}>${inlineFormat(esc(raw))}</p>`;
+  }
+  closeUl();
+  return html;
+}
+function formatDesc(raw) {
+  const src = String(raw || "").replace(/\r\n?/g, "\n").trim();
+  if (!src) return "";
+  // 只认「行首【标签】」为分节标题：行内【强调】留在句子里（XHSmartFaceMask 等有一堆行内【】）
+  const re = /(?:^|\n)[ \t]*【([^】\n]{1,26}?)】[ \t]*/g;
+  let m, last = 0, intro = "", secs = [];
+  while ((m = re.exec(src))) {
+    const before = src.slice(last, m.index).trim();
+    if (!secs.length) { if (before) intro = before; }
+    else if (before) { secs[secs.length - 1].body += (secs[secs.length - 1].body ? "\n" : "") + before; }
+    secs.push({ label: m[1].trim(), body: "" });
+    last = re.lastIndex;
+  }
+  if (secs.length) {
+    const tail = src.slice(last).trim();
+    if (tail) { secs[secs.length - 1].body += (secs[secs.length - 1].body ? "\n" : "") + tail; }
+    const parts = [];
+    if (intro) parts.push(`<p class="xhhelp-kicker">${inlineFormat(esc(intro))}</p>`);
+    for (const sec of secs) {
+      if (!sec.label) continue;
+      const body = fmtDescLines(sec.body);
+      if (!body) continue;
+      parts.push(
+        `<div class="xhhelp-sec"><div class="xhhelp-sec-h">` +
+        `<span class="xhhelp-sec-ic xhhelp-emoji" data-e="${helpEmojiFor(sec.label)}" aria-hidden="true"></span>` +
+        `<span class="xhhelp-sec-t">${esc(sec.label)}</span></div>` +
+        `<div class="xhhelp-sec-b">${body}</div></div>`
+      );
+    }
+    return `<div class="xhhelp-desc">${parts.join("")}</div>`;
+  }
+  // 没有行首【标签】：按空行分段、行首 · / 1. 变列表；「搜索关键词：」压成淡注
+  const blocks = src.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  const parts = [];
+  for (const b of blocks) {
+    if (/^(搜索关键词|关键词|keywords?)\s*[:：]/i.test(b)) {
+      parts.push(`<p class="xhhelp-kicker">${inlineFormat(esc(b))}</p>`);
+    } else {
+      parts.push(fmtDescLines(b));
+    }
+  }
+  return `<div class="xhhelp-desc">${parts.join("")}</div>`;
+}
+// 老 HTML 说明（手写 <p><b>小标题</b></p> 风格）自动升级成带 emoji 的小节标题
+function decorateHelpBody(root) {
+  if (!root) return;
+  try {
+    root.querySelectorAll("p").forEach((p) => {
+      if (p.closest(".xhhelp-sec") || p.classList.contains("xhhelp-h")) return;
+      const kids = Array.from(p.childNodes).filter((n) => !(n.nodeType === 3 && !String(n.textContent || "").trim()));
+      if (kids.length !== 1) return;
+      const k = kids[0];
+      if (k.nodeType !== 1 || (k.tagName !== "B" && k.tagName !== "STRONG")) return;
+      const txt = String(k.textContent || "").trim();
+      if (!txt || txt.length > 26) return;
+      p.classList.add("xhhelp-h");
+      p.innerHTML = `<span class="xhhelp-emoji" data-e="${helpEmojiFor(txt)}" aria-hidden="true"></span>` +
+                    `<span class="xhhelp-h-t">${esc(txt)}</span>`;
+    });
+  } catch (e) { /* 忽略 */ }
+}
+
 async function buildIndex() {
   try {
     const d = await fetch("/object_info", { headers: { Accept: "application/json" } })
@@ -830,16 +1026,17 @@ async function buildIndex() {
       //     2026-11-08 第三轮：复刻件 description 是原版英文（1:1 抄、不动源码）⇒
       //    用 xh_wn_i18n.mjs 的 WN_DESC_ZH 提供中文说明（wnDesc 按语言回落英文原文），正文即对应语言。
       const desc = (def.description || "").trim();
-      const wnBody = `<div style="line-height:1.85;white-space:pre-wrap">${esc(wnDesc(type, wnLang, desc))}</div>`;
+      //  2026-12-19：纯文本说明统一交 formatDesc 自动排版（【干什么】分节卡片 / 段落 / · 列表）
+      const wnBody = formatDesc(wnDesc(type, wnLang, desc));
       const help = helpDef.help || (replica
-        ? `<div style="line-height:1.85">${wnBanner}<br><br>${wnBody}</div>`
-        : (desc ? `<div style="line-height:1.85;white-space:pre-wrap">${esc(desc)}</div>` : null));
+        ? `<div class="xhhelp-desc">${wnBanner}</div>${wnBody}`
+        : (desc ? formatDesc(desc) : null));
       const tagline = replica ? trHB("复刻件 · 已中文化") : (helpDef.tagline || desc.split("\n")[0] || "");
       const preview = buildPreview(def);
       const kw = buildKw({ cls: type, title, catName, groupLabel, tagline, help });
       items.push({ cls: type, title: title, cat: catName, groupLabel: groupLabel,
                    icon: helpDef.icon || catIconHTML(catName, title),
-                   tagline: tagline, help: help, kind: "node", key: "node:" + type,
+                   tagline: tagline, lead: helpDef.tagline || "", help: help, kind: "node", key: "node:" + type,
                    kw, preview });
     }
     // 专题页（非节点的说明：功能指南 / 使用说明）也进索引，单独归到「XiaoHei 指南」组
@@ -853,7 +1050,7 @@ async function buildIndex() {
       const topicKw = buildKw({ cls: "", title: t.title, catName: t.cat,
                                 groupLabel: "XiaoHei/指南", tagline: t.tagline, help: topicHelp });
       items.push({ cls: "", title: t.title, cat: t.cat, groupLabel: "XiaoHei/指南", icon: topicIcon,
-                   tagline: t.tagline, help: topicHelp, kind: "topic", key: "topic:" + t.key,
+                   tagline: t.tagline, lead: t.tagline || "", help: topicHelp, kind: "topic", key: "topic:" + t.key,
                    kw: topicKw });
     }
     return items;
@@ -1083,6 +1280,7 @@ function renderHome() {
     main.appendChild(gh);
     for (const s of node.subs) for (const it of s.group.items) main.appendChild(buildCard(it));
   }
+  try { main.scrollTop = 0; } catch (e) {}
 }
 function buildCard(entry) {
   const div = el("div", "xhhelp-card");
@@ -1106,12 +1304,16 @@ function renderDetail(entry) {
         <span style="font-size:12px;opacity:.75">${esc(en ? `Category: ${hbCatEn(entry.cat)}　Type: ${entry.cls}` : `分类：${entry.cat}　类型：${entry.cls}`)}</span><br><br>
         <span style="font-size:11px"> ${esc(trHB("完整参数说明可以直接看画布上这个节点下方的官方提示，或用鼠标悬停在参数名上。"))}</span>
       </div>`;
+  // 「我们的初心」正文自带 hero 大引语，再挂顶部 lead 就重复了 ⇒ 跳过
+  const leadTxt = (entry.lead && entry.key !== "topic:about") ? trHB(entry.lead) : "";
   textCol.innerHTML = `
     <h2>${iconHtml(entry.icon)} ${esc(trHB(entry.title))}</h2>
     <div class="xhhelp-detail-type">${esc(typeLine)}</div>
+    ${leadTxt ? `<div class="xhhelp-lead"><span class="xhhelp-lead-ic xhhelp-emoji" data-e="💡" aria-hidden="true"></span><span>${esc(leadTxt)}</span></div>` : ""}
     <div class="xhhelp-detail-body">
       ${helpHtml || emptyHtml}
     </div>`;
+  decorateHelpBody(textCol.querySelector(".xhhelp-detail-body"));
   const row = el("div"); row.style.cssText = "margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;";
   // 专题页（指南类）没有"节点"可加 ⇒ 不显示「加到画布」
   if (entry.kind !== "topic") {
@@ -1145,6 +1347,8 @@ function renderDetail(entry) {
   main.appendChild(wrap);
   //  「XiaoHei 指南 → 交流反馈」：把徽章与二维码挂到正文占位上（wrap 已挂载，querySelector 才找得到）
   if (entry.key === "topic:contact") renderContactExtras(wrap);
+  //  2026-12-19：换页回到顶部（原来沿用上一页滚动位置，新说明一打开就在半截）
+  try { main.scrollTop = 0; } catch (e) {}
 }
 /** 专题页附加块：同一排徽章（不挂悬浮二维码）+ 直接印出来的微信二维码。 */
 function renderContactExtras(wrap) {
@@ -1191,11 +1395,13 @@ function renderSearch(q) {
   });
   if (!hits.length) {
     main.innerHTML = `<div style="padding:20px;opacity:.6;text-align:center;">${esc(trHB(`没有找到匹配 "${q}" 的组件。`))}</div>`;
+    try { main.scrollTop = 0; } catch (e) {}
     return;
   }
   const h = el("p"); h.style.cssText = "font-weight:700;color:var(--xh-text);margin:0 0 10px;font-size:14px";
   h.textContent = trHB(`找到 ${hits.length} 个结果`); main.appendChild(h);
   for (const it of hits) main.appendChild(buildCard(it));
+  try { main.scrollTop = 0; } catch (e) {}
 }
 
 // ═══════════════════════════════════════════════════════
@@ -1437,7 +1643,8 @@ function toggle() { ensureWindow(); if (S.win.style.display === "flex") close();
 //  2026-11-25（同日）：老「标签」节点（XHLabel）已被浮字标签覆盖删除
 //    ⇒ 升 v10。虽然 types 签名比对会发现少一个节点而重建，但重建前会先用旧缓存
 //    填一次界面，会闪出一个点不开的「标签」条目；换 key 直接不读旧缓存。
-const IDX_CACHE_KEY = "XH.Help.index.v10";
+//  2026-12-19：正文排版升级（formatDesc 自动分节 / 导语 / emoji 标题）⇒ 升 v11 让旧缓存重建。
+const IDX_CACHE_KEY = "XH.Help.index.v11";
 
 function readIdxCache() {
   try {
@@ -1576,7 +1783,7 @@ window.XHHelp = {
       if (t) {
         const tHelp = resolveHelp(t);
         const e = { cls: "", title: t.title, cat: t.cat, groupLabel: "XiaoHei/指南", icon: t.icon,
-                    tagline: t.tagline, help: tHelp, kind: "topic", key: "topic:" + t.key,
+                    tagline: t.tagline, lead: t.tagline || "", help: tHelp, kind: "topic", key: "topic:" + t.key,
                     kw: buildKw({ cls: "", title: t.title, catName: t.cat,
                                   groupLabel: "XiaoHei/指南", tagline: t.tagline, help: tHelp }) };
         if (!S.index.some((x) => x.key === e.key)) {

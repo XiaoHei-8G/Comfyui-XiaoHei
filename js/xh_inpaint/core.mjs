@@ -43,6 +43,15 @@ export const InpaintAPI = {
     });
     return await res.json();
   },
+  // 遮罩合成缩略图（原图 + 涂过的遮罩着色）——只给节点外面显示用，不参与裁剪。
+  async savePreview(projectId, dataURL) {
+    const { api } = await import("../../../scripts/api.js");
+    const res = await api.fetchApi("/xh/inpaint/api/save_preview", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ project_id: projectId, preview: dataURL }),
+    });
+    return await res.json();
+  },
 };
 
 export class InpaintCropEditor {

@@ -488,4 +488,28 @@ def register_routes():
             return web.json_response({"ok": False, "message": err, "denied": "not approved" in err}, headers=hdrs)
         return web.json_response({"ok": True, "name": name}, headers=hdrs)
 
+    @routes.get("/xh/api/load_image/size")
+    async def api_load_image_size(request):
+        """一张 input 图片的真实像素尺寸（加载图片 XiaoHei / Mini 的尺寸卡片用）。
+
+        前端的 node.imgs 有可能是 ComfyUI 的预览缩略图（长边被压到 1024）：
+        磁盘上 2048×1152 的拼图.png，卡片却按 naturalWidth 报成 1024×576。
+        这里直接读磁盘文件头拿真尺寸。只读；路径走 get_annotated_filepath，
+        跟节点 execute() 收到的 value 同一套解析（含 [input] 标注、子目录、
+        越界拦截）。?name=<图片 widget 的当前值>
+        """
+        hdrs = {"Cache-Control": "no-store"}
+        name = request.query.get("name", "")
+        if not name:
+            return web.json_response({"ok": False}, status=400, headers=hdrs)
+        try:
+            path = folder_paths.get_annotated_filepath(name)
+            if not path or not os.path.isfile(path):
+                return web.json_response({"ok": False}, status=404, headers=hdrs)
+            with Image.open(path) as im:
+                w, h = im.size
+            return web.json_response({"ok": True, "width": int(w), "height": int(h)}, headers=hdrs)
+        except Exception:
+            return web.json_response({"ok": False}, status=404, headers=hdrs)
+
     return True

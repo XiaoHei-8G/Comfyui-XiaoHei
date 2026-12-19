@@ -171,31 +171,50 @@ export const HB_RULES = [
   [/^(\S+) · (XiaoHei\/.+|小黑家族)$/, (s, m) => `${m[1]} · ${hbGroupLabelEn(m[2])}`],
 ];
 
+// ---- 设置项说明页的英文正文（settingsHelpHtml 用；放在 _i18n 文件里，不参与前端漏翻扫描）----
+export const SETTINGS_HELP_EN = {
+  lead: (n) => `<p>There are <b>${n}</b> settings in total. The settings panel only shows feature names; what each one does and how to set it is all on this page. ` +
+        `Click the small <b>?</b> circle after a name in the settings panel to open this page right at that item.</p>`,
+  foot: `This page reads the setting definitions directly — changing a description or adding a setting needs no edits here.`,
+};
+
 // ---- 「XiaoHei 指南」三个固定专题页的英文正文 ----
 export const TOPIC_EN_HELP = {
   about: `
-<div style="line-height:1.85">
-<p>XiaoHei is our node &amp; plugin pack for ComfyUI — and the simplest way to put why we built it: to make ComfyUI truly great in the hands of Chinese users.</p>
-<p>Many tools out there follow the English community's conventions — jargon-heavy, unfamiliar UI, and habits that don't match how we actually work. We didn't want to make just another node pack; we wanted to start from how Chinese users work: Chinese docs, intuitive controls, complex parameters tucked away, everyday features within reach.</p>
-<p>This help window, the hints under every node, every line of introduction — all of it exists so you spend less time digging through docs and more time actually creating.</p>
-<p>If it feels right, tell us in Feedback; if something feels off, say so too — it will keep getting better for you.</p>
-<p><b>Where we are now</b></p>
-<p>This plugin is still in its <b>early stages</b>. With limited time and energy, some nodes are not finished yet, some features are still missing, and the UI is bound to have rough edges — we see them too.</p>
-<p>We'll keep grinding forward: finishing node features, smoothing the workflow, writing clearer docs. Future versions will keep improving, one solid step at a time.</p>
-<p>If a node doesn't feel good or something gets in your way, come tell us in Feedback — every piece of feedback becomes part of what gets better in the next version. Thanks for your patience, and thanks for growing this with us.</p>
+<div class="xhhelp-desc">
+<div class="xhhelp-hero">
+  <span class="xhhelp-hero-ic xhhelp-emoji" data-e="🌏" aria-hidden="true"></span>
+  <div><div class="xhhelp-hero-t">XiaoHei is our node &amp; plugin pack for ComfyUI — and the simplest way to put why we built it:<br>to make ComfyUI truly great in the hands of Chinese users.</div></div>
+</div>
+<div class="xhhelp-h"><span class="xhhelp-emoji" data-e="🧭" aria-hidden="true"></span><span class="xhhelp-h-t">Three things we set out to do</span></div>
+<ul>
+<li>🗣️ <b>Chinese docs</b>: many tools follow the English community's conventions — jargon-heavy and unfamiliar. We want explanations you can read at a glance.</li>
+<li>🖱️ <b>Intuitive controls</b>: start from how Chinese users actually work, without forcing unfamiliar habits on you.</li>
+<li>🧰 <b>Hide the complex, surface the common</b>: tuck complex parameters away and keep everyday features within reach — we didn't want to make just another node pack.</li>
+</ul>
+<div class="xhhelp-h"><span class="xhhelp-emoji" data-e="🎁" aria-hidden="true"></span><span class="xhhelp-h-t">This help window is for you too</span></div>
+<p>This help window, the hints under every node, every line of introduction — all of it exists so you <b>spend less time digging through docs and more time actually creating</b>.</p>
+<div class="xhhelp-note">💬 If it feels right, tell us in Feedback; if something feels off, say so too — it will keep getting better for you.</div>
+<div class="xhhelp-h"><span class="xhhelp-emoji" data-e="🌱" aria-hidden="true"></span><span class="xhhelp-h-t">Where we are now</span></div>
+<ul>
+<li>This plugin is still in its <b>early stages</b>. With limited time and energy, some nodes are not finished yet, some features are still missing, and the UI is bound to have rough edges — <b>we see them too</b>.</li>
+<li>We'll keep grinding forward: finishing node features, smoothing the workflow, writing clearer docs. Future versions will keep improving, one solid step at a time.</li>
+<li>If a node doesn't feel good or something gets in your way, come tell us in Feedback — <b>every piece of feedback becomes part of what gets better in the next version</b>.</li>
+</ul>
+<div class="xhhelp-note">🙏 Thanks for your patience, and thanks for growing this with us.</div>
 </div>`,
   colors: `
-<div style="line-height:1.85">
-<p><b>How to open</b></p>
+<div class="xhhelp-desc">
+<div class="xhhelp-h"><span class="xhhelp-emoji" data-e="🚪" aria-hidden="true"></span><span class="xhhelp-h-t">How to open</span></div>
 <ul>
-<li>Right-click <b>any node</b> (XiaoHei or official) → <b>Node Colors</b></li>
+<li>Right-click <b>any node</b> (XiaoHei or official) → <b>🎨 Node Colors</b></li>
 <li>With a node selected, the floating toolbar also has a palette button</li>
-<li>Shortcut <b>Shift + \\</b> (configurable in Settings → Shortcuts)</li>
+<li>Shortcut <code>Shift + \\</code> (configurable in Settings → Shortcuts)</li>
 </ul>
-<p><b>Using the panel</b></p>
+<div class="xhhelp-h"><span class="xhhelp-emoji" data-e="🎛️" aria-hidden="true"></span><span class="xhhelp-h-t">Using the panel</span></div>
 <ul>
-<li><b>Drag the title bar</b> to move the panel out of the way; click outside or press Esc to close</li>
-<li>Drag in the big square to pick a color (saturation + value); drag the right-hand slider for hue; the hex box below accepts #rrggbb</li>
+<li><b>Drag the title bar</b> to move the panel out of the way; click outside or press <code>Esc</code> to close</li>
+<li>Drag in the big square to pick a color (saturation + value); drag the right-hand slider for hue; the hex box below accepts <code>#rrggbb</code></li>
 <li><b>Title bar / Node body</b>: switch which layer the picker edits</li>
 <li>Click the <b>small swatch</b> in front of either hex box to copy the hex code</li>
 <li>Click the <b>chain</b> between the two hex boxes to link them (the body follows the header color); editing the body manually breaks the link</li>
@@ -204,16 +223,19 @@ export const TOPIC_EN_HELP = {
 <li><b>Reset to default</b>: XiaoHei nodes return to their category defaults, official nodes to the theme default</li>
 <li>With several nodes selected, one change edits the whole batch; colors are saved into the workflow file and travel with it</li>
 </ul>
-<p><b>Also</b>: XiaoHei colors nodes <b>automatically by category</b> (tools slate / image sky blue / video indigo / audio magenta / math tomato red…). Manual colors take priority and automatic colors never overwrite them. Automatic coloring can be turned off in Settings.</p>
+<div class="xhhelp-note">💡 <b>Also</b>: XiaoHei colors nodes <b>automatically by category</b> (tools slate / image sky blue / video indigo / audio magenta / math tomato red…). Manual colors take priority and automatic colors never overwrite them. Automatic coloring can be turned off in Settings.</div>
 </div>`,
   shortcuts: `
-<div style="line-height:1.85">
+<div class="xhhelp-desc">
+<div class="xhhelp-h"><span class="xhhelp-emoji" data-e="🧭" aria-hidden="true"></span><span class="xhhelp-h-t">What's on the top bar</span></div>
 <ul>
-<li><b>Paw</b>: XiaoHei Settings panel (animated links, per-feature switches, appearance, top-bar buttons)</li>
-<li><b>? circle</b>: the window you're reading — docs for every XiaoHei component + guides</li>
-<li><b>Workflow icon</b> (the connected-nodes glyph): XiaoHei Workflow Browser (find your own workflows / drag them onto the canvas)</li>
+<li>🐾 <b>Paw</b>: XiaoHei Settings panel (animated links, per-feature switches, appearance, top-bar buttons)</li>
+<li>❓ <b>? circle</b>: the window you're reading — docs for every XiaoHei component + guides</li>
+<li>🗂️ <b>Workflow icon</b> (the connected-nodes glyph): XiaoHei Workflow Browser (find your own workflows / drag them onto the canvas)</li>
 </ul>
-<p>All top-bar buttons can be hidden individually in <b>XiaoHei Settings → Top Bar Buttons</b> (only the button is hidden; features and shortcuts keep working). The full description of each item is in the “Settings Reference” topic of this help. If you hide the <b>paw</b> too, bring the panel back via <b>Open XiaoHei Settings Panel</b> in the same place.</p>
+<div class="xhhelp-h"><span class="xhhelp-emoji" data-e="🙈" aria-hidden="true"></span><span class="xhhelp-h-t">Want to hide a button?</span></div>
+<p>All top-bar buttons can be hidden individually in <b>XiaoHei Settings → Top Bar Buttons</b> (only the button is hidden; features and shortcuts keep working). The full description of each item is in the “Settings Reference” topic of this help.</p>
+<div class="xhhelp-note">💡 If you hide the <b>paw</b> too, bring the panel back via <b>Open XiaoHei Settings Panel</b> in the same place.</div>
 <p>The four buttons share <b>one style</b>: the base follows the official ComfyUI theme, and hover or an open panel lights up family yellow.</p>
 </div>`,
 };

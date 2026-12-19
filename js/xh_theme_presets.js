@@ -1,6 +1,6 @@
 // XiaoHei 家族 · 主题预设（配色色相 / 与明暗正交）
 // ════════════════════════════════════════════════════════════════════════
-// 6 套预设 + 1 自定义色板。选一个 ⇒ 写一组 --xh-* CSS 变量 ⇒ 全包联动。
+// 12 套预设（原 6 + 6 款经典大师色）+ 1 自定义色板 + 1「取消所有配色方案」(official，回官方原文色)。选一个 ⇒ 写一组 --xh-* CSS 变量 ⇒ 全包联动。
 // 明暗（跟随/深色/浅色，LS=XH.Help.theme）与本模块正交：
 //   预设管"什么色相"，明暗管"深壳还是浅壳"；每套预设自带 dark/light 两版明度。
 //
@@ -34,13 +34,19 @@
     "cel", "mahou", "jirai", "sakura",
     "gal", "kawaii", "acrylic", "vox",
     "aurora", "gborder", "hud", "blueprint",
-    "sponge", "iron", "xian", "wukong", "pirate", "naruto", "dbz", "poke", "kny", "tj"];
+    "duo", "halo", "scan", "brushed", "flow", "grid",
+    "vapor", "aero", "win95", "dream", "ink", "acid", "steam", "goth", "mem", "riso", "manga", "rpg", "jelly", "porc", "glitch", "ghibli",
+    "sponge", "iron", "xian", "wukong", "pirate", "naruto", "dbz", "poke", "kny", "tj",
+    "douluo", "mdzs", "tgcf", "foghill", "linkclick", "hfl", "yrz", "lxh", "linglong", "baishe", "dayu", "wlj", "bld", "biaoren", "qsm", "aotu"];
   //  2026-12-16 质感范围（原「光泽范围」，所有质感共用）："xh" 仅 XiaoHei 节点｜"all" 官方节点也跟随。
   var LS_GLOSS_SCOPE = "XH.Theme.glossScope";
   //  2026-12-16 质感染色开关（只对「可染款」生效，默认关 = 保留各款签名色）：
   //    on ⇒ html[data-xh-tex-tint="1"]，XH_TITLE_CSS 里把 vox/aurora/gborder/hud/blueprint
   //    的签名强调色换成 --xh-tex-acc（当前配色主色），底色骨架/纹理结构不变。
   var LS_TINT = "XH.Theme.textureTint";
+  //  2026-12-19 全部节点颜色（仅在质感范围=all 时生效）：默认关 = 官方节点优先保留自身标题色(node.color)；
+  //    on ⇒ html[data-xh-tex-unify="1"]，全部节点统一用主题主色（一色皮肤）。
+  var LS_UNIFY = "XH.Theme.texUnify";
   //  色相行为分档（与面板图例、tooltip、状态行共用这一份真源）：
   //    follow 跟随配色｜half 半跟随（节点体跟色，标题/按钮签名色）｜fixed 固定签名色
   var TEX_COLOR_MODE = {
@@ -53,10 +59,18 @@
     gal: "fixed", kawaii: "fixed", acrylic: "fixed", vox: "fixed",
     aurora: "fixed", gborder: "fixed", hud: "fixed", blueprint: "fixed",
     sponge: "fixed", iron: "fixed", xian: "fixed", wukong: "fixed", pirate: "fixed",
+    duo: "follow", halo: "follow", scan: "follow", brushed: "follow", flow: "follow", grid: "follow",
+    vapor: "fixed", aero: "fixed", win95: "fixed", dream: "fixed", ink: "fixed", acid: "fixed",
+    steam: "fixed", goth: "fixed", mem: "fixed", riso: "fixed", manga: "fixed", rpg: "fixed",
+    jelly: "fixed", porc: "fixed", glitch: "fixed", ghibli: "fixed",
     naruto: "fixed", dbz: "fixed", poke: "fixed", kny: "fixed", tj: "fixed",
-  };
+    douluo: "fixed", mdzs: "fixed", tgcf: "fixed", foghill: "fixed", linkclick: "fixed", hfl: "fixed", yrz: "fixed", lxh: "fixed", linglong: "fixed", baishe: "fixed", dayu: "fixed", wlj: "fixed", bld: "fixed", biaoren: "fixed", qsm: "fixed", aotu: "fixed"};
   //  可染款：签名色已变量化，开染色后跟随当前配色，且不失风格骨架。
-  var TINTABLE = ["vox", "aurora", "gborder", "hud", "blueprint"];
+  //  2026-12-19：可染扩到 19 款（新增 holo/obsidian/crt/paper/comic/y2k/industrial/cel/mahou/jirai/sakura/gal/kawaii/acrylic）
+  var TINTABLE = ["vox", "aurora", "gborder", "hud", "blueprint",
+    "holo", "obsidian", "crt", "paper", "comic", "y2k", "industrial",
+    "cel", "mahou", "jirai", "sakura", "gal", "kawaii", "acrylic",
+    "vapor", "aero", "win95", "dream", "ink", "acid", "steam", "goth", "mem", "riso", "manga", "rpg", "jelly", "porc", "glitch", "ghibli"];
   var EVT = "xh-theme-preset-change";
 
   // ── 颜色工具 ──────────────────────────────────────────────────────────
@@ -99,9 +113,9 @@
     return contrast(bg, "#1c1c1c") >= contrast(bg, "#ffffff") ? "#1c1c1c" : "#ffffff";
   }
 
-  // ── 6 套预设（每套 dark/light 两版明度）────────────────────────────────
-  //  2026-11-19 用户拍板：经典黑金 / 深蓝 / 暖灰金三个删掉，换 QQ蓝 / 石墨灰 /
-  //    勃艮第 / 鸢尾紫；**默认 = 松绿**（新粉丝拿到手就是松绿）。
+  // ── 12 套预设（每套 dark/light 两版明度）────────────────────────────────
+  //  2026-12-19：原 6 套（松绿/藏青/QQ蓝/石墨灰/勃艮第/鸢尾紫）+ 6 套经典大师色
+  //    （蒂芙尼蓝/群青蓝/爱马仕橙/香槟金/樱花粉/摩卡棕）；**默认 = 松绿**。
   //  main   = --xh-primary 瞬时信号 / 按钮底 / 高亮
   //  title  = 节点标题栏 + --xh-rest 常态主操作底
   //  light  = 高亮浅版（描边、图标点亮）
@@ -142,6 +156,57 @@
       // 靛紫，JetBrains 系 IDE 常用强调紫，比纯紫专业不妖。
       dark:  { main: "#6154C7", title: "#2B2559", light: "#9B8FE8", deep: "#4A3FA0" },
       light: { main: "#4A3FA0", title: "#2B2559", light: "#6154C7", deep: "#3A316E" },
+    },
+    // ── 2026-12-19：再添 6 款经典 / 大师色（用户：要人们常见、亲切的经典色，
+    //    「上面 6 个、下面 6 个」⇒ 面板 6 列 2 行：上排原 6 款，下排这 6 款）。
+    //    每套照旧给 dark/light 两版明度；main 全走 pickOn() 自动配对比度最高的字色。
+    tiffany: {
+      name: "蒂芙尼蓝",
+      // Tiffany Blue 知更鸟蛋蓝：珠宝品牌经典礼盒色，清透薄荷青，亲切好认。
+      dark:  { main: "#81D8D0", title: "#1A625E", light: "#B7EEE9", deep: "#5DBAB2" },
+      light: { main: "#1F7A75", title: "#15524F", light: "#81D8D0", deep: "#14534F" },
+    },
+    ultramarine: {
+      name: "群青蓝",
+      // 群青 Ultramarine：文艺复兴以来最名贵的天然蓝颜料，浮世绘《神奈川冲浪里》同系。
+      dark:  { main: "#2E4AB5", title: "#1C2F8A", light: "#6F89E8", deep: "#243C9C" },
+      light: { main: "#22388F", title: "#16225E", light: "#2E4AB5", deep: "#18296B" },
+    },
+    hermes: {
+      name: "爱马仕橙",
+      // Hermès Orange：橙色礼盒与丝巾的招牌色，饱和暖橙。
+      dark:  { main: "#F37021", title: "#7A3207", light: "#FFA366", deep: "#C25612" },
+      light: { main: "#B54D0E", title: "#7A3207", light: "#F37021", deep: "#8F3B08" },
+    },
+    champagne: {
+      name: "香槟金",
+      // Champagne Gold：香槟酒液的金色，庆典与高级定制的经典金属色。
+      dark:  { main: "#C9A15A", title: "#4A3410", light: "#E8C98A", deep: "#A8813F" },
+      light: { main: "#8A6A2A", title: "#4A3410", light: "#C9A15A", deep: "#6B511E" },
+    },
+    sakura: {
+      name: "樱花粉",
+      // Sakura Pink：日本樱花季的淡绯色，柔和日系经典色。
+      dark:  { main: "#F08CA8", title: "#8A2F48", light: "#FFB9CB", deep: "#C96A86" },
+      light: { main: "#B84A6C", title: "#7A2540", light: "#F08CA8", deep: "#93334F" },
+    },
+    mocha: {
+      name: "摩卡棕",
+      // Mocha Brown：摩卡咖啡 / 皮革的暖棕（Pantone 摩卡慕斯同系），沉稳大地色。
+      dark:  { main: "#A47864", title: "#3B2418", light: "#D0A893", deep: "#7E5745" },
+      light: { main: "#7A4A34", title: "#3B2418", light: "#A47864", deep: "#5A3222" },
+    },
+    //  2026-12-19：取消所有配色方案（面板里的「取消所有配色方案」格）。
+    //    不套用任何 XH 配色 ⇒ 全部取 ComfyUI 官方前端主题变量原值：
+    //      main  = --primary = --color-azure-600  #0b8ce9（官方强调蓝）
+    //      light = --color-azure-400              #31b9f4
+    //      deep  = azure-600 × 0.78               #096db6
+    //      title = --secondary = --color-charcoal-600 #262729（官方次级面，深/浅两主题都配白字可读）
+    //    ⛔ 不新增色值：每个都抄自官方前端 main CSS 的色阶（azure / charcoal）。
+    official: {
+      name: "官方原色",
+      dark:  { main: "#0b8ce9", title: "#262729", light: "#31b9f4", deep: "#096db6" },
+      light: { main: "#0b8ce9", title: "#262729", light: "#31b9f4", deep: "#096db6" },
     },
   };
 
@@ -212,8 +277,11 @@
   function readTint() {
     try { return localStorage.getItem(LS_TINT) === "1"; } catch (e) { return false; }
   }
+  function readUnify() {
+    try { return localStorage.getItem(LS_UNIFY) === "1"; } catch (e) { return false; }
+  }
 
-  var state = { id: "pine", light: false, colors: null, gloss: true, texture: "gloss", glossScope: "xh", tint: false };
+  var state = { id: "pine", light: false, colors: null, gloss: true, texture: "gloss", glossScope: "xh", tint: false, unify: false };
 
   // 写出当前生效的一整组 CSS 变量（变量名一律不动）
   function apply() {
@@ -223,6 +291,7 @@
     var gloss = tex === "gloss";
     var glossScope = readGlossScope();
     var tint = readTint();
+    var unify = readUnify();
     var p = getPreset(id);
     var s = light ? p.light : p.dark;
     var onMain = pickOn(s.main);
@@ -267,6 +336,13 @@
       // 质感染色：只挂属性；是否生效由 CSS 按 data-xh-tex 是否可染款决定
       if (tint) de.setAttribute("data-xh-tex-tint", "1");
       else de.removeAttribute("data-xh-tex-tint");
+      // 2026-12-19：该质感是否消费 --xh-tex-acc（跟随/半跟随/已开染色的可染款）—— 给「尊重节点自身颜色」用
+      var texMode = TEX_COLOR_MODE[tex];
+      var followsAccent = tex !== "flat" && (texMode !== "fixed" || (tint && TINTABLE.indexOf(tex) >= 0));
+      if (followsAccent) de.setAttribute("data-xh-tex-acc", "1");
+      else de.removeAttribute("data-xh-tex-acc");
+      if (unify) de.setAttribute("data-xh-tex-unify", "1");
+      else de.removeAttribute("data-xh-tex-unify");
     } catch (e) {}
 
     state = {
@@ -276,6 +352,7 @@
       texture: tex,
       glossScope: glossScope,
       tint: tint,
+      unify: unify,
       colors: {
         main: s.main, title: s.title, light: s.light, deep: s.deep,
         onMain: onMain,
@@ -332,6 +409,13 @@
     return true;
   }
 
+  /** 2026-12-19：全部节点颜色（on=true 统一一色皮肤；false=尊重官方节点自身标题色）。 */
+  function setTexUnify(on) {
+    try { localStorage.setItem(LS_UNIFY, on ? "1" : "0"); } catch (e) {}
+    apply();
+    return true;
+  }
+
   var API = {
     PRESETS: PRESETS,
     EVT: EVT,
@@ -340,6 +424,9 @@
     LS_TINT: LS_TINT,
     setTint: setTint,
     tint: function () { return readTint(); },
+    LS_TEX_UNIFY: LS_UNIFY,
+    setTexUnify: setTexUnify,
+    texUnify: function () { return readUnify(); },
     TINTABLE: TINTABLE,
     TEX_COLOR_MODE: TEX_COLOR_MODE,
     apply: apply,

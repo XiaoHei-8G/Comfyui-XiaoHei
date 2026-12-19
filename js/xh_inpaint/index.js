@@ -3,7 +3,7 @@
 // ============================================================
 import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
-import { pixApiUrl } from "../shared/api_url.mjs";
+import { pixApiUrl, inputImageURL } from "../shared/api_url.mjs";
 import { loaderImagePart } from "../shared/loader_source.mjs";
 import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
@@ -108,6 +108,7 @@ function dedupeInpaintProjectId(node) {
     // blank an already-drawn image). Then repaint: the upstream if the copy is
     // wired, otherwise the empty placeholder.
     node._pixInpaintSourceURL = null;
+    node._xhInpaintResultURL = null;
     if (node.properties) delete node.properties.pixInpaintSource;
     if (getUpstreamImageURL(node)) node._pixInpaintRefresh?.();
     else node._pixInpaintClearPreview?.();
@@ -284,6 +285,38 @@ function getUpstreamImageURL(node) {
   return null;
 }
 
+// ── 局部重绘贴回 → 上游「局部重绘裁剪」节点外面显示贴回后的成品 ──────────
+// 只换缩略图，不改任何连线/输出。贴回节点执行后回传 xh_inpaint_result 临时图，
+// 这里顺着它的 crop_info 输入线找回配对的裁剪节点，把成品挂上去。
+const MAX_CROP_HOPS = 8;
+function findInpaintCropNode(stitchNode) {
+  const graph = stitchNode?.graph || app.graph;
+  let input = (stitchNode?.inputs || []).find((i) => i.name === "crop_info");
+  const seen = new Set();
+  for (let hop = 0; hop < MAX_CROP_HOPS; hop++) {
+    if (!input || input.link == null) return null;
+    const link = linkById(graph, input.link);
+    const src = link && graph.getNodeById(link.origin_id);
+    if (!src || seen.has(src.id)) return null;
+    seen.add(src.id);
+    if ((src.comfyClass || src.type) === "XHInpaintCrop") return src;
+    // 中间经过 Reroute / 单输入透传节点时跟着唯一有线的那根走；多路就放弃。
+    const wired = (src.inputs || []).filter((i) => i.link != null);
+    input = wired.length === 1 ? wired[0] : null;
+  }
+  return null;
+}
+
+function applyStitchResult(stitchNode, output) {
+  const frames = output?.xh_inpaint_result;
+  if (!frames?.length) return;
+  const crop = findInpaintCropNode(stitchNode);
+  if (!crop || typeof crop._xhShowResultPreview !== "function") return;
+  const f = frames[0];
+  const part = { filename: f.filename, subfolder: f.subfolder || "", type: f.type || "temp" };
+  crop._xhShowResultPreview(buildSourceURL(part, true));
+}
+
 // ── clipboard paste → selected Inpaint Crop node ──
 let _pasteInstalled = false;
 function installPasteHandler() {
@@ -338,9 +371,29 @@ function findActiveNode() {
 app.registerExtension({
   name: "XiaoHei.InpaintCrop",
 
+  // 贴回节点跑完 → 把它的成品缩略图挂给配对的裁剪节点（跨工作流标签页的
+  // 结果由下面的 onNodeOutputsUpdated 在切回该页时补上）。
+  setup() {
+    if (this._xhStitchHooked) return;
+    this._xhStitchHooked = true;
+    api.addEventListener("executed", (event) => {
+      const detail = event?.detail;
+      const output = detail?.output;
+      if (!output?.xh_inpaint_result) return;
+      const matched = app.graph?.getNodeById?.(detail.node)
+        || app.graph?.getNodeById?.(parseInt(detail.node, 10));
+      if (!matched || (matched.comfyClass || matched.type) !== "XHInpaintStitch") return;
+      queueMicrotask(() => {
+        if (runTab(output) === "other") return;
+        applyStitchResult(matched, output);
+      });
+    });
+  },
+
   // A Run that ended while another workflow tab was open (js/shared/run_tab.mjs).
   onNodeOutputsUpdated(nodeOutputs) {
     eachRestoredOutput(nodeOutputs, "XHInpaintCrop", (node, output) => node._pixInpaintApplyRun?.(output));
+    eachRestoredOutput(nodeOutputs, "XHInpaintStitch", (node, output) => applyStitchResult(node, output));
   },
 
   // No Settings-panel row: the mask preview colour lives on the node itself (the
@@ -360,6 +413,7 @@ app.registerExtension({
     nodeType.prototype.onConfigure = function (data) {
       const ret = origCfg?.apply(this, arguments);
       this.imgs = null;
+      this._xhInpaintResultURL = null;
       if (!this._pixInpaintSourceURL && this.properties?.pixInpaintSource) {
         this._pixInpaintSourceURL = buildSourceURL(this.properties.pixInpaintSource, true);
       }
@@ -391,7 +445,7 @@ app.registerExtension({
       it("接一个 IMAGE 跑一次，\n或点『打开遮罩编辑器』加载并涂遮罩"),
     );
     // let dedupe (module scope) blank this node's thumbnail after a duplicate
-    node._pixInpaintClearPreview = () => clearNodePreview(parts, node);
+    node._pixInpaintClearPreview = () => { node._xhInpaintResultURL = null; clearNodePreview(parts, node); };
 
     let stateJson = "{}";
     let widget;
@@ -413,12 +467,31 @@ app.registerExtension({
     // isGraphLoading: this must never repaint while a workflow is opening -
     // nothing here writes serialized state, but the load path is where a wrong
     // answer would be baked in (Vue Compat #18/#19).
-    const refreshSourcePreview = () => {
-      const url = getUpstreamImageURL(node);
+    // 已保存的遮罩合成图（原图 + 涂过的遮罩着色，像官方「加载图像」那样），
+    // 存在 stateJson.composite_path 里；空 = 没涂遮罩。
+    const savedCompositeURL = () => {
+      try {
+        const rel = JSON.parse(stateJson || "{}").composite_path;
+        return rel ? inputImageURL(rel) : null;
+      } catch { return null; }
+    };
+    // 缩略图优先级：贴回成品 > 遮罩合成图 > 上游原图 > 已保存的源图。
+    // ignoreComposite = 刚换了接线图（onConnectionsChange）时强制看新上游。
+    const refreshSourcePreview = (ignoreComposite) => {
+      const url = node._xhInpaintResultURL
+        || (!ignoreComposite && savedCompositeURL())
+        || getUpstreamImageURL(node);
       if (url) { showNodePreview(parts, url, null, node); return; }
       if (isGraphLoading()) return;
       restoreNodePreview(parts, stateJson, node);
     };
+    // 贴回节点跑完后，把成品图挂到本节点外面显示（只换缩略图，不改连线/输出）。
+    node._xhShowResultPreview = (url) => {
+      node._xhInpaintResultURL = url;
+      showNodePreview(parts, url, null, node);
+    };
+    // 有成品缩略图就继续显示它，否则按遮罩合成图 / 上游 / 已保存的 stateJson 还原。
+    const paintSavedPreview = () => refreshSourcePreview(false);
 
     // ── Open mask editor button ──
     node.addWidget("button", it("打开遮罩编辑器"), null, () => {
@@ -449,8 +522,12 @@ app.registerExtension({
       // The crop itself is the `image` output; the editor's box shows it while painting.
       editor.onSave = (jsonStr, extra) => {
         stateJson = jsonStr;
+        // 保存了新遮罩：上一次的贴回成品缩略图已经对不上当前遮罩，撤掉；
+        // 外面改显新生成的遮罩合成图（composite_path 在 jsonStr 里）。
+        node._xhInpaintResultURL = null;
         if (widget) widget.value = { state_json: jsonStr };
         writeBackWidgets(node, extra);
+        paintSavedPreview();
         if (app.graph) { app.graph.setDirtyCanvas(true, true); app.graph.change?.(); }
         captureBrush();
       };
@@ -475,9 +552,8 @@ app.registerExtension({
       setValue: (v) => {
         if (!v || typeof v !== "object") return;
         stateJson = v.state_json || "{}";
-        const imgInput = (node.inputs || []).find((i) => i.name === "image");
-        if (imgInput && imgInput.link != null) queueMicrotask(refreshSourcePreview);
-        else restoreNodePreview(parts, stateJson, node);   // rebuild from src_path when present
+        // 有遮罩合成图就显示合成图，否则按上游图 / src_path / 贴回成品还原。
+        queueMicrotask(paintSavedPreview);
       },
       getMinHeight: () => 200,
       margin: 5,
@@ -502,6 +578,8 @@ app.registerExtension({
         try { meta = JSON.parse(stateJson) || {}; } catch {}
         meta.src_path = srcPath;
         meta.mask_path = "";  // a new source clears the old painted mask
+        delete meta.composite_path;  // and its mask-overlay thumbnail
+        node._xhInpaintResultURL = null;
         stateJson = JSON.stringify(meta);
         if (widget) widget.value = { state_json: stateJson };
         if (srcPath) {
@@ -530,21 +608,19 @@ app.registerExtension({
     }
 
     // ── source URL caching from Python execute + refresh hooks ──
-    node._pixInpaintRefresh = () => {
-      if (getUpstreamImageURL(node)) refreshSourcePreview();
-      // pass the real state (not "{}") so restoreNodePreview can rebuild from src_path
-      // - e.g. a source loaded via the editor's Load Image, where the wire is gone.
-      else restoreNodePreview(parts, stateJson, node);
-    };
+    node._pixInpaintRefresh = () => refreshSourcePreview(false);
     const applyRunSource = (output) => {
       const frames = output?.xh_inpaint_source;
       if (!frames?.length) return;
+      // 新一次运行：先撤掉上一次的贴回成品缩略图；外面显示遮罩合成图（涂过的话）
+      // 或这次的原图，贴回跑完后 XHInpaintStitch 的 executed 会把新成品挂回来。
+      node._xhInpaintResultURL = null;
       const f = frames[0];
       const part = { filename: f.filename, subfolder: f.subfolder || "", type: f.type || "temp" };
       node._pixInpaintSourceURL = buildSourceURL(part, true);
       if (!node.properties) node.properties = {};
       node.properties.pixInpaintSource = part;
-      refreshSourcePreview();
+      paintSavedPreview();
     };
     // The extension's onNodeOutputsUpdated hands a missed run back through this.
     node._pixInpaintApplyRun = applyRunSource;
@@ -571,7 +647,8 @@ app.registerExtension({
     // nothing until somebody actually clicks a Switch.
     const offRouter = onRouterChanged(() => {
       if (isGraphLoading()) return;
-      node._pixInpaintRefresh?.();
+      // 路由换到另一路图：显示新接上的上游原图，别拿旧遮罩合成图顶着。
+      refreshSourcePreview(true);
     });
 
     // wrap (don't clobber) any existing handler from the prototype / another ext;
@@ -581,11 +658,12 @@ app.registerExtension({
       const r = origConnChange?.apply(this, arguments);
       if (type === LiteGraph.INPUT && node.inputs?.[slotIndex]?.name === "image" && !isGraphLoading()) {
         node._pixInpaintSourceURL = null;
+        node._xhInpaintResultURL = null;
         if (node.properties) delete node.properties.pixInpaintSource;
-        if (connected) refreshSourcePreview();
+        if (connected) refreshSourcePreview(true);
         // 传真实 stateJson（不是 "{}"）：编辑器内"加载图片"会断开上游线，
-        // 断线瞬间必须能从新存的 src_path 重建缩略图，否则一直卡在旧图。
-        else restoreNodePreview(parts, stateJson, node);
+        // 断线瞬间必须能从新存的 src_path / 遮罩合成图重建缩略图，否则一直卡在旧图。
+        else paintSavedPreview();
       }
       return r;
     };

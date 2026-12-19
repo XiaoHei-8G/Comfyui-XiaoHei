@@ -45,6 +45,9 @@ const BRAND = Object.freeze({
     bilibili: { file: "bilibili.svg", color: "#00A1D6" },
     qq:       { file: "qq.svg",       color: "#1EBAFC" },
     wechat:   { file: "wechat.svg",   color: "#07C160" },
+    //  2026-12-19 夸克网盘徽章：没有夸克商标 SVG，借用家族 Lucide 云下载图标（ISC），
+    //    上色用徽章已有的蓝色 SH.MSG_BLUE，不自造色值。
+    quark:    { file: "../xh_icons/svg/cloud-download.svg", color: SH.MSG_BLUE },
 });
 
 export const QR_URL = _asset("wechat-qr.png");
@@ -55,6 +58,10 @@ export const COPY = Object.freeze({
     githubLabel:  "GitHub",
     githubEmpty:  "待开放",
     githubReady:  "仓库",
+    quarkLabel:   "夸克网盘",
+    quarkMsg:     "小黑工具箱",
+    quarkTitle:   "打开夸克网盘 · 小黑工具箱",
+    quarkTip:     "小黑工具箱插件压缩包\n下最新日期的那个\nhttps://pan.quark.cn/s/6195eeeb524e",
     biliLabel:    "哔哩哔哩",
     biliMsg:      "XiaoHei",
     qqLabel:      "交流群",
@@ -82,6 +89,10 @@ export const COPY_EN = Object.freeze({
     githubLabel:  "GitHub",
     githubEmpty:  "Soon",
     githubReady:  "Repo",
+    quarkLabel:   "Quark Drive",
+    quarkMsg:     "XiaoHei Pack",
+    quarkTitle:   "Open Quark Drive · XiaoHei plugin package",
+    quarkTip:     "XiaoHei plugin zip package\nPick the newest dated file\nhttps://pan.quark.cn/s/6195eeeb524e",
     biliLabel:    "Bilibili",
     biliMsg:      "XiaoHei",
     qqLabel:      "Community",
@@ -322,7 +333,7 @@ function _shield(label, msg, o = {}) {
 
 /* ---------------------------------------------------------------------- row */
 /**
- * 把同一排五枚徽章画进任意宿主容器（三处共用）。
+ * 把同一排六枚徽章画进任意宿主容器（三处共用）。
  * @param host  DOM 元素（设置面板 td / 帮助窗口底部 div / 专题页占位 div）
  * @param opts.qrDir   "down" 默认（设置面板）/ "up"（帮助窗口底边，避免被窗口裁掉）
  * @param opts.showQr  false ⇒ 不挂悬浮二维码（专题页已经直接把二维码印在正文里）
@@ -348,6 +359,7 @@ export function renderBadgeRow(host, opts = {}) {
     const bili = (a && a.bilibili) || "https://space.bilibili.com/96854764";
     const opus = (a && a.opus) || "https://www.bilibili.com/opus/1267916337700667400";
     const github = a ? a.github : "";   // 空串 = 空壳，不点、不跳
+    const quark = (a && a.quark) || "https://pan.quark.cn/s/6195eeeb524e";   // 小黑工具箱插件包（不是夸克网盘插件）
     const tagline = (a && a.tagline) || "8g显存小黑的折腾日记";
 
     host.innerHTML = "";
@@ -369,7 +381,16 @@ export function renderBadgeRow(host, opts = {}) {
         tip: github ? github : (en ? "GitHub not public yet\nSpot reserved; this will update when ready" : "GitHub 暂未开放\n位置先留着，建好会在这里更新"),
     }));
 
-    // ③ 哔哩哔哩：标准小电视 + 家族名，跳 B 站主页
+    // ③ 夸克网盘：单独放「小黑工具箱」插件包分享链接（2026-12-19 用户要求），
+    //    不是夸克网盘插件；下最新日期的那个压缩包。
+    host.appendChild(_shield(C.quarkLabel, C.quarkMsg, {
+        logo: "quark", labelBg: SH.LABEL_LIGHT, labelFg: SH.DARK_TEXT,
+        msgBg: SH.MSG_BLUE, link: quark,
+        title: C.quarkTitle,
+        tip: C.quarkTip,
+    }));
+
+    // ④ 哔哩哔哩：标准小电视 + 家族名，跳 B 站主页
     host.appendChild(_shield(C.biliLabel, C.biliMsg, {
         logo: "bilibili", labelBg: SH.LABEL_LIGHT, labelFg: SH.DARK_TEXT,
         msgBg: SH.MSG_BLUE, link: bili,
@@ -377,7 +398,7 @@ export function renderBadgeRow(host, opts = {}) {
         tip: `XiaoHei · ${en ? "Bilibili homepage" : "B 站主页"}\n${bili}`,
     }));
 
-    // ④ 交流群：标准小企鹅。 只指路置顶专栏，群号 / 群二维码一个字不进包。
+    // ⑤ 交流群：标准小企鹅。 只指路置顶专栏，群号 / 群二维码一个字不进包。
     //    措辞按用户 2026-11-11「委婉软一些」定，不写「加群」这种命令口吻。
     host.appendChild(_shield(C.qqLabel, C.qqMsg, {
         logo: "qq", labelBg: SH.LABEL_LIGHT, labelFg: SH.DARK_TEXT,
@@ -386,7 +407,7 @@ export function renderBadgeRow(host, opts = {}) {
         tip: C.qqTip(opus),
     }));
 
-    // ⑤ 微信：标准双气泡。参考 prompt-assistant 写「交流反馈」，不写「扫码」。
+    // ⑥ 微信：标准双气泡。参考 prompt-assistant 写「交流反馈」，不写「扫码」。
     host.appendChild(_shield(C.wechatLabel, C.wechatMsg, {
         logo: "wechat", labelBg: SH.LABEL_LIGHT, labelFg: SH.DARK_TEXT,
         msgBg: SH.MSG_BLUE, qr: showQr, qrDir: qrDir,

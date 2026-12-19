@@ -37,6 +37,9 @@ const SP_EN = {
   // ---- 配色预设名 / 质感名 ----
   "松绿": "Pine Green", "藏青": "Navy", "QQ蓝": "QQ Blue", "石墨灰": "Graphite",
   "勃艮第": "Burgundy", "鸢尾紫": "Iris", "自定义": "Custom",
+  "蒂芙尼蓝": "Tiffany Blue", "群青蓝": "Ultramarine", "爱马仕橙": "Hermès Orange",
+  "香槟金": "Champagne Gold", "樱花粉": "Sakura Pink", "摩卡棕": "Mocha Brown",
+  "取消所有配色方案": "Clear All Color Schemes", "官方原色": "Official Defaults",
   "扁平": "Flat", "柔光": "Soft Glow", "光泽": "Gloss", "玻璃": "Glass", "描边": "Outline", "霓虹": "Neon",
 "全息镭射": "Holographic", "暗黑金属": "Obsidian Metal",
   "复古终端": "CRT Terminal", "黏土软胶": "Clay", "纸艺手账": "Paper",
@@ -44,13 +47,28 @@ const SP_EN = {
   "赛璐璐": "Cel-shade", "魔法少女": "Mahou Shoujo", "地雷系": "Jirai Goth", "和风樱花": "Sakura Wa",
   "Galgame 对话": "Visual Novel", "痛系卡哇伊": "Kawaii Pastel", "谷子亚克力": "Acrylic Foil", "电波歌姬": "Vocaloid Cyber",
   "流体极光": "Aurora Flow", "渐变描边": "Gradient Border", "机甲 HUD": "Sci-fi HUD", "蓝图线框": "Blueprint",
+  "双色描边": "Dual Stroke", "呼吸光环": "Breathing Halo", "脉冲扫描线": "Pulse Scanline",
+  "金属拉丝": "Brushed Metal", "液态流光": "Liquid Flow", "数据网格": "Data Grid",
+  "蒸汽波": "Vaporwave", "千禧水滴": "Frutiger Aero", "Win95 复古视窗": "Retro Win95",
+  "中式梦核": "Dreamcore", "水墨宣纸": "Ink Wash Paper", "酸性设计": "Acid Graphics",
+  "蒸汽朋克": "Steampunk", "暗黑学院": "Dark Academia", "孟菲斯": "Memphis", "孔版印刷": "Risograph",
+  "黑白漫画网点": "Manga Halftone", "奇幻 RPG 羊皮卷": "Fantasy RPG Scroll", "充气果冻": "Jelly Inflatable",
+  "青花瓷": "Blue Porcelain", "故障": "Glitch", "吉卜力水彩": "Ghibli Watercolor",
   "基础": "Basic", "风格": "Style", "二次元": "ACG", "边框": "Frame", "动画": "Anime",
   "海绵宝宝": "SpongeBob", "钢铁侠": "Iron Man", "凡人修仙传": "Xianxia", "大闹天宫": "Wukong",
   "海贼王": "One Piece", "火影忍者": "Naruto", "龙珠": "Dragon Ball", "宝可梦": "Pokémon",
   "鬼灭之刃": "Kimetsu", "猫和老鼠": "Tom & Jerry",
+    "斗罗大陆": "Soul Land", "魔道祖师": "Mo Dao Zu Shi", "天官赐福": "Heaven Official's Blessing", "雾山五行": "Fog Hill of Five Elements", "时光代理人": "Link Click", "狐妖小红娘": "Fox Spirit Matchmaker", "一人之下": "Under One Person", "罗小黑战记": "The Legend of Luo Xiaohei", "灵笼": "Incarnation", "白蛇缘起": "White Snake", "大鱼海棠": "Big Fish & Begonia", "刺客伍六七": "Scissor Seven", "画江湖之不良人": "The Outcast", "镖人": "Blades of the Guardians", "秦时明月": "The Legend of Qin", "凹凸世界": "Aotu World",
   // ---- 质感色相行为（2026-12-16）----
   "可染": "Tint", "跟随配色": "Follows Palette", "半跟随": "Half-follow", "固定签名色": "Fixed Signature",
   "质感染色": "Texture Tint", "签名色": "Signature", "当前款": "This Texture",
+  // ---- 全部节点颜色（2026-12-19）----
+  "全部节点颜色": "All-Node Color", "尊重节点自身颜色": "Respect Node Colors", "统一为一色": "Unify to One Color",
+  "官方节点保留自带的标题栏颜色；没设色的跟随主题主色": "Official nodes keep their own title-bar colors; uncolored ones follow the theme's main color",
+  "官方节点也统一用主题主色（节点按键色仍优先）": "Official nodes also use the theme's main color (per-node button accent still wins)",
+  "当前质感是固定签名色，不读取节点自身颜色": "This texture uses fixed signature colors and ignores node colors",
+  "所有节点共用同一主色，节点按键色仍优先": "All nodes share one main color; per-node button accent still wins",
+  "设过标题色的节点用自己的颜色，其余跟随主题": "Nodes with their own title color keep it; others follow the theme",
   // ---- 下拉选项（值仍是中文，只换显示）----
   "虚线流动": "Dashed Flow", "光点巡游": "Light Dots", "呼吸脉冲": "Breathing Pulse",
   "小球巡游": "Orbiting Balls", "箭头巡游": "Arrows", "电流传输": "Electric Flow",
@@ -777,7 +795,8 @@ function genCtrl(def, cur) {
 }
 
 // ════════════════════════════════════════════════════════════════════════
-//  配色方案选择器（6 预设 + 自定义，与明暗正交；2026-11-19 默认松绿）
+//  配色方案选择器（12 预设 + 自定义，与明暗正交；2026-11-19 默认松绿）
+//    2026-12-19 用户要求：色卡缩小、预设扩到 12 款（上排原 6 款 / 下排 6 款经典大师色）。
 //    色值真源在 xh_theme_presets.js（window.XH_THEME）；这里只渲染 + 绑定。
 //    所有色号都从 XH_THEME.PRESETS 读，不在这里写死颜色。
 // ════════════════════════════════════════════════════════════════════════
@@ -793,39 +812,43 @@ function renderPaletteBlock(C) {
   const curTex = (typeof T.texture === "function")
     ? T.texture()
     : ((typeof T.gloss === "function" && T.gloss()) ? "gloss" : "flat");
-  const order = ["pine", "navy", "qqblue", "graphite", "burgundy", "iris"];
+  //  2026-12-19：12 款配色 = 上排原 6 款 + 下排 6 款经典大师色（6 列 × 2 行）。
+  const order = ["pine", "navy", "qqblue", "graphite", "burgundy", "iris",
+    "tiffany", "ultramarine", "hermes", "champagne", "sakura", "mocha"];
   //  2026-12-16 用户拍板：设置面板的配色色卡跟右键「节点外观」的迷你节点卡统一 ——
   //    上方标题条（预设标题色渐变 + 白点）/ 下方节点体（派生深色 + 名称 + 色号）/ 右下按键块（预设主色）。
   //    结构、渐变公式与 xh_node_style.js 的 .xh-nc-ch/.xh-nc-cb/.xh-nc-ck 保持一致，
   //    只是卡片更宽更高，字号放大一档。色值仍全部来自 XH_THEME.PRESETS（节点体色按公式派生）。
   const mkCell = (o) => {
     const bodyHex = _xhMixHex(o.t, "#1A1B1E", 0.72);
-    const h = o.h || 78;
+    //  2026-12-19 用户要求色卡缩小：6 列 2 行，主卡 78→54px 高，标题条 19→13，色条 24×7→15×4。
+    const h = o.h || 54;
+    const tb = o.full ? 15 : 13;
     return '<button type="button" class="xh-sp-pal-cell" data-pal="' + o.id + '" data-xh-icon-done="1" ' +
       'title="' + esc(spTr(o.name)) + '" ' +
       'style="position:relative;isolation:isolate;overflow:hidden;display:block;box-sizing:border-box;' +
       (o.full ? 'grid-column:1 / -1;' : '') + 'height:' + h + 'px;padding:0;cursor:pointer;text-align:left;' +
-      'border-radius:10px;background:#101114;' +
+      'border-radius:9px;background:#101114;' +
       '--xh-pal-tint:' + o.a + ';' +
       'border:' + (o.on ? '2px solid ' + C.PRIMARY : (o.dashed ? '1px dashed rgba(255,255,255,.22)' : '1px solid rgba(255,255,255,.10)')) + ';">' +
       // 标题条
-      '<span style="position:relative;z-index:2;display:block;height:' + (o.full ? 17 : 19) + 'px;' +
+      '<span style="position:relative;z-index:2;display:block;height:' + tb + 'px;' +
       'background:linear-gradient(152deg,color-mix(in srgb,' + o.t + ' 68%,#fff) 0%,' + o.t + ' 46%,color-mix(in srgb,' + o.t + ' 74%,#000) 100%);' +
       'box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(0,0,0,.20);">' +
       (o.icon
-        ? '<i style="position:absolute;right:8px;top:50%;transform:translateY(-50%);display:inline-flex;color:rgba(255,255,255,.85);">' + _xhPaletteIco("pipette", 12) + '</i>'
-        : '<i style="position:absolute;right:8px;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.80);box-shadow:0 1px 2px rgba(0,0,0,.35);"></i>') +
+        ? '<i style="position:absolute;right:8px;top:50%;transform:translateY(-50%);display:inline-flex;color:rgba(255,255,255,.85);">' + _xhPaletteIco(o.ico || "pipette", 11) + '</i>'
+        : '<i style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.80);box-shadow:0 1px 2px rgba(0,0,0,.35);"></i>') +
       '</span>' +
       // 节点体
-      '<span style="position:relative;z-index:2;display:block;height:' + (h - (o.full ? 17 : 19)) + 'px;box-sizing:border-box;' +
-      'padding:' + (o.full ? '4px 10px 0' : '6px 10px 0') + ';' +
+      '<span style="position:relative;z-index:2;display:block;height:' + (h - tb) + 'px;box-sizing:border-box;' +
+      'padding:' + (o.full ? '3px 10px 0' : '3px 8px 0') + ';' +
       'background:linear-gradient(180deg,color-mix(in srgb,' + bodyHex + ' 86%,#fff) 0%,' + bodyHex + ' 46%,color-mix(in srgb,' + bodyHex + ' 80%,#000) 100%);' +
       'box-shadow:inset 0 1px 0 rgba(255,255,255,.12);">' +
-      '<span style="display:block;font-size:' + (o.full ? 11.5 : 12.5) + 'px;font-weight:700;color:#fff;line-height:1.15;' +
+      '<span style="display:block;font-size:' + (o.full ? 11.5 : 11) + 'px;font-weight:700;color:#fff;line-height:1.15;' +
       'text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(spTr(o.name)) + '</span>' +
-      '<span style="display:block;font-size:8.5px;color:rgba(255,255,255,.50);margin-top:2px;' +
-      'font-family:ui-monospace,Consolas,monospace;letter-spacing:.2px;">' + esc(o.hex) + '</span>' +
-      '<span style="position:absolute;right:8px;bottom:7px;width:' + (o.full ? 22 : 24) + 'px;height:7px;border-radius:4px;' +
+      '<span style="display:block;font-size:' + (o.full ? 8 : 7.5) + 'px;color:rgba(255,255,255,.50);margin-top:1px;' +
+      'font-family:ui-monospace,Consolas,monospace;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(o.hex) + '</span>' +
+      '<span style="position:absolute;right:' + (o.full ? 8 : 6) + 'px;bottom:6px;width:' + (o.full ? 20 : 15) + 'px;height:' + (o.full ? 5 : 4) + 'px;border-radius:3px;' +
       'background:linear-gradient(180deg,color-mix(in srgb,' + o.a + ' 72%,#fff) 0%,' + o.a + ' 100%);' +
       'box-shadow:0 1px 2px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.45);"></span>' +
       '</span>' +
@@ -850,7 +873,19 @@ function renderPaletteBlock(C) {
   const customTitle = _xhShadeHex(customMain, 0.30);
   cells += mkCell({
     id: "custom", name: spT("自定义", "Custom"), on: customOn, full: true, dashed: !customOn, icon: true,
-    t: customTitle, a: customMain, hex: customMain, h: 66,
+    t: customTitle, a: customMain, hex: customMain, h: 52,
+  });
+  //  2026-12-19：取消所有配色方案（= 不套用任何 XH 配色，回 ComfyUI 官方原色）。
+  //    色值真源 = XH_THEME.PRESETS.official（官方 azure-600 强调蓝 + charcoal-600 次级面），
+  //    这里照旧只读 PRESETS，不写死颜色。质感 / 明暗是独立维度，取消配色不动它们。
+  const officialOn = active === "official";
+  const pOfficial = T.PRESETS.official || {};
+  const officialMain = (pOfficial.dark && pOfficial.dark.main) || "#0b8ce9";
+  const officialTitle = (pOfficial.dark && pOfficial.dark.title) || "#262729";
+  cells += mkCell({
+    id: "official", name: spT("取消所有配色方案", "Clear All Color Schemes"),
+    on: officialOn, full: true, dashed: !officialOn, icon: true, ico: "ban",
+    t: officialTitle, a: officialMain, hex: spT("官方原色", "Official Defaults"), h: 48,
   });
 
   return '<div style="margin-top:6px;padding:10px 12px;border-radius:9px;border:1px solid ' + C.BORDER + ';' +
@@ -859,9 +894,9 @@ function renderPaletteBlock(C) {
     '    <span style="display:inline-flex;color:' + C.PRIMARY + ';">' + _xhPaletteIco("palette", 15) + '</span>' + spT("配色方案", "Color Scheme") +
     '    <span style="margin-left:auto;font-weight:400;font-size:11px;color:' + C.SUB + ';">' + spT("选一个，全家族一起变", "Pick one — applies to the whole family") + '</span>' +
     '  </div>' +
-    '  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;">' + cells + '</div>' +
+    '  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:7px;">' + cells + '</div>' +
     //  2026-12-14 质感行（与色相正交）：色相管「什么色」，质感管「怎么上色」。
-    //    ⛔ 不并入色卡 —— 否则 6×2=12 个卡，用户会把「光泽」当成第 7 种颜色。
+    //    ⛔ 不并入色卡 —— 否则会把「光泽」当成一种颜色。
     //    两格本身就是微缩样品，用当前预设色渲染，点一下整包立刻生效，无需重画节点。
     (function () {
       const curTitle = (typeof T.title === "function") ? T.title() : "#0D3527";
@@ -891,8 +926,8 @@ function renderPaletteBlock(C) {
           bg: "linear-gradient(160deg, color-mix(in srgb, " + curMain + " 82%, #fff) 0%, color-mix(in srgb, " + curMain + " 70%, #2a2470) 100%)" },
         { id: "paper",   group: "style", name: "纸艺手账", fg: "#4a3a22", ts: "none", bs: "inset 0 0 0 1px #cbb995",
           bg: "repeating-linear-gradient(0deg, rgba(120,95,55,.06) 0 1px, transparent 1px 4px), #f6efdd" },
-        { id: "pixel",   group: "style", name: "8-bit 像素", fg: "#fff", ts: "2px 2px 0 #07080c", bs: "inset 0 0 0 2px #07080c",
-          bg: "linear-gradient(180deg, rgba(255,255,255,.14), transparent 55%, rgba(0,0,0,.16)), " + curMain },
+        { id: "pixel",   group: "style", name: "8-bit 像素", fg: "#fff", ts: "1px 1px 0 #07080c", bs: "inset 0 0 0 2px #07080c, 2px 2px 0 #07080c",
+          bg: "repeating-conic-gradient(rgba(255,255,255,.22) 0 25%, transparent 0 50%) 0 0/6px 6px, linear-gradient(180deg, " + curMain + " 0 46%, #1b2030 46% 100%)" },
         { id: "comic",   group: "style", name: "漫画波普", fg: "#0b0b0b", ts: "1px 1px 0 rgba(255,255,255,.5)", bs: "inset 0 0 0 2px #0b0b0b",
           bg: "radial-gradient(rgba(11,11,11,.16) 1px, transparent 1.3px) 0 0/8px 8px, #ffd23f" },
         { id: "y2k",     group: "style", name: "Y2K 铬金属", fg: "#0d1a33", ts: "0 1px 0 #fff", bs: "inset 0 0 0 1px #23304d",
@@ -923,6 +958,50 @@ function renderPaletteBlock(C) {
           bg: "linear-gradient(90deg, rgba(0,229,255,.22), transparent 65%), #0c161c" },
         { id: "blueprint", group: "edge", name: "蓝图线框", fg: "#d5f2ff", ts: "none", bs: "inset 0 0 0 1px dashed rgba(150,220,255,.75)",
           bg: "linear-gradient(rgba(120,200,255,.12) 1px, transparent 1px) 0 0/8px 8px, linear-gradient(90deg, rgba(120,200,255,.12) 1px, transparent 1px) 0 0/8px 8px, rgba(10,40,60,.8)" },
+        { id: "duo",     group: "edge",  name: "双色描边", fg: curLight, ts: "none", bs: "inset 0 0 0 1.5px " + curMain,
+          bg: "#0d1014" },
+        { id: "halo",    group: "edge",  name: "呼吸光环", fg: curLight, ts: "0 0 6px " + curMain, bs: "inset 0 0 0 1px " + curMain,
+          bg: "#0a0f14" },
+        { id: "scan",    group: "style", name: "脉冲扫描线", fg: curLight, ts: "none", bs: "inset 0 0 0 1px " + curMain,
+          bg: "repeating-linear-gradient(115deg, transparent 0 6px, rgba(255,255,255,.10) 6px 7px), #0a0e11" },
+        { id: "brushed", group: "style", name: "金属拉丝", fg: "#f2f5f8", ts: "0 1px 0 rgba(0,0,0,.6)", bs: "inset 0 1px 0 rgba(255,255,255,.35)",
+          bg: "linear-gradient(180deg, #3a4047, #23272c)" },
+        { id: "flow",    group: "style", name: "液态流光", fg: curLight, ts: "0 0 6px " + curMain, bs: "inset 0 0 0 1.5px " + curMain,
+          bg: "linear-gradient(110deg, transparent 20%, " + curMain + " 50%, transparent 80%), #070b10" },
+        { id: "grid",    group: "edge",  name: "数据网格", fg: curLight, ts: "none", bs: "inset 0 0 0 1px " + curMain,
+          bg: "linear-gradient(rgba(255,255,255,.12) 1px, transparent 1px) 0 0/8px 8px, #070d14" },
+        { id: "vapor", group: "style", name: "蒸汽波", fg: "#fff", ts: "0 0 5px rgba(255,113,206,.8)", bs: "inset 0 0 0 1px #01cdfe",
+          bg: "linear-gradient(90deg, #ff71ce, #b967ff 55%, #01cdfe)" },
+        { id: "aero", group: "style", name: "千禧水滴", fg: "#05324c", ts: "0 1px 0 rgba(255,255,255,.8)", bs: "inset 0 0 0 1px rgba(255,255,255,.9)",
+          bg: "linear-gradient(180deg, #ffffff 0%, #bfe9fb 42%, #39b1e3 52%, #7fd6f4 100%)" },
+        { id: "win95", group: "style", name: "Win95 复古视窗", fg: "#fff", ts: "none", bs: "inset -1px -1px 0 #808080, inset 1px 1px 0 #fff",
+          bg: "linear-gradient(90deg, #000080, #1084d0)" },
+        { id: "dream", group: "style", name: "中式梦核", fg: "#fbf7ea", ts: "1px 1px 0 #22353a", bs: "inset 0 0 0 1px #8fa3a3",
+          bg: "linear-gradient(180deg, #52747d, #3c5a62)" },
+        { id: "ink", group: "style", name: "水墨宣纸", fg: "#1b1a17", ts: "none", bs: "inset 0 0 0 1px #b9ad93",
+          bg: "linear-gradient(180deg, #f8f3e5, #efe7d3)" },
+        { id: "acid", group: "style", name: "酸性设计", fg: "#0a0a0a", ts: "none", bs: "inset 0 0 0 1px #c8ff00",
+          bg: "linear-gradient(90deg, #c8ff00, #00ffd0)" },
+        { id: "steam", group: "style", name: "蒸汽朋克", fg: "#f5e3b8", ts: "0 1px 0 #000", bs: "inset 0 0 0 1px #c69a4f",
+          bg: "linear-gradient(180deg, #c69a4f, #5c4220 58%, #2e1f10)" },
+        { id: "goth", group: "style", name: "暗黑学院", fg: "#d9c08a", ts: "0 1px 0 #000", bs: "inset 0 0 0 1px #8a7645",
+          bg: "linear-gradient(180deg, #2a1d24, #141a17)" },
+        { id: "mem", group: "style", name: "孟菲斯", fg: "#111", ts: "none", bs: "inset 0 0 0 2px #111",
+          bg: "#ffd23f" },
+        { id: "riso", group: "style", name: "孔版印刷", fg: "#fffdf5", ts: "2px 2px 0 #2d5bff", bs: "2px 2px 0 #2d5bff",
+          bg: "#ff4f8b" },
+        { id: "manga", group: "acg", name: "黑白漫画网点", fg: "#fff", ts: "none", bs: "inset 0 0 0 2px #111",
+          bg: "#111" },
+        { id: "rpg", group: "style", name: "奇幻 RPG 羊皮卷", fg: "#e0c078", ts: "0 1px 0 #000", bs: "inset 0 0 0 1px #7a5c2e",
+          bg: "linear-gradient(180deg, #5e401e, #3a2510)" },
+        { id: "jelly", group: "style", name: "充气果冻", fg: "#fff", ts: "0 1px 1px rgba(90,40,150,.5)", bs: "inset 4px 5px 8px rgba(255,255,255,.7), inset -4px -6px 8px rgba(80,30,140,.3)",
+          bg: "linear-gradient(160deg, #ff96cd, #9a8cff 55%, #6cc4ff)" },
+        { id: "porc", group: "style", name: "青花瓷", fg: "#17458f", ts: "0 1px 0 #fff", bs: "inset 0 0 0 1.5px #2b5fb0",
+          bg: "linear-gradient(180deg, #f9fcff, #d5e5f7)" },
+        { id: "glitch", group: "style", name: "故障", fg: "#fff", ts: "2px 0 #ff005a, -2px 0 #00fff0", bs: "inset 0 0 0 1px #00fff0",
+          bg: "#101014" },
+        { id: "ghibli", group: "acg", name: "吉卜力水彩", fg: "#fffdf2", ts: "0 1px 1px rgba(60,90,50,.5)", bs: "inset 0 0 0 1px #7ea262",
+          bg: "linear-gradient(90deg, #7ea262, #a9c88a)" },
         { id: "sponge",  group: "ip", name: "海绵宝宝", fg: "#24334a", ts: "none", bs: "inset 0 0 0 2px #1b1b1b",
           bg: "radial-gradient(circle at 20% 35%, #e0b62e 0 3px, transparent 4px), #ffe14d" },
         { id: "iron",    group: "ip", name: "钢铁侠", fg: "#ffe9c4", ts: "0 0 6px rgba(255,190,90,.6)", bs: "inset 0 0 0 1px #e8b045",
@@ -943,6 +1022,38 @@ function renderPaletteBlock(C) {
           bg: "repeating-conic-gradient(#111c1c 0 25%, #192b29 0 50%) 0 0/10px 10px, #121c1c" },
         { id: "tj",      group: "ip", name: "猫和老鼠", fg: "#fff3d6", ts: "1px 1px 0 #6b1f12", bs: "inset 0 0 0 1px #3b2318",
           bg: "linear-gradient(180deg, #cf4d33 0 46%, #f5e5ba 46% 100%)" },
+        { id: "douluo", group: "ip", name: "斗罗大陆", fg: "#fff2c4", ts: "none", bs: "inset 0 0 0 1.5px #e0b84a",
+          bg: "linear-gradient(90deg, #142c63, #2c5cc9 50%, #142c63)" },
+        { id: "mdzs", group: "ip", name: "魔道祖师", fg: "#f5e6d8", ts: "none", bs: "inset 0 0 0 1.5px #8f1f2b",
+          bg: "linear-gradient(90deg, #1a070c, #5c0f1a 52%, #1a070c)" },
+        { id: "tgcf", group: "ip", name: "天官赐福", fg: "#ffe9b8", ts: "none", bs: "inset 0 0 0 1.5px #d9b25f",
+          bg: "linear-gradient(90deg, #7c1420, #b32030 55%, #7c1420)" },
+        { id: "foghill", group: "ip", name: "雾山五行", fg: "#fff3d6", ts: "none", bs: "inset 0 0 0 1.5px #1c1a17",
+          bg: "linear-gradient(90deg, #b3241a, #e0621f 55%, #1a1614)" },
+        { id: "linkclick", group: "ip", name: "时光代理人", fg: "#ffffff", ts: "none", bs: "inset 0 0 0 1.5px #f08a2c",
+          bg: "linear-gradient(90deg, #f08a2c 0 46%, #1c66d6 46% 100%)" },
+        { id: "hfl", group: "ip", name: "狐妖小红娘", fg: "#fff7e6", ts: "none", bs: "inset 0 0 0 1.5px #d8a24a",
+          bg: "linear-gradient(90deg, #c8203c, #e64a63 50%, #c8203c)" },
+        { id: "yrz", group: "ip", name: "一人之下", fg: "#c8fff6", ts: "none", bs: "inset 0 0 0 1.5px #3bc6c0",
+          bg: "linear-gradient(90deg, #0a2f3a, #125a63 55%, #0a2f3a)" },
+        { id: "lxh", group: "ip", name: "罗小黑战记", fg: "#eafff1", ts: "none", bs: "inset 0 0 0 1.5px #4fe08a",
+          bg: "linear-gradient(90deg, #123322, #1b5236 50%, #123322)" },
+        { id: "linglong", group: "ip", name: "灵笼", fg: "#e8f3ff", ts: "none", bs: "inset 0 0 0 1.5px #8c8a7a",
+          bg: "linear-gradient(90deg, #e0b53a 0 10px, #1b2a3d 10px 100%)" },
+        { id: "baishe", group: "ip", name: "白蛇缘起", fg: "#f0fffb", ts: "none", bs: "inset 0 0 0 1.5px #7fbfb5",
+          bg: "linear-gradient(90deg, #124a4a, #1e6e66 55%, #124a4a)" },
+        { id: "dayu", group: "ip", name: "大鱼海棠", fg: "#fff0e0", ts: "none", bs: "inset 0 0 0 1.5px #e2603c",
+          bg: "linear-gradient(90deg, #b8331f, #e2603c 55%, #5a1620)" },
+        { id: "wlj", group: "ip", name: "刺客伍六七", fg: "#ffe66b", ts: "none", bs: "inset 0 0 0 1.5px #101014",
+          bg: "linear-gradient(90deg, #2a1030, #7a1a5c 55%, #2a1030)" },
+        { id: "bld", group: "ip", name: "画江湖之不良人", fg: "#f2d48a", ts: "none", bs: "inset 0 0 0 1.5px #b8893a",
+          bg: "linear-gradient(90deg, #2a0d0b, #6b1a14 55%, #2a0d0b)" },
+        { id: "biaoren", group: "ip", name: "镖人", fg: "#f2dfc4", ts: "none", bs: "inset 0 0 0 1.5px #1a1310",
+          bg: "linear-gradient(90deg, #1a0f0b, #7a1e14 55%, #1a0f0b)" },
+        { id: "qsm", group: "ip", name: "秦时明月", fg: "#f0e6c8", ts: "none", bs: "inset 0 0 0 1.5px #b8893a",
+          bg: "linear-gradient(90deg, #0b1526, #1c3350 55%, #0b1526)" },
+        { id: "aotu", group: "ip", name: "凹凸世界", fg: "#14131a", ts: "none", bs: "inset 0 0 0 1.5px #14131a",
+          bg: "linear-gradient(90deg, #ffd23a, #ffb01f)" },
       ];
       const texGroups = [
         { key: "base",  label: "基础" },
@@ -954,7 +1065,7 @@ function renderPaletteBlock(C) {
       //  2026-12-16 质感色相行为分档（方案一/二）：
       //    真源在 xh_theme_presets.js 的 TEX_COLOR_MODE / TINTABLE；
       //    胶囊带状态点（实心=跟随配色 / 半实心=半跟随 / 空心=固定签名色），
-      //    5 款可染款带「可染」尾标，下方有染色开关与当前款说明。
+      //    可染款带「可染」尾标，下方有染色开关与当前款说明（名单真源 TINTABLE）。
       const texModeMap = (T && T.TEX_COLOR_MODE) || {};
       const tintables = (T && T.TINTABLE) || [];
       const tintOn = (T && typeof T.tint === "function") ? T.tint() : false;
@@ -1008,13 +1119,44 @@ function renderPaletteBlock(C) {
           mkScope("all", spT("含官方节点", "Include official nodes"), curScope === "all", scopeTipAll) +
           '  </div>';
       })() : "";
-      //  2026-12-16 染色开关行（只对 5 款可染款生效；不可染时按钮置灰并说明）。
+      //  2026-12-19 全部节点颜色（仅质感范围=含官方节点时出现）：
+      //    默认「尊重节点自身颜色」= 官方节点保留 node.color；「统一为一色」= 旧的一色皮肤。
+      //    固定签名色质感（不消费 --xh-tex-acc）下按钮置灰并说明。
+      const curScopeForUnify = (typeof T.glossScope === "function") ? T.glossScope() : "xh";
+      const unifyOn = (typeof T.texUnify === "function") ? T.texUnify() : false;
+      const followsAccent = (T && T.TEX_COLOR_MODE && T.TEX_COLOR_MODE[curTex] !== "fixed") || (curTintable && tintOn);
+      const unifyRow = (curTex !== "flat" && curScopeForUnify === "all") ? (function () {
+        const dis = !followsAccent;
+        const mkUnify = (val, label, isOn, tip) =>
+          '<button type="button" class="xh-sp-unify-cell" data-unify="' + val + '" data-xh-icon-done="1"' + (dis ? ' disabled' : '') +
+          ' title="' + tip + '"' +
+          ' style="flex:0 1 auto;height:24px;padding:0 10px;border-radius:6px;cursor:' + (dis ? 'not-allowed' : 'pointer') + ';' +
+          'font-size:11px;font-family:inherit;white-space:nowrap;opacity:' + (dis ? '.45' : '1') + ';' +
+          'color:' + (isOn && !dis ? C.TEXT : C.SUB) + ';' +
+          'border:1.5px solid ' + (isOn && !dis ? C.PRIMARY : C.BORDER) + ';' +
+          'background:' + (isOn && !dis ? 'color-mix(in srgb,' + C.PRIMARY + ' 18%,transparent)' : 'transparent') + ';">' +
+          label + '</button>';
+        const ownTip = spT("官方节点保留自带的标题栏颜色；没设色的跟随主题主色", "Official nodes keep their own title-bar colors; uncolored ones follow the theme's main color");
+        const uniTip = spT("官方节点也统一用主题主色（节点按键色仍优先）", "Official nodes also use the theme's main color (per-node button accent still wins)");
+        const disTip = spT("当前质感是固定签名色，不读取节点自身颜色", "This texture uses fixed signature colors and ignores node colors");
+        return '  <div style="display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap;">' +
+          '    <span style="font-size:12px;color:' + C.TEXT + ';flex:0 0 auto;">' + spT("全部节点颜色", "All-Node Color") + '</span>' +
+          mkUnify("own", spT("尊重节点自身颜色", "Respect Node Colors"), !unifyOn, dis ? disTip : ownTip) +
+          mkUnify("on", spT("统一为一色", "Unify to One Color"), unifyOn, dis ? disTip : uniTip) +
+          '    <span style="font-size:10.5px;line-height:15px;color:' + C.SUB + ';flex:1 1 120px;min-width:0;">' +
+            (dis ? disTip : (unifyOn
+              ? spT("所有节点共用同一主色，节点按键色仍优先", "All nodes share one main color; per-node button accent still wins")
+              : spT("设过标题色的节点用自己的颜色，其余跟随主题", "Nodes with their own title color keep it; others follow the theme"))) +
+          '</span>' +
+          '  </div>';
+      })() : "";
+      //  2026-12-16 染色开关行（只对可染款生效，名单真源 TINTABLE；不可染时按钮置灰并说明）。
       const mkTint = (val, label, isOn) =>
         '<button type="button" class="xh-sp-tint-cell" data-tint="' + val + '" data-xh-icon-done="1"' +
         (curTintable ? '' : ' disabled') +
         ' title="' + (curTintable
           ? spT("染色：只换强调色系，保留深底骨架与纹理", "Tint: swaps accent colors only; keeps the dark base and texture")
-          : spT("当前质感不是可染款（仅电波歌姬 / 流体极光 / 渐变描边 / 机甲 HUD / 蓝图线框可染）", "Not a tintable texture (only Vocaloid Cyber / Aurora / Gradient Border / HUD / Blueprint)")) + '"' +
+          : spT("当前质感不是可染款（尾标「可染」的质感才可染色）", "Not a tintable texture (only textures tagged Tint can follow the palette)")) + '"' +
         ' style="flex:0 1 auto;height:24px;padding:0 10px;border-radius:6px;cursor:' + (curTintable ? 'pointer' : 'not-allowed') + ';' +
         'font-size:11px;font-family:inherit;white-space:nowrap;opacity:' + (curTintable ? '1' : '.45') + ';' +
         'color:' + (isOn ? C.TEXT : C.SUB) + ';' +
@@ -1028,7 +1170,7 @@ function renderPaletteBlock(C) {
         '    <span style="font-size:10.5px;color:' + C.SUB + ';">' +
           (curTintable
             ? spT("仅换强调色，保留底色与纹理", "Accents only — base and texture stay")
-            : spT("仅电波歌姬 / 极光 / 渐变描边 / HUD / 蓝图可染", "Only Vocaloid Cyber / Aurora / Gradient Border / HUD / Blueprint")) +
+            : spT("仅尾标「可染」的质感可染", "Only textures tagged Tint can tint")) +
         '</span>' +
         '  </div>';
       //  当前款色相行为说明行。
@@ -1052,7 +1194,7 @@ function renderPaletteBlock(C) {
         '<span>' + legendDot("follow") + spT("跟随配色", "Follows Palette") + '</span>' +
         '<span>' + legendDot("half") + spT("半跟随", "Half-follow") + '</span>' +
         '<span>' + legendDot("fixed") + spT("固定签名色", "Fixed Signature") + '</span>' +
-        '<span style="opacity:.85;">' + spT("尾标「可染」的 5 款可开启染色跟随配色", "The 5 textures tagged Tint can follow the palette when Tint is on") + '</span>' +
+        '<span style="opacity:.85;">' + spT("尾标「可染」的质感可开启染色跟随配色", "Textures tagged Tint can follow the palette when Tint is on") + '</span>' +
         '</div>';
       const groupRows = texGroups.map((g) => {
         const cells = texDefs.filter((d) => d.group === g.key).map(mkTexCell).join("");
@@ -1065,7 +1207,7 @@ function renderPaletteBlock(C) {
       return '  <div style="display:flex;align-items:flex-start;gap:8px;margin-top:9px;">' +
         '    <span style="font-size:12px;line-height:27px;color:' + C.TEXT + ';flex:0 0 auto;">' + spT("质感", "Texture") + '</span>' +
         '    <div style="flex:1 1 0;min-width:0;">' + groupRows + '</div>' +
-        '  </div>' + scopeRow + tintRow + statusRow + legendRow;
+        '  </div>' + scopeRow + unifyRow + tintRow + statusRow + legendRow;
     })() +
     '  <div id="xh-sp-custom-row" style="' + (customOn ? '' : 'display:none;') + 'margin-top:10px;padding-top:9px;border-top:1px solid ' + C.BORDER + ';display:' + (customOn ? 'flex' : 'none') + ';align-items:center;gap:10px;flex-wrap:wrap;">' +
     '    <span style="font-size:12px;color:' + C.TEXT + ';">' + spT("主色", "Main Color") + '</span>' +
@@ -1160,6 +1302,14 @@ function bindPaletteBlock() {
       if (btn.disabled) return;
       const on = btn.getAttribute("data-tint") === "on";
       if (typeof T.setTint === "function") { T.setTint(on); renderBody(); }
+    };
+  });
+  //  2026-12-19 全部节点颜色：尊重节点自身色 / 统一为一色。
+  body.querySelectorAll(".xh-sp-unify-cell").forEach((btn) => {
+    btn.onclick = () => {
+      if (btn.disabled) return;
+      const on = btn.getAttribute("data-unify") === "on";
+      if (typeof T.setTexUnify === "function") { T.setTexUnify(on); renderBody(); }
     };
   });
 }

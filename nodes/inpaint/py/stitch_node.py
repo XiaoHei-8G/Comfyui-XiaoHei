@@ -1,5 +1,30 @@
+import os
+import uuid
+import numpy as np
 import torch
+from PIL import Image
+import folder_paths
 from ._inpaint_helpers import stitch_back, resolve_seam, XH_CROP_INFO
+
+
+def _save_result_temp(tensor):
+    """Save frame 0 of the stitched result to temp/ for DISPLAY ONLY.
+
+    The frontend shows this thumbnail on the paired 「局部重绘裁剪」 node after a
+    run, so you can see what the inpaint produced right where you painted the
+    mask. Wires / saved files / outputs are untouched."""
+    try:
+        if not isinstance(tensor, torch.Tensor) or tensor.dim() != 4 or tensor.shape[0] == 0:
+            return None
+        arr = (tensor[0, ..., :3].clamp(0, 1).cpu().numpy() * 255.0 + 0.5).astype(np.uint8)
+        temp_dir = folder_paths.get_temp_directory()
+        os.makedirs(temp_dir, exist_ok=True)
+        fname = f"xh_inpaint_result_{uuid.uuid4().hex}.png"
+        Image.fromarray(arr).save(os.path.join(temp_dir, fname), "PNG")
+        return fname
+    except Exception as e:
+        print(f"[XHInpaintStitch] temp result save failed: {e}")
+        return None
 
 
 class XHInpaintStitch:
@@ -92,6 +117,12 @@ class XHInpaintStitch:
             # downstream before/after compare shows the real original, not a patch copy.
             print(f"[XHInpaintStitch] stitch error: {e}")
             return (image, crop_info["image"])
+        # Display-only thumbnail for the paired crop node (see _save_result_temp).
+        fname = _save_result_temp(result)
+        if fname:
+            return {"ui": {"xh_inpaint_result": [
+                {"filename": fname, "subfolder": "", "type": "temp"}]},
+                "result": (result, original)}
         return (result, original)
 
 

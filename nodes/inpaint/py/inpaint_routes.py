@@ -124,4 +124,29 @@ def register_routes():
         relative_path = os.path.join("xh_inpaint", filename).replace("\\", "/")
         return web.json_response({"status": "success", "path": relative_path})
 
+    @routes.post("/xh/inpaint/api/save_preview")
+    async def save_inpaint_preview(request):
+        """遮罩合成缩略图（原图 + 涂过的遮罩着色）——只给节点外面的缩略图显示用。"""
+        data = await request.json()
+        if not isinstance(data, dict):
+            data = {}
+        raw_id = data.get("project_id", "")
+        project_id = _sanitize_id(raw_id, str(uuid.uuid4()).replace("-", ""))
+
+        img = _decode_image(data.get("preview", ""))
+        if img is None:
+            return web.json_response({"error": "Invalid preview data"}, status=400)
+
+        filename = f"inpaint_preview_{project_id}.png"
+        file_path = _safe_path(filename)
+        if file_path is None:
+            return web.json_response({"error": "Invalid project id"}, status=400)
+
+        try:
+            img.convert("RGB").save(file_path, "PNG")
+        except Exception as e:
+            return web.json_response({"error": f"Failed to process preview: {e}"}, status=400)
+        relative_path = os.path.join("xh_inpaint", filename).replace("\\", "/")
+        return web.json_response({"status": "success", "path": relative_path})
+
     return True

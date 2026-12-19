@@ -432,3 +432,40 @@ export function installLoaderPaste(getNode, { beforeUpload, afterUpload, onError
     );
   }, true);
 }
+
+// ── Real pixel size for the INPUT→OUTPUT size cards ──────────────────────────
+// node.imgs can hold a ComfyUI preview THUMBNAIL (long side capped at 1024):
+// 拼图.png is 2048x1152 on disk, yet the cards reported 1024x576 as the INPUT
+// size because getCardInfo read naturalWidth (reported 2026-12-19). The true
+// size comes from a file-header read on the backend; the result is cached on
+// the node per filename. If the route is missing or the file can't be read we
+// simply keep falling back to the preview dims (old behaviour).
+export function realDimsOf(node) {
+  const d = node?._pixLiRealDims;
+  const cur = node?._pixLiImageWidget?.value || node?._pixLiSelectedFilename;
+  return d && cur && d.name === cur ? d : null;
+}
+
+function fetchRealImageSize(name) {
+  return fetch(pixApiUrl(`/xh/api/load_image/size?name=${encodeURIComponent(name)}`))
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => (j && j.ok && j.width && j.height ? { w: j.width, h: j.height } : null))
+    .catch(() => null);
+}
+
+export function ensureRealDims(node) {
+  const cur = node?._pixLiImageWidget?.value || node?._pixLiSelectedFilename;
+  if (!cur || /clipspace/i.test(cur)) return;
+  if (node._pixLiRealDims?.name === cur) return;   // already have it
+  if (node._pixLiRealDimsFail === cur) return;     // route/file unavailable: don't loop
+  if (node._pixLiRealDimsReq === cur) return;      // fetch in flight
+  node._pixLiRealDimsReq = cur;
+  fetchRealImageSize(cur).then((res) => {
+    if (node._pixLiRealDimsReq === cur) node._pixLiRealDimsReq = null;
+    if (!res) { node._pixLiRealDimsFail = cur; return; }
+    const now = node._pixLiImageWidget?.value || node._pixLiSelectedFilename;
+    if (now !== cur) return;   // the pick changed while the request was out
+    node._pixLiRealDims = { name: cur, w: res.w, h: res.h };
+    node._pixLiOnDims?.();
+  });
+}

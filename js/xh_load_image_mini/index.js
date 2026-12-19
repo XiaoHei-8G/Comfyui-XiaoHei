@@ -36,6 +36,7 @@ import {
   setSelectedImage, updateNativePreview, pickAndUploadFile,
   pasteFromClipboard, installLoaderPaste, uploadImageToInput, splitFilenameSubfolder,
   splitTypeAnnotation, schedulePreviewRepair, syncCoreImageStore,
+  ensureRealDims, realDimsOf,
 } from "../xh_load_image/api.mjs";
 import { openImageDropdown, injectCSS as injectLiCSS } from "../xh_load_image/ui.mjs";
 import { previewResize } from "../xh_load_image/resize_modes.mjs";
@@ -240,8 +241,10 @@ function currentImage(node) {
 // ── INPUT -> OUTPUT cards (painted, Outpaint style) ──────────────────────────
 function cardsInfo(node) {
   const img = currentImage(node);
-  if (!img) return { mode: "msg", text: t().pickHint };
-  const inW = img.naturalWidth, inH = img.naturalHeight;
+  // 真实像素尺寸（后端读文件头）优先于预览图：node.imgs 可能是被压到长边 1024 的缩略图。
+  const real = realDimsOf(node);
+  const inW = real?.w || img?.naturalWidth || 0, inH = real?.h || img?.naturalHeight || 0;
+  if (!inW || !inH) return { mode: "msg", text: t().pickHint };
   const { w: outW, h: outH } = previewResize(inW, inH, readState(node));
   return { mode: "dual", inW, inH, outW, outH, changed: inW !== outW || inH !== outH };
 }
@@ -496,7 +499,8 @@ function renderPreviewCanvas(node) {
     ctx.fillStyle = "#9a9a9a";
     ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(`${im.naturalWidth} × ${im.naturalHeight}`, cssW / 2, cssH - DIMS_H / 2);
+    const shown = realDimsOf(node) || { w: im.naturalWidth, h: im.naturalHeight };
+    ctx.fillText(`${shown.w} × ${shown.h}`, cssW / 2, cssH - DIMS_H / 2);
   } else {
     ctx.fillStyle = "#151515";
     ctx.fillRect(0, 0, cssW, cssH);
@@ -706,6 +710,8 @@ function setupNode(node) {
   // api.mjs hooks: fired when a freshly-picked image's natural dims arrive, and
   // when a filename changes.
   node._pixLiOnImageLoaded = () => onImageReady();
+  // 后端真尺寸回来后再刷一遍卡片（onImageReady 里会重画 cards + preview）。
+  node._pixLiOnDims = () => onImageReady();
   node._pixLiOnFilenameChanged = () => refreshDropdown(node);
 
   // 切中英文：按钮文字、提示、下拉占位、尺寸卡片、输出端口名一起换。
@@ -718,6 +724,7 @@ function setupNode(node) {
   }, { tag: "XiaoHei.LoadImageMini.Lang" });
 
   function onImageReady() {
+    ensureRealDims(node);
     renderCards(node);
     updatePreview(node);
     node.setDirtyCanvas?.(true, true);
@@ -733,6 +740,8 @@ function setupNode(node) {
     node._pixLmImgPoll = poll;
   }
   refreshAfterImageReady();
+  // 恢复工作流时图片 widget 已有值：立刻去后端求真尺寸（不等预览图加载）。
+  ensureRealDims(node);
 
   // Wrap the image widget callback (native drag-drop path) + track the original
   // (non-clipspace) name for the Filename output (issue #51 parity).

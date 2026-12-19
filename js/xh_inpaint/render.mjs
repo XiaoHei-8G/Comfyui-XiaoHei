@@ -317,6 +317,39 @@ proto._buildPreview = function () {
   return c.toDataURL("image/png");
 };
 
+// 遮罩合成缩略图：源图 + 涂过的遮罩着色（和编辑器里看到的同一颜色），给节点
+// 外面的缩略图用 —— 涂完保存后在外面就能看到涂了哪，像官方「加载图像」。没涂
+// 返回 null（外面回到显示原图）。只影响显示，不参与裁剪。
+proto._buildMaskPreview = function () {
+  if (!this.img || !this.imgW || !this.imgH) return null;
+  const m = (this._effectiveMaskCanvas && this._effectiveMaskCanvas()) || this._mask;
+  if (!m) return null;
+  try {
+    const md = m.getContext("2d").getImageData(0, 0, this.imgW, this.imgH);
+    if (!maskBBoxFromImageData(md.data, this.imgW, this.imgH)) return null;
+  } catch (e) { return null; }
+  const CAP = 1024;
+  const sc = Math.min(1, CAP / Math.max(this.imgW, this.imgH));
+  const w = Math.max(1, Math.round(this.imgW * sc));
+  const h = Math.max(1, Math.round(this.imgH * sc));
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const cx = c.getContext("2d");
+  cx.drawImage(this.img, 0, 0, w, h);
+  const t = document.createElement("canvas");
+  t.width = w; t.height = h;
+  const tc = t.getContext("2d");
+  tc.drawImage(m, 0, 0, w, h);
+  tc.globalCompositeOperation = "source-in";
+  tc.fillStyle = this.previewColor || "#f6303a";
+  tc.fillRect(0, 0, w, h);
+  tc.globalCompositeOperation = "source-over";
+  cx.globalAlpha = Math.max(0.35, Math.min(0.75, this.maskOpacity || 0.5));
+  cx.drawImage(t, 0, 0);
+  cx.globalAlpha = 1;
+  return c.toDataURL("image/png");
+};
+
 proto._save = async function () {
   if (!this.img) { this._setStatus("没有可保存的图像"); return; }
   this.layout.setSaving();
@@ -333,10 +366,21 @@ proto._save = async function () {
       this._maskPath = d.path || this._maskPath;
     } catch (e) { console.warn("[InpaintCrop] mask save failed:", e); }
 
+    // 遮罩合成缩略图（只给节点外面显示）：涂过遮罩才存，清空了就把路径清掉。
+    let compositePath = "";
+    try {
+      const maskPrev = this._buildMaskPreview();
+      if (maskPrev) {
+        const d = await InpaintAPI.savePreview(this.projectId, maskPrev);
+        compositePath = d.path || "";
+      }
+    } catch (e) { console.warn("[InpaintCrop] preview save failed:", e); }
+
     const state = {
       project_id: this.projectId,
       src_path: this._srcPath,
       mask_path: this._maskPath,
+      composite_path: compositePath,
       doc_w: this.imgW,
       doc_h: this.imgH,
       blend_mode: this.params.blend_mode || "mask",

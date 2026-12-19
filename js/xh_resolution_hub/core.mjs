@@ -22,7 +22,8 @@ export const WIDGET_H = PAD * 2 + TAB_H + GAP + RESULT_H + GAP + BODY_H; // 405
 export const MAX_SIZES = 40;
 export const TABS = ["preset", "ratio", "list"]; // 2026-12-17：拖拽页签移除，剩三页签
 export const SNAP_OPTIONS = [0, 8, 16, 32, 64];
-export const MULT_OPTIONS = [8, 16, 32, 64, 128];
+// 2026-12-19：对齐官方 ResolutionSelector（INT 8~128、step 4，共 31 档）
+export const MULT_OPTIONS = [8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 128];
 export const COMMON_SIZES = [
   [512, 512], [768, 768], [1024, 1024],
   [1280, 1280], [1536, 1536], [2048, 2048],

@@ -108,22 +108,16 @@ const SPEAK = {
     running(nMin) {
         this.say("已运行" + this.cnNum(nMin) + "分钟");
     },
-    // 完成播报：“用时三十二秒零一” / “用时一分零五秒”
+    // 完成播报：“用时三十二秒” / “用时一分零五秒”（只念到秒，不念秒后的百分秒）
     finish(ms) {
         const v = Math.max(0, ms | 0);
         const totalSec = Math.floor(v / 1000);
-        const cs = Math.floor((v % 1000) / 10);
         const mm = Math.floor(totalSec / 60);
         const ss = totalSec % 60;
         let txt = "用时";
         if (mm > 0) txt += this.cnNum(mm) + "分";
         if (ss > 0 || mm > 0) txt += this.cnNum(ss) + "秒";
         else txt += "零秒";
-        if (cs > 0) {
-            // 百分秒逐位念：01 → 零一，12 → 一二（避免听成“十二秒”）
-            const dg = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
-            txt += dg[Math.floor(cs / 10)] + dg[cs % 10];
-        }
         this.say(txt);
     },
     say(txt) {
@@ -1157,7 +1151,7 @@ const RemindPanel = {
             case "min": st.remindMin = Math.max(1, Math.min(120, Number(btn.getAttribute("data-v")) || 1)); break;
             case "test":
                 SPEAK.unlock();
-                SPEAK.finish(32010); // “用时三十二秒零一”试听
+                SPEAK.finish(32010); // “用时三十二秒”试听
                 return;
             default: return;
         }

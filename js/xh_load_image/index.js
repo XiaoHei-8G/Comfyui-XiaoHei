@@ -18,7 +18,7 @@ import {
   injectCSS, buildRoot, hideNativeImageCombo, openImageDropdown,
   renderChips, renderGlobalControls,
 } from "./ui.mjs";
-import { pickAndUploadFile, installLoaderPaste, uploadImageToInput, setSelectedImage, updateNativePreview, previewMatches, schedulePreviewRepair, splitFilenameSubfolder, splitTypeAnnotation } from "./api.mjs";
+import { pickAndUploadFile, installLoaderPaste, uploadImageToInput, setSelectedImage, updateNativePreview, previewMatches, schedulePreviewRepair, splitFilenameSubfolder, splitTypeAnnotation, ensureRealDims, realDimsOf } from "./api.mjs";
 import { buildModePanel, previewResize } from "./resize_modes.mjs";
 import { isFolderCopy, folderCopyLabel, folderContext, folderCounter, stepFolder, buildFoldersSection, primeFolderListing } from "./folders.mjs";
 import { openNodeSettings, closeNodeSettingsPanel, nodeSettingsOpenFor } from "../shared/node_settings.mjs";
@@ -129,8 +129,11 @@ function roundRectPathLi(ctx, x, y, w, h, r) {
 // What the painter should show: dual cards (image loaded) or a message.
 function getCardInfo(node) {
   const img = node.imgs?.[0];
-  const W = img?.naturalWidth || 0;
-  const H = img?.naturalHeight || 0;
+  // 真实像素尺寸（后端读文件头）优先于预览图的 naturalWidth：node.imgs 可能是
+  // 长边被压到 1024 的缩略图，直接读它会把 2048×1152 报成 1024×576。
+  const real = realDimsOf(node);
+  const W = real?.w || img?.naturalWidth || 0;
+  const H = real?.h || img?.naturalHeight || 0;
   if (!W || !H) return { mode: "msg", text: t().pickHint };
   const state = readState(node);
   const { w: outW, h: outH } = previewResize(W, H, state);
@@ -300,7 +303,8 @@ function renderLoadPreviewCanvas(node) {
       ctx.fillStyle = "#9a9a9a";
       ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(`${im.naturalWidth} × ${im.naturalHeight}`, cssW / 2, cssH - DIMS_H / 2);
+      const shown = realDimsOf(node) || { w: im.naturalWidth, h: im.naturalHeight };
+      ctx.fillText(`${shown.w} × ${shown.h}`, cssW / 2, cssH - DIMS_H / 2);
     }
   }
 }
@@ -342,6 +346,8 @@ function updateLoadPreview(node) {
 // canvas (Nodes 2.0). Toggle the upload hint by image presence, refresh the
 // Nodes 2.0 cards, then request a canvas repaint for the legacy cards.
 function updateInfoBar(node) {
+  // 先确认真实尺寸（缓存命中时是同步空转）：拿到后经 _pixLiOnDims 再回来重画卡片。
+  ensureRealDims(node);
   const hint = node._pixLiRoot?.querySelector('[data-role="hint"]');
   if (hint) {
     // Hide the "or drag here" hint when an image is loaded OR a file is selected.
@@ -393,9 +399,12 @@ function renderUI(node) {
   // Match Image Resize's panel options so the quick-pick rows render one-line
   // (oneLine), Match ratio is crop-only (Pad is its own mode), and the Fit/Crop
   // + Pad previews use the same sizes + live input dims.
-  const live = node.imgs?.[0]?.naturalWidth
-    ? { w: node.imgs[0].naturalWidth, h: node.imgs[0].naturalHeight }
-    : null;
+  const liveReal = realDimsOf(node);
+  const live = liveReal
+    ? { w: liveReal.w, h: liveReal.h }
+    : node.imgs?.[0]?.naturalWidth
+      ? { w: node.imgs[0].naturalWidth, h: node.imgs[0].naturalHeight }
+      : null;
   const panel = buildModePanel(state.mode, node, state, writeState, () => updateInfoBar(node),
     "loadImagePixState",
     { previewMaxW: 134, previewMaxH: 96, cropOnly: true, inputDims: live, oneLine: true });
@@ -866,6 +875,8 @@ function setupLoadImageNode(node) {
   // pending fit, which now keeps a STABLE preview area instead of resizing to
   // the loaded image's aspect (issue #1; onImageReady consumes _pixLiFitPending).
   node._pixLiOnImageLoaded = () => onImageReady();
+  // 后端真尺寸回来后再刷一遍卡片（updateInfoBar 已自带重画）。
+  node._pixLiOnDims = () => updateInfoBar(node);
 
   // 切中英文：下拉占位、尺寸卡片、输出端口名都跟着换。不重建 DOM，
   // 只重刷文字并重绘画布。
@@ -923,6 +934,8 @@ function setupLoadImageNode(node) {
     node._pixLiImgPoll = poll;
   }
   refreshAfterImageReady();
+  // 恢复工作流时图片 widget 已有值：立刻去后端求真尺寸（不等预览图加载）。
+  ensureRealDims(node);
 
   // Wrap imageWidget.callback so we get notified when ComfyUI's native
   // drag-drop on the bottom preview area sets the value. ComfyUI's

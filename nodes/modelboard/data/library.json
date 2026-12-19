@@ -2593,6 +2593,92 @@
      ]
     }
    ]
+  },
+  {
+   "id": "reference",
+   "name": "参考图 / 素材图",
+   "entries": [
+    {
+     "id": "f_bd8fdaa8fc0a",
+     "name": "连衣裙菲菲",
+     "group": "reference",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/dc64dde4c5bf",
+     "code": "",
+     "note": "参考图素材（webp），非模型权重；2026-12-19 新增，无口令",
+     "files": []
+    },
+    {
+     "id": "f_86cf292d56cd",
+     "name": "32规格帅哥",
+     "group": "reference",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/e97e711aa3ad",
+     "code": "",
+     "note": "参考图素材（png），非模型权重；2026-12-19 新增，无口令",
+     "files": []
+    },
+    {
+     "id": "f_c624921f2c4d",
+     "name": "粉色牛皮短裙",
+     "group": "reference",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/4dc0d8556e60",
+     "code": "",
+     "note": "参考图素材（png），非模型权重；2026-12-19 新增，无口令",
+     "files": []
+    },
+    {
+     "id": "f_e4b2306c4b24",
+     "name": "窗前美女",
+     "group": "reference",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/8bd610f28398",
+     "code": "",
+     "note": "参考图素材（png），非模型权重；2026-12-19 新增，无口令",
+     "files": []
+    },
+    {
+     "id": "f_8e6f4903ccdf",
+     "name": "多人旅行照",
+     "group": "reference",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/faa3ef39fb96",
+     "code": "",
+     "note": "参考图素材（webp），非模型权重；2026-12-19 新增，无口令",
+     "files": []
+    },
+    {
+     "id": "f_c4dd6f1e4d54",
+     "name": "抹胸寡妇",
+     "group": "reference",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/a5a22d0e8d71",
+     "code": "",
+     "note": "参考图素材（webp），非模型权重；2026-12-19 新增，无口令",
+     "files": []
+    },
+    {
+     "id": "f_e0a3c8e55de3",
+     "name": "小黑拼图",
+     "group": "reference",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/9b282a1cede7",
+     "code": "",
+     "note": "参考图素材（png），非模型权重；2026-12-19 新增，无口令",
+     "files": []
+    },
+    {
+     "id": "f_bfd6f59f881b",
+     "name": "小黑短袖",
+     "group": "reference",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/8cc7bffbc91d",
+     "code": "",
+     "note": "参考图素材（png），非模型权重；2026-12-19 新增，无口令",
+     "files": []
+    }
+   ]
   }
  ]
 }

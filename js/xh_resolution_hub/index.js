@@ -412,7 +412,7 @@ function makeSelectBox({ act, value, options, title }) {
   return box;
 }
 
-// 官方同款步进行：左右按钮 + 中间值（宽高比是 ‹ › 循环换档，倍数对齐是 − + 逐档）
+// 官方同款步进行：左右按钮 + 中间值（宽高比是 ‹ › 循环换档，倍数对齐是 − + 逐档 +4，点中间展开全部）
 function stepButton(act, dir, tip) {
   const b = h("button", "hub-step");
   b.type = "button";
@@ -442,8 +442,8 @@ function makeStepBox({ act, value, options, title, prevTip, nextTip, clamp }) {
     if (idx < 0 || idx >= options.length - 1) next.disabled = true;
   }
   box.append(prev, valEl, next);
-  if (act === "aspect") {
-    // 中间点一下仍可展开全部官方档（透明原生下拉只盖中间值区域，不挡左右箭头）
+  if (act === "aspect" || act === "multiple") {
+    // 中间点一下仍可展开全部官方档（倍数对齐 31 档也走这里；透明原生下拉只盖中间值区域，不挡左右箭头）
     const sel = document.createElement("select");
     sel.className = "hub-select";
     sel.dataset.act = act;
@@ -745,7 +745,7 @@ function buildRatio(node, st, body) {
   fMP.append(h("span", "hub-flabel", t("mp")), mpBox);
   body.appendChild(fMP);
 
-  // 倍数对齐（官方同款 − 值 + 步进：8 ↔ 16 ↔ 32 ↔ 64 ↔ 128）
+  // 倍数对齐（官方同款 − 值 + 步进：8 ~ 128、步进 4，共 31 档）
   const fMult = h("div", "hub-field");
   fMult.append(
     h("span", "hub-flabel", t("multiple")),
