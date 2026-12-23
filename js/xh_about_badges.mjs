@@ -36,6 +36,11 @@ export const SH = Object.freeze({
     MSG_BLUE:    "#17A4D3",
     DARK_TEXT:   "#181717",
     WHITE_TEXT:  "#FFFFFF",
+    //  2026-12-23 用户要求：右边 msg 各用各家品牌色，不再统一 MSG_BLUE。
+    QUARK_BLUE:  "#0D53FF",   // 夸克官方主色（夸克网盘 logo 主色调）
+    BILI_PINK:   "#FB7299",   // B 站品牌粉
+    QQ_BLUE:     "#12B7F5",   // QQ 品牌蓝
+    WECHAT_GREEN:"#07C160",   // 微信品牌绿
 });
 
 /** 四枚标准品牌图形：Simple Icons CC0（QQ 企鹅 / B站小电视 / 微信双气泡 / GitHub 猫）。
@@ -47,7 +52,7 @@ const BRAND = Object.freeze({
     wechat:   { file: "wechat.svg",   color: "#07C160" },
     //  2026-12-19 夸克网盘徽章：没有夸克商标 SVG，借用家族 Lucide 云下载图标（ISC），
     //    上色用徽章已有的蓝色 SH.MSG_BLUE，不自造色值。
-    quark:    { file: "../xh_icons/svg/cloud-download.svg", color: SH.MSG_BLUE },
+    quark:    { file: "../xh_icons/svg/cloud-download.svg", color: SH.QUARK_BLUE },
 });
 
 export const QR_URL = _asset("wechat-qr.png");
@@ -385,7 +390,7 @@ export function renderBadgeRow(host, opts = {}) {
     //    不是夸克网盘插件；下最新日期的那个压缩包。
     host.appendChild(_shield(C.quarkLabel, C.quarkMsg, {
         logo: "quark", labelBg: SH.LABEL_LIGHT, labelFg: SH.DARK_TEXT,
-        msgBg: SH.MSG_BLUE, link: quark,
+        msgBg: SH.QUARK_BLUE, link: quark,
         title: C.quarkTitle,
         tip: C.quarkTip,
     }));
@@ -393,7 +398,7 @@ export function renderBadgeRow(host, opts = {}) {
     // ④ 哔哩哔哩：标准小电视 + 家族名，跳 B 站主页
     host.appendChild(_shield(C.biliLabel, C.biliMsg, {
         logo: "bilibili", labelBg: SH.LABEL_LIGHT, labelFg: SH.DARK_TEXT,
-        msgBg: SH.MSG_BLUE, link: bili,
+        msgBg: SH.BILI_PINK, link: bili,
         title: en ? "Open Bilibili homepage" : "打开 B 站主页",
         tip: `XiaoHei · ${en ? "Bilibili homepage" : "B 站主页"}\n${bili}`,
     }));
@@ -402,7 +407,7 @@ export function renderBadgeRow(host, opts = {}) {
     //    措辞按用户 2026-11-11「委婉软一些」定，不写「加群」这种命令口吻。
     host.appendChild(_shield(C.qqLabel, C.qqMsg, {
         logo: "qq", labelBg: SH.LABEL_LIGHT, labelFg: SH.DARK_TEXT,
-        msgBg: SH.MSG_BLUE, link: opus,
+        msgBg: SH.QQ_BLUE, link: opus,
         title: C.qqTitle,
         tip: C.qqTip(opus),
     }));
@@ -410,7 +415,7 @@ export function renderBadgeRow(host, opts = {}) {
     // ⑥ 微信：标准双气泡。参考 prompt-assistant 写「交流反馈」，不写「扫码」。
     host.appendChild(_shield(C.wechatLabel, C.wechatMsg, {
         logo: "wechat", labelBg: SH.LABEL_LIGHT, labelFg: SH.DARK_TEXT,
-        msgBg: SH.MSG_BLUE, qr: showQr, qrDir: qrDir,
+        msgBg: SH.WECHAT_GREEN, qr: showQr, qrDir: qrDir,
         title: showQr ? C.wechatTitle : (en ? "Feedback · QR code below" : "交流反馈 · 二维码就在下面"),
         tip: C.wechatTip,
     }));

@@ -132,6 +132,25 @@ const SP_EN = {
   "接线音效音量": "Connection Sound Volume",
   "接上连线时那声「滋啦」的音量（%）。0 = 静音。音效由浏览器实时合成，不需要任何音频文件，也不占体积。":
     "Volume (%) of the connection sound. 0 = muted. Sounds are synthesized in the browser in real time — no audio files needed.",
+  // ---- 显存监控（2026-12-20）----
+  "显存监控": "VRAM / RAM Monitor",
+  "显存 / 内存常显": "VRAM / RAM Monitor",
+  "显示位置": "Display Position",
+  "详情卡 · 五联读数": "Details · Five Readings",
+  "顺带显示内存": "Also Show RAM",
+  "顶栏显示项": "Top Bar Items",
+  "顶栏数字显示百分比": "Top Bar Number as Percentage",
+  "虚拟内存": "Virtual Memory",
+  "跑图时高亮 · 吃紧提示": "Highlight While Running · Warning",
+  "顶栏胶囊": "Top Bar Pill",
+  "顶栏液位横条": "Top Bar Liquid Bar",
+  "顶栏 HUD 叠加条": "Top Bar HUD Overlay",
+  "画布左下角浮层": "Canvas Bottom-Left Overlay",
+  "画布左上角浮层": "Canvas Top-Left Overlay",
+  "关闭": "Off",
+  "内存": "RAM",
+  "显存": "VRAM",
+  "温度": "Temp",
 };
 function spTr(zh) {
   if (spLang() !== "en") return zh;
@@ -145,6 +164,7 @@ try {
 function spDefDesc(def) {
   const raw = (def && def.description) || "";
   if (spLang() !== "en") return raw;
+  if (def && def.descriptionEn) return def.descriptionEn;
   const suf = "（只藏按钮，功能和快捷键照常）";
   if (raw.endsWith(suf)) {
     const base = raw.slice(0, -suf.length);
@@ -751,6 +771,34 @@ function genCtrl(def, cur) {
     sel.onchange = () => applySetting(def, sel.value);
     return sel;
   }
+  if (def.type === "chips" && Array.isArray(def.options)) {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;";
+    const curArr = (Array.isArray(cur) ? cur : String(cur == null ? "" : cur).split(",")).map((s) => String(s).trim()).filter(Boolean);
+    const pick = new Set(curArr);
+    const lab = (o) => (def.optionLabels && def.optionLabels[o]) || o;
+    def.options.forEach((o) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = spTr(lab(o));
+      const paint = () => {
+        const on = pick.has(o);
+        b.style.cssText = "height:26px;padding:0 10px;border-radius:999px;cursor:pointer;font-size:12px;font-family:inherit;" +
+          "border:1px solid " + (on ? C.PRIMARY : C.BORDER) + ";" +
+          "background:" + (on ? "color-mix(in srgb, " + C.PRIMARY + " 16%, transparent)" : "transparent") + ";" +
+          "color:" + (on ? C.TEXT : C.SUB) + ";";
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      };
+      paint();
+      b.onclick = () => {
+        if (pick.has(o)) pick.delete(o); else pick.add(o);
+        paint();
+        applySetting(def, def.options.filter((k) => pick.has(k)).join(","));
+      };
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
   if (def.type === "slider" && def.attrs) {
     const wrap = document.createElement("div");
     wrap.style.cssText = "display:inline-flex;align-items:center;gap:8px;";
@@ -803,6 +851,32 @@ function genCtrl(def, cur) {
 const _xhPaletteIco = (name, size) =>
   (typeof window !== "undefined" && typeof window.XH_iconHTML === "function")
     ? window.XH_iconHTML(name, { size: size || 14, color: "current" }) : "";
+
+function renderPaletteScopeRow(C, T) {
+  const cur = (typeof T.paletteScope === "function") ? T.paletteScope() : "xh";
+  const btn = (val, label, isOn, tip) =>
+    '<button type="button" class="xh-sp-pal-scope-cell" data-pal-scope="' + val + '" data-xh-icon-done="1"' +
+    ' title="' + tip + '"' +
+    ' style="flex:0 1 auto;height:24px;padding:0 10px;border-radius:6px;cursor:pointer;' +
+    'font-size:11px;font-family:inherit;white-space:nowrap;' +
+    'color:' + (isOn ? C.TEXT : C.SUB) + ';' +
+    'border:1.5px solid ' + (isOn ? C.PRIMARY : C.BORDER) + ';' +
+    'background:' + (isOn ? 'color-mix(in srgb,' + C.PRIMARY + ' 22%,transparent)' : 'transparent') + ';">' +
+    label + '</button>';
+  const tXh = spT("仅 XiaoHei 节点", "XiaoHei nodes only");
+  const tAll = spT("含官方节点", "Include official nodes");
+  const tipXh = spT("默认：配色方案只作用于 XiaoHei 节点，官方节点保持原样", "Default: the color scheme applies to XiaoHei nodes only; official nodes stay unchanged");
+  const tipAll = spT("开启后官方节点标题栏与底色也跟随当前配色方案（纯界面层，不改节点自带颜色、不写进工作流；关掉立刻还原）", "Official nodes also follow the current color scheme (title bar and base; pure UI layer, node colors untouched, not saved into workflows; turning off restores immediately)");
+  const note = cur === "all"
+    ? spT("官方节点已跟随配色 · 关掉即还原官方原色", "Official nodes follow the palette; turn off to restore their own colors")
+    : spT("只换 XiaoHei 节点；官方节点保持自家颜色", "XiaoHei nodes only; official nodes keep their own colors");
+  return '  <div style="display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap;">' +
+    '    <span style="font-size:12px;color:' + C.TEXT + ';flex:0 0 auto;">' + spT("配色范围", "Color Scope") + '</span>' +
+    btn("xh", tXh, cur !== "all", tipXh) +
+    btn("all", tAll, cur === "all", tipAll) +
+    '    <span style="font-size:10.5px;line-height:15px;color:' + C.SUB + ';flex:1 1 130px;min-width:0;">' + note + '</span>' +
+    '  </div>';
+}
 
 function renderPaletteBlock(C) {
   const T = (typeof window !== "undefined") ? window.XH_THEME : null;
@@ -895,6 +969,8 @@ function renderPaletteBlock(C) {
     '    <span style="margin-left:auto;font-weight:400;font-size:11px;color:' + C.SUB + ';">' + spT("选一个，全家族一起变", "Pick one — applies to the whole family") + '</span>' +
     '  </div>' +
     '  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:7px;">' + cells + '</div>' +
+    //  2026-12-20 配色范围：仅 XiaoHei 节点 / 含官方节点（纯 CSS 属性，规则在 xh_ui_kit.js）
+    renderPaletteScopeRow(C, T) +
     //  2026-12-14 质感行（与色相正交）：色相管「什么色」，质感管「怎么上色」。
     //    ⛔ 不并入色卡 —— 否则会把「光泽」当成一种颜色。
     //    两格本身就是微缩样品，用当前预设色渲染，点一下整包立刻生效，无需重画节点。
@@ -1274,6 +1350,13 @@ function bindPaletteBlock() {
       renderBody();
     };
   });
+  //  2026-12-20 配色范围格：切纯 CSS 作用域，重渲染只为刷选中框与说明。
+  body.querySelectorAll(".xh-sp-pal-scope-cell").forEach((btn) => {
+    btn.onclick = () => {
+      const sc = btn.getAttribute("data-pal-scope") === "all" ? "all" : "xh";
+      if (typeof T.setPaletteScope === "function") { T.setPaletteScope(sc); renderBody(); }
+    };
+  });
   const applyBtn = body.querySelector("#xh-sp-custom-apply");
   if (applyBtn) {
     applyBtn.onclick = () => {
@@ -1346,6 +1429,7 @@ function renderBody() {
     "顶栏按钮": "sliders-horizontal",
     "图案与文字": "type",
     "连线": "workflow",
+    "显存监控": "活动",
   };
   const xhGroupIco = (grp) => {
     const name = XH_GROUP_ICONS[grp] || "settings";

@@ -1326,6 +1326,18 @@
      "files": [
       "diffusion_models/H3/viggle_remake_swap_pruned_int8_convrot.safetensors"
      ]
+    },
+    {
+     "id": "f_b6b2166673f5",
+     "name": "Crash_Zoom_MinimaxH3_v1",
+     "group": "h3",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/2f37b8a8f97c",
+     "code": "/~bbeb3d8oON~:/",
+     "note": "MiniMax-H3 镜头类 LoRA（Crash Zoom 急推/变焦镜头效果），口令 /~bbeb3d8oON~:/；2026-12-21 用户指定为 H3 镜头 LoRA、放 loras/",
+     "files": [
+      "loras/Crash_Zoom_MinimaxH3_v1.safetensors"
+     ]
     }
    ]
   },

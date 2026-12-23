@@ -2,15 +2,37 @@
 
 [🇬🇧 English](README_EN.md) · [🇨🇳 中文]
 
-> ComfyUI 实用节点集合：**141 个节点 · 36 个音效**，主打低显存友好 + 工作流提效。
+> ComfyUI 实用节点集合：**137 个节点 · 36 个音效**，主打低显存友好 + 工作流提效。
 
-![版本](https://img.shields.io/badge/version-1.0.3-blue) ![节点数](https://img.shields.io/badge/nodes-141-green) ![协议](https://img.shields.io/badge/license-MIT-yellow)
+![版本](https://img.shields.io/badge/version-1.0.15-blue) ![节点数](https://img.shields.io/badge/nodes-137-green) ![协议](https://img.shields.io/badge/license-MIT-yellow)
+
+## 效果预览（真机实拍）
+
+**节点画布 · 提示词表 / 分辨率 / 标签提示词 / 分段表 / 提示词堆叠**
+
+![节点画布](docs/images/hero.png)
+
+**16 款风格质感 · 全息镭射 / 蒸汽波 / 酸性设计 / 魔法少女 / 8-bit 像素 / 流体极光 / 机甲 HUD…… 节点配色与主题配色均可换**
+
+![风格质感](docs/images/themes.png)
+
+**连线流动动画 · 文字「关注小黑不迷路」/ 吃豆人 / 贪吃蛇 / 虚线流动等 8 款**
+
+![连线流动动画](docs/images/links.png)
+
+**显存 / 内存监控 · 顶栏叠加条 / 画布左上角 / 画布左下角，同一份实时数据即时切换**
+
+![显存内存监控三种位置](docs/images/monitor-positions.png)
+
+**详情卡 · 显存 / 内存 / CPU / 温度 / 磁盘读写 60 秒曲线**
+
+![监控详情卡](docs/images/hud-monitor.png)
 
 ## 安装
 
 **方式一 · Manager 一键装（推荐）**
 在 ComfyUI Manager 搜索以下任一关键词即可安装：
-`小黑` · `Comfyui-XiaoHei` · `工具箱` · `低显存` · `141`
+`小黑` · `Comfyui-XiaoHei` · `工具箱` · `低显存` · `137`
 
 **方式二 · 手动**
 ```bash
@@ -36,10 +58,10 @@ git clone https://github.com/XiaoHei-8G/Comfyui-XiaoHei.git
 |---|---|---|
 | 视频 / 图像 | 合成 · 对比 · 加载 · 缩放 · 上色 | 视频合成、视频对比、SAM3 稳像、图像缩放 |
 | 模型 / 采样 | LoRA 堆栈 · 滑块 · 表达式 | LoRA 堆栈、滑块、表达式求值 |
-| 工具 / 流程 | 循环 · 键值存储 · 提示词链 | 循环开始/结束、键值存取、提示词栈 |
+| 工具 / 流程 | 循环 · 提示词链 · 填空 | 循环开始/结束、提示词栈、提示词填空 |
 | 相机 / 姿态 | 机位 · 角度 · 多人锁定 | 相机角度、LTX 锁脸 |
 | 音频 | 音效播放 · 语音合成 | 声音播放（soundboard） |
-| 提示词 | 角色卡 · 分段计划 · 翻译 | 角色卡、提示词栈、标签提示词 |
+| 提示词 | 角色设定表 · 分段计划 · 翻译 | 角色设定表、提示词栈、标签提示词 |
 | H3 / 适配 | MiniMax-H3 / LTX 适配 | H3LTX 适配器 |
 | 工具扩展 | 遮罩 · 数值 · 采样器 | 万能遮罩、数值转换、实心遮罩 |
 
@@ -47,7 +69,7 @@ git clone https://github.com/XiaoHei-8G/Comfyui-XiaoHei.git
 
 ```
 Comfyui-XiaoHei/
-├── nodes/      # 34 个功能模块（141 节点）
+├── nodes/      # 37 个功能模块（137 节点）
 ├── js/         # 前端（含 36 个音效 sounds/）
 ├── docs/       # 详细文档（节点清单 / 万能遮罩详解 / 安装依赖）
 ├── __init__.py

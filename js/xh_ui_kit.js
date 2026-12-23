@@ -10763,6 +10763,22 @@ html .lg-node :is([data-part="widget-number-row"], [role="spinbutton"], [data-pa
   }
 }
 
+/* ══ 2026-12-20 配色方案 · 作用到官方节点 ══
+   用户反馈：小黑设置里的配色方案只能变家族节点，官方节点不跟；右键「节点外观」却可以单独改。
+   开关：小黑设置 → 配色方案 → 配色范围 = 含官方节点（html[data-xh-pal-scope="all"]，默认关）。
+   做法：纯 CSS 层覆盖官方节点标题栏/节点体底色，不碰 node.color / bgcolor（工作流零改动）；
+   关掉属性立即回官方原色。底色/字色全部走当前预设变量，切配色/明暗自动跟随。 */
+html[data-xh-pal-scope="all"] body .lg-node:not([data-xh-family="1"]) .bg-node-header {
+  background-color: var(--xh-rest, #0D3527) !important;
+}
+html[data-xh-pal-scope="all"] body .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header,
+html[data-xh-pal-scope="all"] body .lg-node:not([data-xh-family="1"]) .bg-node-header .lg-node-header * {
+  color: var(--xh-title-fg, #ffffff) !important;
+}
+html[data-xh-pal-scope="all"] body .lg-node:not([data-xh-family="1"]) .bg-node-header > .bg-node {
+  background-color: color-mix(in srgb, var(--xh-rest, #0D3527) 8%, var(--background, #171718)) !important;
+}
+
 `;
 
 function installXHFamilyTitleStyle() {

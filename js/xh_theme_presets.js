@@ -47,6 +47,9 @@
   //  2026-12-19 全部节点颜色（仅在质感范围=all 时生效）：默认关 = 官方节点优先保留自身标题色(node.color)；
   //    on ⇒ html[data-xh-tex-unify="1"]，全部节点统一用主题主色（一色皮肤）。
   var LS_UNIFY = "XH.Theme.texUnify";
+  //  2026-12-20 配色范围（用户：主设置里的配色方案作用不到官方节点）："xh" 仅 XiaoHei 节点（默认）｜"all" 官方节点也跟随当前配色。
+  //    on ⇒ html[data-xh-pal-scope="all"]，由 xh_ui_kit.js 的 XH_TITLE_CSS 用纯 CSS 接管官方节点标题栏与底色（不写 node.color，存档零改动）。
+  var LS_PAL_SCOPE = "XH.Theme.paletteScope";
   //  色相行为分档（与面板图例、tooltip、状态行共用这一份真源）：
   //    follow 跟随配色｜half 半跟随（节点体跟色，标题/按钮签名色）｜fixed 固定签名色
   var TEX_COLOR_MODE = {
@@ -280,8 +283,11 @@
   function readUnify() {
     try { return localStorage.getItem(LS_UNIFY) === "1"; } catch (e) { return false; }
   }
+  function readPalScope() {
+    try { return localStorage.getItem(LS_PAL_SCOPE) === "all" ? "all" : "xh"; } catch (e) { return "xh"; }
+  }
 
-  var state = { id: "pine", light: false, colors: null, gloss: true, texture: "gloss", glossScope: "xh", tint: false, unify: false };
+  var state = { id: "pine", light: false, colors: null, gloss: true, texture: "gloss", glossScope: "xh", tint: false, unify: false, palScope: "xh" };
 
   // 写出当前生效的一整组 CSS 变量（变量名一律不动）
   function apply() {
@@ -292,6 +298,7 @@
     var glossScope = readGlossScope();
     var tint = readTint();
     var unify = readUnify();
+    var palScope = readPalScope();
     var p = getPreset(id);
     var s = light ? p.light : p.dark;
     var onMain = pickOn(s.main);
@@ -343,6 +350,9 @@
       else de.removeAttribute("data-xh-tex-acc");
       if (unify) de.setAttribute("data-xh-tex-unify", "1");
       else de.removeAttribute("data-xh-tex-unify");
+      // 2026-12-20 配色作用范围：all = 官方节点也用当前配色（纯 CSS，不改工作流）
+      if (palScope === "all") de.setAttribute("data-xh-pal-scope", "all");
+      else de.removeAttribute("data-xh-pal-scope");
     } catch (e) {}
 
     state = {
@@ -353,6 +363,7 @@
       glossScope: glossScope,
       tint: tint,
       unify: unify,
+      palScope: palScope,
       colors: {
         main: s.main, title: s.title, light: s.light, deep: s.deep,
         onMain: onMain,
@@ -416,6 +427,13 @@
     return true;
   }
 
+  /** 2026-12-20：配色范围（"xh" 仅 XiaoHei 节点 / "all" 官方节点也跟随当前配色）。纯 CSS 属性切换。 */
+  function setPaletteScope(scope) {
+    try { localStorage.setItem(LS_PAL_SCOPE, scope === "all" ? "all" : "xh"); } catch (e) {}
+    apply();
+    return true;
+  }
+
   var API = {
     PRESETS: PRESETS,
     EVT: EVT,
@@ -427,6 +445,9 @@
     LS_TEX_UNIFY: LS_UNIFY,
     setTexUnify: setTexUnify,
     texUnify: function () { return readUnify(); },
+    LS_PAL_SCOPE: LS_PAL_SCOPE,
+    setPaletteScope: setPaletteScope,
+    paletteScope: function () { return readPalScope(); },
     TINTABLE: TINTABLE,
     TEX_COLOR_MODE: TEX_COLOR_MODE,
     apply: apply,

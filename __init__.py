@@ -735,15 +735,6 @@ except Exception as _e:
     _M_SLD = _D_SLD = {}
 
 try:
-    from .nodes.setget import (
-        NODE_CLASS_MAPPINGS as _M_SG,
-        NODE_DISPLAY_NAME_MAPPINGS as _D_SG,
-    )
-except Exception as _e:
-    _fail("setget", "多路 Set/Get", [], _e)
-    _M_SG = _D_SG = {}
-
-try:
     from .nodes.xh_utils import (
         NODE_CLASS_MAPPINGS as _M_UTIL,
         NODE_DISPLAY_NAME_MAPPINGS as _D_UTIL,
@@ -1091,7 +1082,6 @@ _PARTS = tuple(
         ("audiosep", _M_AUD, _D_AUD),
         ("lorastack", _M_LRS, _D_LRS),
         ("slider", _M_SLD, _D_SLD),
-        ("setget", _M_SG, _D_SG),
         ("xh_utils", _M_UTIL, _D_UTIL),
         ("soundboard", _M_SND, _D_SND),
         ("storyboard", _M_SB, _D_SB),
@@ -1217,37 +1207,27 @@ _CATEGORY_GROUPS = {
     "XiaoHei/图像/绘画手绘": (
         "XHPaint",
         "XHSketch",
-        "XH_WN_Speedpaint",
     ),
-    # ── 图像 · 分辨率与尺寸（分辨率 小黑 + 尺寸建议；旧 4 个已并入总管并删除） ──
+    # ── 图像 · 分辨率与尺寸（仅分辨率总管；旧 4 个与尺寸建议已并入总管并删除） ──
     "XiaoHei/图像/分辨率与尺寸": (
         "XH_ResolutionHub",
-        "XH_WN_ResolutionSuggest",
     ),
     # ── 图像 · 尺寸缩放裁切 ──
     "XiaoHei/图像/尺寸缩放裁切": (
         "XHImageMaskScale",
         "XHImageResizeV2",
         "XHImageScaleByAspectRatio",
-        "XH_WN_ResizeMegapixels",
-        "XH_WN_ZoomCrop",
     ),
     # ── 图像 · 局部重绘与改图 ──
     "XiaoHei/图像/局部重绘与改图": (
         "XHInpaintCrop",
         "XHInpaintStitch",
         "XHQwen21Cut",
-        "XH_QwenEditAlignComposite",
-        "XH_QwenEditDiffMask",
-        "XH_QwenEditMeasureShift",
-        "XH_WN_QwenEditMask",
     ),
     # ── 图像 · 遮罩与抠图 ──
     "XiaoHei/图像/遮罩与抠图": (
         "XHBackgroundRemove",
         "XHSmartFaceMask",
-        "XH_WN_PaintMask",
-        "XH_WepeNerdLoadLoraMasked",
     ),
     # ── 图像 · 调色修复上色 ──
     "XiaoHei/图像/调色修复上色": (
@@ -1272,6 +1252,7 @@ _CATEGORY_GROUPS = {
     ),
     # ── 图像 · 排版宫格 ──
     "XiaoHei/图像/排版宫格": (
+        "XiaoHeiCharacterSheet",
         "XHRefSheetBuilder",
         "XHStoryboardGrid",
         "XHStoryboardPanelCrop",
@@ -1296,15 +1277,12 @@ _CATEGORY_GROUPS = {
     "XiaoHei/视频/视频加载与保存": (
         "XHComposeVideo",
         "XHLoadVideo",
-        "XH_WN_LoadVideo",
         "XH_WN_SaveVideo",
     ),
     # ── 视频 · 帧与切片 ──
     "XiaoHei/视频/帧与切片": (
         "XHFrameAlign",
         "XHVideoTimeline",
-        "XH_WN_FrameNumberSelector",
-        "XH_WN_FrameSlicer",
     ),
     # ── 视频 · 帧传播与改帧 ──
     "XiaoHei/视频/帧传播与改帧": (
@@ -1372,7 +1350,6 @@ _CATEGORY_GROUPS = {
         "XHSwitch",
         "XHTimer",
         "XH_WN_SigmaCurve",
-        "XH_WN_Slider",
     ),
     # ── 逻辑与数值 · 循环 ──
     "XiaoHei/逻辑与数值/循环": (
@@ -1381,13 +1358,6 @@ _CATEGORY_GROUPS = {
         "XHLoopIteration",
         "XHLoopProgress",
         "XHLoopResult",
-    ),
-    # ── 逻辑与数值 · 存取（原 SetGet） ──
-    "XiaoHei/逻辑与数值/存取": (
-        "XHGet",
-        "XHMultiGet",
-        "XHMultiSet",
-        "XHSet",
     ),
     # ── 逻辑与数值 · 滑块（原 Control） ──
     "XiaoHei/逻辑与数值/滑块": (
@@ -2490,6 +2460,19 @@ try:
     _xh_modelboard_api.register()
 except Exception as _e:                                      # noqa: BLE001
     print(f"[XiaoHei]  /xh_mb 模型管理器路由注册失败：{_e}")
+
+# ---------------------------------------------------------------------------
+#  显存 / 内存监控（2026-12-20）：只注册只读 HTTP 路由（/xh/sysmon/stats），
+#    · 不注册任何节点 ⇒ 画布上不占位置；UI 是顶栏小胶囊 / 画布左下角浮层
+#      + 点开的详情卡，全在 js/xh_sysmon/（纯前端）。
+#    · 取数口径见 nodes/sysmon/api.py 文件头（官方 system_stats + Crystools +
+#      Pixaroma Monitor 的 nvidia-smi 后台缓存，三处借鉴，不自己发明）。
+# ---------------------------------------------------------------------------
+try:
+    from .nodes.sysmon import api as _xh_sysmon_api  # noqa: F401
+    _xh_sysmon_api.register()
+except Exception as _e:                                      # noqa: BLE001
+    print(f"[XiaoHei]  /xh/sysmon 显存监控路由注册失败：{_e}")
 
 __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]
 

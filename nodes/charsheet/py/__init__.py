@@ -2,7 +2,7 @@
 
 底层 100% 复用 py/h3lib/ 的编译逻辑，本文件只做小黑壳装配：
   · 节点注册名改为独创的 "XiaoHeiCharacterSheet"（避免与上游同名包冲突/互相覆盖；前端 JS 的 IMAGE_NODE_TYPE 已同步改为此名）
-  · 显示名改为「小黑·全能角色设定表」，菜单分类归入「小黑家族」
+  · 显示名改为「小黑·全能角色设定表」，菜单分类归入「XiaoHei/图像/排版宫格」
   · 预览路由改为独立路径 /xiaohei/character_sheet/minimax_image/preview（上游包占用原路径，避免互相抢占）
 美术素材（mannequin-atlas.png 等）已随包复制到 js/assets/ 与 py/web/assets/，
 用户后续可直接替换为自有图。
@@ -34,7 +34,7 @@ DEFAULT_MODEL_FORMAT = MODEL_FORMATS[0]
 
 
 class XiaoHeiCharacterSheet(_H3Node):
-    CATEGORY = "小黑家族"
+    CATEGORY = "XiaoHei/图像/排版宫格"
     DESCRIPTION = (
         'Character design sheet compiler. Pick the downstream model format and the '
         'prompt is written in that model\'s own dialect. '

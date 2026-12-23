@@ -2,15 +2,37 @@
 
 [🇨🇳 中文](README.md) · [🇬🇧 English]
 
-> A practical ComfyUI node collection: **141 nodes · 36 sound effects**, built for low-VRAM friendliness and faster workflows.
+> A practical ComfyUI node collection: **137 nodes · 36 sound effects**, built for low-VRAM friendliness and faster workflows.
 
-![version](https://img.shields.io/badge/version-1.0.3-blue) ![nodes](https://img.shields.io/badge/nodes-141-green) ![license](https://img.shields.io/badge/license-MIT-yellow)
+![version](https://img.shields.io/badge/version-1.0.15-blue) ![nodes](https://img.shields.io/badge/nodes-137-green) ![license](https://img.shields.io/badge/license-MIT-yellow)
+
+## Gallery (real in-app captures)
+
+**Node canvas · Prompt Selector / Resolution Hub / Tag Prompt / Segment Table / Prompt Stack**
+
+![Node canvas](docs/images/hero.png)
+
+**16 visual styles · Holographic / Vaporwave / Acid / Magical Girl / 8-bit Pixel / Aurora / Mecha HUD… for both nodes and theme**
+
+![Visual styles](docs/images/themes.png)
+
+**Animated link flows · Custom text / Pac-Man / Snake / Dashed flow and more**
+
+![Animated links](docs/images/links.png)
+
+**VRAM / RAM monitor · Top bar / Canvas top-left / Canvas bottom-left, instant switch on live data**
+
+![Monitor positions](docs/images/monitor-positions.png)
+
+**Detail card · VRAM / RAM / CPU / Temp / 60s disk I/O curve**
+
+![Monitor detail card](docs/images/hud-monitor.png)
 
 ## Install
 
 **Option A · ComfyUI Manager (recommended)**
 Search any of these in ComfyUI Manager to install:
-`小黑` · `Comfyui-XiaoHei` · `工具箱` · `低显存` · `141`
+`小黑` · `Comfyui-XiaoHei` · `工具箱` · `低显存` · `137`
 
 **Option B · Manual**
 ```bash
@@ -27,10 +49,10 @@ Dependencies (opencv-python / scenedetect / rotary-embedding-torch / imageio-ffm
 |---|---|---|
 | Video / Image | Compose · Compare · Load · Resize · Colorize | Video Combine, Video Compare, SAM3 Stabilizer, Image Resize |
 | Model / Sampling | LoRA stack · Slider · Expression | LoRA Stack, Slider, Math Expression |
-| Tools / Flow | Loop · Key-Value store · Prompt chain | Loop Start/End, Key-Value store, Prompt Stack |
+| Tools / Flow | Loop · Prompt chain · Fill | Loop Start/End, Prompt Stack, Prompt Fill |
 | Camera / Pose | Angle · Orientation · Multi-person lock | Camera Angle, LTX Face Lock |
 | Audio | Sound playback · TTS | Soundboard |
-| Prompt | Character card · Segment plan · Translate | Character Card, Prompt Stack, Tag Prompt |
+| Prompt | Character sheet · Segment plan · Translate | Character Sheet, Prompt Stack, Tag Prompt |
 | H3 / Adapter | MiniMax-H3 / LTX adapter | H3LTX Adapter |
 | Utils | Mask · Number · Sampler | Smart Face Mask, Number Convert, Solid Mask |
 
@@ -38,7 +60,7 @@ Dependencies (opencv-python / scenedetect / rotary-embedding-torch / imageio-ffm
 
 ```
 Comfyui-XiaoHei/
-├── nodes/      # 34 feature modules (141 nodes)
+├── nodes/      # 37 feature modules (137 nodes)
 ├── js/         # Frontend (incl. 36 sound effects in sounds/)
 ├── docs/       # Detailed docs (node list / mask guide / install)
 ├── __init__.py
