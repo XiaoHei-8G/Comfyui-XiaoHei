@@ -4,7 +4,7 @@
 
 > A practical ComfyUI node collection: **137 nodes · 36 sound effects**, built for low-VRAM friendliness and faster workflows.
 
-![version](https://img.shields.io/badge/version-1.0.15-blue) ![nodes](https://img.shields.io/badge/nodes-137-green) ![license](https://img.shields.io/badge/license-MIT-yellow)
+![version](https://img.shields.io/badge/version-1.0.16-blue) ![nodes](https://img.shields.io/badge/nodes-137-green) ![license](https://img.shields.io/badge/license-MIT-yellow)
 
 ## Gallery (real in-app captures)
 

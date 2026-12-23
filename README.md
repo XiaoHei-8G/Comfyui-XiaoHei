@@ -4,7 +4,7 @@
 
 > ComfyUI 实用节点集合：**137 个节点 · 36 个音效**，主打低显存友好 + 工作流提效。
 
-![版本](https://img.shields.io/badge/version-1.0.15-blue) ![节点数](https://img.shields.io/badge/nodes-137-green) ![协议](https://img.shields.io/badge/license-MIT-yellow)
+![版本](https://img.shields.io/badge/version-1.0.16-blue) ![节点数](https://img.shields.io/badge/nodes-137-green) ![协议](https://img.shields.io/badge/license-MIT-yellow)
 
 ## 效果预览（真机实拍）
 
