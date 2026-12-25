@@ -161,10 +161,9 @@ export function openSettingsPanel(node, onChange) {
   const body = el("div", "pix-npick-pbody");
 
   // ── the buttons ──
-  const wrap = section(body, "The buttons",
-    "The numbers this node offers. Separate them however you like: commas, " +
-    "spaces or new lines all work. Decimals are fine. They are sorted for you, " +
-    "and up to 12 fit on the row.");
+  const wrap = section(body, "按钮上的数字",
+    "这个节点提供的数字。用逗号、空格或换行分隔都行，也支持小数；" +
+    "会自动排序去重，一行最多放 12 个。");
 
   const input = el("input", "pix-npick-in");
   input.type = "text";
@@ -213,8 +212,8 @@ export function openSettingsPanel(node, onChange) {
   apply(input.value, { keepText: true });
 
   // ── quick sets ──
-  const qWrap = section(body, "Or start from one of these",
-    "Puts those numbers in the field above, ready to edit.");
+  const qWrap = section(body, "或者从这几组快速开始",
+    "点一下就把数字填进上面的输入框，还能继续改。");
   const quick = el("div", "pix-npick-quick");
   for (const set of QUICK_SETS) {
     const b = el("button", "pix-npick-qbtn", set.name);

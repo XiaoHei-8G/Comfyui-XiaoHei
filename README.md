@@ -2,9 +2,9 @@
 
 [🇬🇧 English](README_EN.md) · [🇨🇳 中文]
 
-> ComfyUI 实用节点集合：**137 个节点 · 36 个音效**，主打低显存友好 + 工作流提效。
+> ComfyUI 实用节点集合：**139 个节点 · 36 个音效**，主打低显存友好 + 工作流提效。
 
-![版本](https://img.shields.io/badge/version-1.0.16-blue) ![节点数](https://img.shields.io/badge/nodes-137-green) ![协议](https://img.shields.io/badge/license-MIT-yellow)
+![版本](https://img.shields.io/badge/version-1.0.17-blue) ![节点数](https://img.shields.io/badge/nodes-139-green) ![协议](https://img.shields.io/badge/license-MIT-yellow)
 
 ## 效果预览（真机实拍）
 
@@ -15,6 +15,10 @@
 **16 款风格质感 · 全息镭射 / 蒸汽波 / 酸性设计 / 魔法少女 / 8-bit 像素 / 流体极光 / 机甲 HUD…… 节点配色与主题配色均可换**
 
 ![风格质感](docs/images/themes.png)
+
+**1239 种风格预设 · 同一只小橘猫走过 1239 种画风（提示词预设 XiaoHei 内置 XiaoHei 自产图库）**
+
+![风格预设](docs/images/preset-styles.png)
 
 **连线流动动画 · 文字「关注小黑不迷路」/ 吃豆人 / 贪吃蛇 / 虚线流动等 8 款**
 
@@ -32,7 +36,7 @@
 
 **方式一 · Manager 一键装（推荐）**
 在 ComfyUI Manager 搜索以下任一关键词即可安装：
-`小黑` · `Comfyui-XiaoHei` · `工具箱` · `低显存` · `137`
+`小黑` · `Comfyui-XiaoHei` · `工具箱` · `低显存` · `139`
 
 **方式二 · 手动**
 ```bash
@@ -69,7 +73,7 @@ git clone https://github.com/XiaoHei-8G/Comfyui-XiaoHei.git
 
 ```
 Comfyui-XiaoHei/
-├── nodes/      # 37 个功能模块（137 节点）
+├── nodes/      # 38 个功能模块（139 节点）
 ├── js/         # 前端（含 36 个音效 sounds/）
 ├── docs/       # 详细文档（节点清单 / 万能遮罩详解 / 安装依赖）
 ├── __init__.py

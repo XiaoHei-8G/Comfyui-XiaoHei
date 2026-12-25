@@ -29,6 +29,11 @@ XiaoHei 设置面板「关于」徽章 —— 资源来源与声明
 五、复刻自 Pixaroma 的代码 —— MIT 许可声明
   本包内画板（Paint Studio）、编辑器 framework / shared 公共件、以及音频反应
   等节点的部分代码 1:1 复刻自开源项目 ComfyUI-Pixaroma，遵循其 MIT 许可。
+  2026-12-24 追加：「提示词预设 XiaoHei」「主体与背景 XiaoHei」及随包
+  assets/prompt_presets/presets.json（1239 条风格预设文本）1:1 复刻自
+  ComfyUI-Pixaroma v1.4.287（MIT）；同目录 pictures/ 下 1239 张 256×256 avif
+  风格示例图由 XiaoHei 使用本地 Ideogram 4.6 自产，统一「窗台上的小橘猫」
+  主体，非上游原图。
   为保持界面整洁，来源声明不再显示于编辑器帮助面板，统一在此留存。
   原许可全文如下（Copyright (c) 2026 pixaroma，与上游 LICENSE 逐字一致）：
 

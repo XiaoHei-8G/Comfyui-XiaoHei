@@ -143,6 +143,7 @@ const CATEGORY_ICONS = {
   "分镜": "clapperboard", "提示词": "type", "逻辑与数值": "calculator", "模型与身份": "box",
   "滑块": "sliders-horizontal", "存取": "database", "数学": "calculator", "循环": "repeat",
   "数值逻辑": "git-branch", "提示词工具": "type", "文案标签预览": "sticky-note",
+  "风格预设": "sparkles",
   "模型权重": "layers", "角色身份": "fingerprint",
   // 专题分组（XiaoHei 指南）
   "XiaoHei 指南": "book-open",

@@ -445,7 +445,7 @@ export function makeNumericInput(opts) {
   inp.inputMode = "decimal";
   inp.spellcheck = false;
   inp.autocomplete = "off";
-  inp.title = "Math allowed: 1024+64, 512*2, (1024+128)/2";
+  inp.title = "支持算式：1024+64、512*2、(1024+128)/2";
   const fmt = opts.format || ((v) => String(v));
   const parse = opts.parse || ((s) => {
     const v = safeMathEval(s);
@@ -459,12 +459,12 @@ export function makeNumericInput(opts) {
   upBtn.type = "button";
   upBtn.className = "pix-li-spin-up";
   upBtn.tabIndex = -1; // skip in Tab traversal so W → H goes directly
-  upBtn.setAttribute("aria-label", "Increase");
+  upBtn.setAttribute("aria-label", "增大");
   const downBtn = document.createElement("button");
   downBtn.type = "button";
   downBtn.className = "pix-li-spin-down";
   downBtn.tabIndex = -1;
-  downBtn.setAttribute("aria-label", "Decrease");
+  downBtn.setAttribute("aria-label", "减小");
   spin.append(upBtn, downBtn);
 
   wrap.append(inp, spin);
@@ -658,8 +658,8 @@ function makeSwapButton(title) {
   const swap = document.createElement("button");
   swap.type = "button";
   swap.className = "pix-li-swap";
-  swap.title = title || "Swap";
-  swap.setAttribute("aria-label", title || "Swap");
+  swap.title = title || "交换";
+  swap.setAttribute("aria-label", title || "交换");
   return swap;
 }
 
@@ -668,7 +668,7 @@ function makeSwapButton(title) {
 function buildMaxMPPanel(node, state, writeState, onChange, stateKey, extra = {}) {
   const panel = document.createElement("div");
   panel.className = "pix-li-panel";
-  panel.appendChild(makePanelHeader("Max Megapixels"));
+  panel.appendChild(makePanelHeader("最大百万像素"));
 
   const quickWrap = document.createElement("div");
   quickWrap.className = "pix-li-quickpicks";
@@ -726,7 +726,7 @@ function buildMaxMPPanel(node, state, writeState, onChange, stateKey, extra = {}
 function buildLongestSidePanel(node, state, writeState, onChange, stateKey, extra = {}) {
   const panel = document.createElement("div");
   panel.className = "pix-li-panel";
-  panel.appendChild(makePanelHeader("Longest Side"));
+  panel.appendChild(makePanelHeader("最长边"));
 
   const quickWrap = document.createElement("div");
   quickWrap.className = "pix-li-quickpicks";
@@ -783,7 +783,7 @@ function buildLongestSidePanel(node, state, writeState, onChange, stateKey, extr
 function buildScalePanel(node, state, writeState, onChange, stateKey, extra = {}) {
   const panel = document.createElement("div");
   panel.className = "pix-li-panel";
-  panel.appendChild(makePanelHeader("Scale by ×"));
+  panel.appendChild(makePanelHeader("按比例缩放 ×"));
 
   const quickWrap = document.createElement("div");
   quickWrap.className = "pix-li-quickpicks";
@@ -877,9 +877,9 @@ function buildWHPanel(node, state, writeState, onChange, opts, stateKey) {
     [opts.wKey]: state[opts.wKey] ?? 1024,
     [opts.hKey]: state[opts.hKey] ?? 1024,
   };
-  const wField = makeField("Width", wh[opts.wKey], opts.wKey);
-  const swap = makeSwapButton("Swap Width ↔ Height");
-  const hField = makeField("Height", wh[opts.hKey], opts.hKey);
+  const wField = makeField("宽", wh[opts.wKey], opts.wKey);
+  const swap = makeSwapButton("交换宽 ↔ 高");
+  const hField = makeField("高", wh[opts.hKey], opts.hKey);
   row.append(wField.wrap, swap, hField.wrap);
   panel.appendChild(row);
 
@@ -965,7 +965,7 @@ const RATIO_PRESETS = [
   { id: "4:5",  w: 4,  h: 5,  label: "4:5" },
   { id: "21:9", w: 21, h: 9,  label: "21:9" },
   { id: "5:4",  w: 5,  h: 4,  label: "5:4" },
-  { id: "custom", w: null, h: null, label: "Custom" },
+  { id: "custom", w: null, h: null, label: "自定义" },
 ];
 
 // `extra.cropOnly` hides the Crop/Pad toggle + pad color so Match ratio just
@@ -974,7 +974,7 @@ const RATIO_PRESETS = [
 function buildMatchRatioPanel(node, state, writeState, onChange, stateKey, extra = {}) {
   const panel = document.createElement("div");
   panel.className = "pix-li-panel";
-  panel.appendChild(makePanelHeader("Match Aspect Ratio"));
+  panel.appendChild(makePanelHeader("匹配宽高比"));
 
   const chipsWrap = document.createElement("div");
   chipsWrap.className = "pix-li-ratio-chips";
@@ -1007,7 +1007,7 @@ function buildMatchRatioPanel(node, state, writeState, onChange, stateKey, extra
   });
   const cwIn = cwBuilt.input;
   cwBuilt.wrap.classList.add("pix-li-custom-ratio-input-wrap");
-  const swapRatio = makeSwapButton("Swap ratio W ↔ H");
+  const swapRatio = makeSwapButton("交换比例 宽 ↔ 高");
   swapRatio.classList.add("pix-li-custom-ratio-swap");
   const chBuilt = makeNumericInput({
     value: state.ratio_h || 1,
@@ -1039,11 +1039,11 @@ function buildMatchRatioPanel(node, state, writeState, onChange, stateKey, extra
   const seg = document.createElement("div");
   seg.className = "pix-li-cropped";
   const cropOpt = document.createElement("div");
-  cropOpt.textContent = "Crop";
+  cropOpt.textContent = "裁切";
   cropOpt.dataset.action = "crop";
   if (state.ratio_action === "crop") cropOpt.classList.add("active");
   const padOpt = document.createElement("div");
-  padOpt.textContent = "Pad";
+  padOpt.textContent = "补边";
   padOpt.dataset.action = "pad";
   if (state.ratio_action === "pad") padOpt.classList.add("active");
   seg.append(cropOpt, padOpt);
@@ -1052,7 +1052,7 @@ function buildMatchRatioPanel(node, state, writeState, onChange, stateKey, extra
   // Pad color row
   const padRow = document.createElement("div");
   padRow.className = "pix-li-pad-row";
-  padRow.innerHTML = `<span>Pad color</span>`;
+  padRow.innerHTML = `<span>补边颜色</span>`;
   const swatch = document.createElement("div");
   swatch.className = "pix-li-pad-swatch";
   swatch.style.background = state.pad_color || "#000000";
@@ -1112,7 +1112,7 @@ function buildMatchRatioPanel(node, state, writeState, onChange, stateKey, extra
       (JSON.parse(node.properties[stateKey]).pad_color) : null)
       || state.pad_color || "#000000";
     openPixaromaColorPickerModal({
-      title: "Pad color",
+      title: "补边颜色",
       initialColor: cur,
       showClear: false,
       onPick: (color) => {
@@ -1148,7 +1148,7 @@ function buildPadPanel(node, state, writeState, onChange, stateKey, extra = {}) 
       const { w, h } = previewResize(inDims.w, inDims.h, { ...s, mode: "pad" });
       center.innerHTML = `<div class="pix-li-pad-outdims">${w} × ${h}</div>`;
     } else {
-      center.innerHTML = `<div class="pix-li-pad-outhint">output<br>size</div>`;
+      center.innerHTML = `<div class="pix-li-pad-outhint">输出<br>尺寸</div>`;
     }
   }
 
@@ -1179,10 +1179,10 @@ function buildPadPanel(node, state, writeState, onChange, stateKey, extra = {}) 
     return wrap;
   }
 
-  const topW = makePadField("T", "Top padding (px)", "pad_top", "pix-li-pad-top");
-  const leftW = makePadField("L", "Left padding (px)", "pad_left", "pix-li-pad-left");
-  const rightW = makePadField("R", "Right padding (px)", "pad_right", "pix-li-pad-right");
-  const botW = makePadField("B", "Bottom padding (px)", "pad_bottom", "pix-li-pad-bottom");
+  const topW = makePadField("T", "上留白（像素）", "pad_top", "pix-li-pad-top");
+  const leftW = makePadField("L", "左留白（像素）", "pad_left", "pix-li-pad-left");
+  const rightW = makePadField("R", "右留白（像素）", "pad_right", "pix-li-pad-right");
+  const botW = makePadField("B", "下留白（像素）", "pad_bottom", "pix-li-pad-bottom");
 
   // Bottom-left: Reset zeroes all four pads. Bottom-right: labeled pad-color
   // chip (a lone swatch wasn't obvious). Both flank the B input in row 3.
@@ -1194,7 +1194,7 @@ function buildPadPanel(node, state, writeState, onChange, stateKey, extra = {}) 
   resetBtn.title = "把留白重置为 0";
   const resetIc = document.createElement("span");
   resetIc.className = "pix-li-pad-reset-ic";
-  resetBtn.append(resetIc, document.createTextNode("Reset"));
+  resetBtn.append(resetIc, document.createTextNode("重置"));
   resetCell.appendChild(resetBtn);
 
   const colorCell = document.createElement("div");
@@ -1205,7 +1205,7 @@ function buildPadPanel(node, state, writeState, onChange, stateKey, extra = {}) 
   swatch.style.background = state.pad_color || "#000000";
   const colorLbl = document.createElement("span");
   colorLbl.className = "pix-li-pad-colorlbl";
-  colorLbl.textContent = "Color";
+  colorLbl.textContent = "颜色";
   colorCell.append(swatch, colorLbl);
 
   grid.append(topW, leftW, center, rightW, botW, resetCell, colorCell);
@@ -1229,7 +1229,7 @@ function buildPadPanel(node, state, writeState, onChange, stateKey, extra = {}) 
       ? JSON.parse(node.properties[stateKey]).pad_color : null)
       || state.pad_color || "#000000";
     openPixaromaColorPickerModal({
-      title: "Pad color",
+      title: "补边颜色",
       initialColor: cur,
       showClear: false,
       onPick: (color) => {
@@ -1247,7 +1247,7 @@ function buildPadPanel(node, state, writeState, onChange, stateKey, extra = {}) 
 
 function buildFitInsidePanel(node, state, writeState, onChange, stateKey, extra) {
   return buildWHPanel(node, state, writeState, onChange, {
-    headerLabel: "Fit Inside (no crop)",
+    headerLabel: "完整放入（不裁切）",
     wKey: "fit_w", hKey: "fit_h",
     previewMaxW: extra?.previewMaxW, previewMaxH: extra?.previewMaxH,
     nestedFit: true,
@@ -1257,7 +1257,7 @@ function buildFitInsidePanel(node, state, writeState, onChange, stateKey, extra)
 
 function buildCoverPanel(node, state, writeState, onChange, stateKey, extra) {
   return buildWHPanel(node, state, writeState, onChange, {
-    headerLabel: "Crop to Fill",
+    headerLabel: "裁切填满",
     wKey: "cover_w", hKey: "cover_h",
     previewMaxW: extra?.previewMaxW, previewMaxH: extra?.previewMaxH,
   }, stateKey);

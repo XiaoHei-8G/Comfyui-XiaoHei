@@ -210,7 +210,7 @@ export function registerNodeAccent(comfyClass, opts = {}) {
     prop: opts.prop || DEFAULT_ACCENT_PROP,
     setting: opts.setting || classAccentSetting(comfyClass),
     swatchLabel: opts.swatchLabel || "按键颜色",
-    swatchHint: opts.swatchHint || "This node only. Save it as a default below.",
+    swatchHint: opts.swatchHint || "只影响当前节点，可在下方存为默认",
     onChange: typeof opts.onChange === "function" ? opts.onChange : null,
     ownMenuItem: !!opts.ownMenuItem,
     menuLabel: opts.menuLabel || null,
@@ -924,7 +924,7 @@ export function createAccentSection(node, opts = {}) {
   wrap.style.setProperty(ACCENT_VAR, accentOf(node));
 
   const sw = el("div", "pix-nset-sw");
-  sw.title = L.swTitle || "Pick the colour this node paints with";
+  sw.title = L.swTitle || "选择这个节点的按键颜色";
   sw.style.background = accentOf(node);
 
   const repaint = () => {
@@ -949,7 +949,7 @@ export function createAccentSection(node, opts = {}) {
   const row = el("div", "pix-nset-acc");
   const txt = el("div");
   txt.appendChild(el("div", "lab", opts.label || "按键颜色"));
-  txt.appendChild(el("div", "sub", opts.hint || "This node only. Save it as a default below."));
+  txt.appendChild(el("div", "sub", opts.hint || "只影响当前节点，可在下方存为默认"));
   row.append(sw, txt);
 
   // PIN THE WIDTH for the duration. Measured: the label going to "Saved"
@@ -978,20 +978,20 @@ export function createAccentSection(node, opts = {}) {
   };
 
   const btns = el("div", "pix-nset-row");
-  const newText = L.newNodes ? L.newNodes(title) : ("New " + title + " nodes");
+  const newText = L.newNodes ? L.newNodes(title) : (`以后新建的「${title}」节点`);
   const bType = el("button", "pix-nset-btn", newText);
-  bType.title = L.newNodesTip ? L.newNodesTip(title) : ("Every new " + title + " node starts with this colour");
+  bType.title = L.newNodesTip ? L.newNodesTip(title) : (`以后新建的「${title}」节点都用这个颜色`);
   bType.addEventListener("click", async () => {
-    if (await writeSetting(setting, accentOf(node))) { flash(bType, L.saved || "Saved"); repaintAllAccents(); }
+    if (await writeSetting(setting, accentOf(node))) { flash(bType, L.saved || "已保存"); repaintAllAccents(); }
   });
-  const bAll = el("button", "pix-nset-btn", L.allNodes || "Every XiaoHei node");
-  bAll.title = L.allNodesTip || "Every XiaoHei node follows this colour, unless it has been given one of its own";
+  const bAll = el("button", "pix-nset-btn", L.allNodes || "所有 XiaoHei 节点");
+  bAll.title = L.allNodesTip || "除单独设过颜色的节点外，所有 XiaoHei 节点都用这个颜色";
   bAll.addEventListener("click", async () => {
-    if (await writeSetting(GLOBAL_ACCENT_SETTING, accentOf(node))) { flash(bAll, L.saved || "Saved"); repaintAllAccents(); }
+    if (await writeSetting(GLOBAL_ACCENT_SETTING, accentOf(node))) { flash(bAll, L.saved || "已保存"); repaintAllAccents(); }
   });
   btns.append(bType, bAll);
 
-  wrap.append(row, el("div", "pix-nset-dt", L.defaultFor || "Use this colour as the default for"), btns);
+  wrap.append(row, el("div", "pix-nset-dt", L.defaultFor || "把这个颜色设为以下的默认："), btns);
   return wrap;
 }
 

@@ -71,7 +71,7 @@ function injectCSS() {
  *          danger?:boolean}} o
  * @returns {Promise<boolean>}
  */
-export function pixConfirm({ title, message, okText = "OK", cancelText = "Cancel",
+export function pixConfirm({ title, message, okText = "确定", cancelText = "取消",
                              danger = false } = {}) {
   injectCSS();
   return new Promise((resolve) => {
@@ -82,7 +82,7 @@ export function pixConfirm({ title, message, okText = "OK", cancelText = "Cancel
 
     const titleEl = document.createElement("div");
     titleEl.className = "pix-cfm-title";
-    titleEl.textContent = title || "Confirm";
+    titleEl.textContent = title || "确认";
     box.appendChild(titleEl);
 
     if (message) {

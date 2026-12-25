@@ -537,7 +537,7 @@
 #    分发 / 压缩命名规范：Comfyui-XiaoHei_v{主}.{次}.{修}_{YYYYMMDD}.zip
 #    改完节点包后升级对应位，再重新压缩，文件名版本号才对得上。
 # ---------------------------------------------------------------------------
-VERSION = "1.0.16"  # README 真机预览图(节点画布/16款风格质感/连线流动动画/显存内存监控三位置/详情卡); HUD 新增磁盘读写60秒双线与三位置即时切换; 顶栏自家按钮自动排序; 关于页徽章各自品牌色; 角色设定表归入 XiaoHei/图像/排版宫格; 按确认名单下线18个节点(137节点/37模块)
+VERSION = "1.0.17"  # 新增提示词预设 XiaoHei / 主体与背景 XiaoHei 两节点 + 1239 套自产橘猫风格配图与中文提示词本地化; 混搭预览改左右双联卡; 全家族设置小面板中文化清理; 一键总门禁五项全绿
 
 # ---------------------------------------------------------------------------
 #  子模块加载：逐个 try，缺谁只少谁（2026-10-05 改造，为「分发给别人」而做）
@@ -1067,6 +1067,19 @@ except Exception as _e:
     _fail("xh_scenecut", "分镜切分 XiaoHei（12 节点，1:1 复刻 SceneCut）", [], _e)
     _M_XHSC = _D_XHSC = {}
 
+# 2026-12-24：1:1 复刻 ComfyUI-Pixaroma v1.4.287 的 Prompt Presets + Subject and Background（MIT）。
+#   1239 条现成风格提示词 / 19 分类 / 每条带 avif 效果配图；双风格混搭、Run 当前/随机/全部、
+#   收藏·隐藏·自定义预设（user/xiaohei/prompt_presets.json，更新不覆盖）。
+#   接线标识换 XH_*、路由 /xh/prompt_presets/*、配图 assets/prompt_presets/pictures。
+try:
+    from .nodes.prompt_presets import (
+        NODE_CLASS_MAPPINGS as _M_PSETS,
+        NODE_DISPLAY_NAME_MAPPINGS as _D_PSETS,
+    )
+except Exception as _e:
+    _fail("prompt_presets", "提示词预设 XiaoHei（2 节点，1:1 复刻 Pixaroma Prompt Presets）", [], _e)
+    _M_PSETS = _D_PSETS = {}
+
 # (子模块名, class 映射, 显示名映射) —— 顺序即注册顺序
 # 加载失败的子模块在 except 里被填成 {}，这里直接过滤掉（不占位、不报重名）
 _PARTS = tuple(
@@ -1108,6 +1121,7 @@ _PARTS = tuple(
         ("charsheet", _M_CS, _D_CS),
         ("free_vram", _M_FV, _D_FV),
         ("xh_scenecut", _M_XHSC, _D_XHSC),
+        ("prompt_presets", _M_PSETS, _D_PSETS),
     ) if _p[1]
 )
 
@@ -1331,6 +1345,11 @@ _CATEGORY_GROUPS = {
         "XH_GTA6People",
         "XH_GTA6Theme",
     ),
+    # ── 提示词 · 现成风格预设（1239 条配图库） ──
+    "XiaoHei/提示词/风格预设": (
+        "XHPromptPresets",
+        "XHSubjectBackground",
+    ),
     # ── 逻辑与数值 · 数学 ──
     "XiaoHei/逻辑与数值/数学": (
         "XHCalculator",
@@ -1523,6 +1542,12 @@ def _register_about_route():
 
 
 _register_about_route()
+
+try:
+    from .nodes.prompt_presets import register_routes as _xh_register_prompt_presets_routes
+    _xh_register_prompt_presets_routes()
+except Exception as _e:                   # noqa: BLE001
+    print(f"[XiaoHei]  /xh/prompt_presets/* 路由注册失败（提示词预设降级）：{_e}")
 
 # ---------------------------------------------------------------------------
 #  前端静态文件「关强缓存」（2026-11-19）

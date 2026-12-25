@@ -87,20 +87,20 @@ export function installLatentBatch(node, opts) {
   dec.type = "button";
   dec.textContent = "−";
   dec.title = "少一张图";
-  dec.setAttribute("aria-label", "Batch size: one fewer");
+  dec.setAttribute("aria-label", "批次大小：减一");
   const val = document.createElement("input");
   val.className = "pix-lb-val";
   val.type = "text";
   val.inputMode = "numeric";
   val.spellcheck = false;
-  val.title = "Batch size: how many pictures the latent makes per run (1 to " + BATCH_MAX + ")";
-  val.setAttribute("aria-label", "Batch size");
+  val.title = "批次大小：每次运行潜空间生成几张图（1 到 " + BATCH_MAX + "）";
+  val.setAttribute("aria-label", "批次大小");
   const inc = document.createElement("button");
   inc.className = "pix-lb-btn pix-lb-inc";
   inc.type = "button";
   inc.textContent = "+";
   inc.title = "多一张图";
-  inc.setAttribute("aria-label", "Batch size: one more");
+  inc.setAttribute("aria-label", "批次大小：加一");
   band.append(lbl, dec, val, inc);
 
   const show = () => {

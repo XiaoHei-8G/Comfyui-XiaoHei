@@ -580,7 +580,7 @@ export function creatXHColorPicker(opts = {}) {
     const resetBtn = document.createElement("button");
     resetBtn.type = "button";
     resetBtn.className = "xh-cp-reset";
-    resetBtn.title = resetColor === null ? "Clear color" : `Reset to ${resetColor}`;
+    resetBtn.title = resetColor === null ? "清除颜色" : `重置为 ${resetColor}`;
     resetBtn.textContent = "Reset";
     resetBtn.addEventListener("mousedown", (e) => e.preventDefault());
     resetBtn.addEventListener("click", (e) => {
@@ -784,7 +784,7 @@ export function opeXHCompactColorPickerPopup(anchorEl, opts = {}) {
     tile.type = "button";
     tile.className = "xh-cp-tile xh-cp-tile-clear";
     tile.title = clearDisabled
-      ? "Transparent (not available for this picker)"
+      ? "透明（此取色器不可用）"
       : "透明 / 不着色";
     if (clearDisabled) {
       tile.classList.add("disabled");

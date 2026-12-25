@@ -2,9 +2,9 @@
 
 [🇨🇳 中文](README.md) · [🇬🇧 English]
 
-> A practical ComfyUI node collection: **137 nodes · 36 sound effects**, built for low-VRAM friendliness and faster workflows.
+> A practical ComfyUI node collection: **139 nodes · 36 sound effects**, built for low-VRAM friendliness and faster workflows.
 
-![version](https://img.shields.io/badge/version-1.0.16-blue) ![nodes](https://img.shields.io/badge/nodes-137-green) ![license](https://img.shields.io/badge/license-MIT-yellow)
+![version](https://img.shields.io/badge/version-1.0.17-blue) ![nodes](https://img.shields.io/badge/nodes-139-green) ![license](https://img.shields.io/badge/license-MIT-yellow)
 
 ## Gallery (real in-app captures)
 
@@ -15,6 +15,10 @@
 **16 visual styles · Holographic / Vaporwave / Acid / Magical Girl / 8-bit Pixel / Aurora / Mecha HUD… for both nodes and theme**
 
 ![Visual styles](docs/images/themes.png)
+
+**1239 style presets · one little orange cat across 1239 art styles (XiaoHei's own generated gallery inside Prompt Presets XiaoHei)**
+
+![Style presets](docs/images/preset-styles.png)
 
 **Animated link flows · Custom text / Pac-Man / Snake / Dashed flow and more**
 
@@ -32,7 +36,7 @@
 
 **Option A · ComfyUI Manager (recommended)**
 Search any of these in ComfyUI Manager to install:
-`小黑` · `Comfyui-XiaoHei` · `工具箱` · `低显存` · `137`
+`小黑` · `Comfyui-XiaoHei` · `工具箱` · `低显存` · `139`
 
 **Option B · Manual**
 ```bash
@@ -60,7 +64,7 @@ Dependencies (opencv-python / scenedetect / rotary-embedding-torch / imageio-ffm
 
 ```
 Comfyui-XiaoHei/
-├── nodes/      # 37 feature modules (137 nodes)
+├── nodes/      # 38 feature modules (139 nodes)
 ├── js/         # Frontend (incl. 36 sound effects in sounds/)
 ├── docs/       # Detailed docs (node list / mask guide / install)
 ├── __init__.py

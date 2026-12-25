@@ -2179,9 +2179,9 @@
      "name": "kandinsky_image_sr_2.0_int8_convrot",
      "group": "upscale",
      "kind": "file",
-     "url": "https://pan.quark.cn/s/0cad4d37b8e3",
-     "code": "",
-     "note": "2026-12-12 由便签网盘表补全（原资源库漏收）",
+     "url": "https://pan.quark.cn/s/26540349998f",
+     "code": "/~eccf3dDtko~:/",
+     "note": "2026-12-25 换码（旧 0cad4d37b8e3 失效），口令 /~eccf3dDtko~:/；2026-12-12 由便签网盘表补全（原资源库漏收）",
      "files": [
       "diffusion_models/kandinsky-sr/kandinsky_image_sr_2.0_int8_convrot.safetensors"
      ]
@@ -2244,6 +2244,30 @@
      "note": "",
      "files": [
       "loras/sharp_curve_branches.safetensors"
+     ]
+    },
+    {
+     "id": "f_7c92abb68b6b",
+     "name": "minimax_h3_latent_upscaler_2d_conv_v1_fp16",
+     "group": "upscale",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/b94d956c5c3e",
+     "code": "",
+     "note": "MiniMax-H3 潜空间放大器（2D conv v1 fp16），2026-12-25 新增，无口令；按本地同系列真实路径放 latent_upscale_models/",
+     "files": [
+      "latent_upscale_models/minimax_h3_latent_upscaler_2d_conv_v1_fp16.safetensors"
+     ]
+    },
+    {
+     "id": "f_84eaaf31006e",
+     "name": "minimax_h3_latent_upscaler_3d_v1_bf16",
+     "group": "upscale",
+     "kind": "file",
+     "url": "https://pan.quark.cn/s/9abb441fed6f",
+     "code": "",
+     "note": "MiniMax-H3 潜空间放大器（3D v1 bf16），2026-12-25 新增，无口令；按本地同系列真实路径放 latent_upscale_models/",
+     "files": [
+      "latent_upscale_models/minimax_h3_latent_upscaler_3d_v1_bf16.safetensors"
      ]
     }
    ]

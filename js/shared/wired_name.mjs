@@ -18,9 +18,8 @@ import { cleanInputName } from "./filename_mirror.mjs";
 export const WIRED_UNKNOWN = "PIXWIREDNAMEUNKNOWN";
 const WIRED_LABEL = "‹wired name›";
 export const WIRED_TIP =
-  "The part in ‹ › comes from the node wired into name. That node makes its " +
-  "text while the workflow runs, so it cannot be shown here - the file still " +
-  "gets the real text.";
+  "‹ › 里的部分来自接入 name 的节点。那段文字要等工作流运行时才生成，" +
+  "所以这里没法预览，但保存的文件名会用运行时的真实文字。";
 
 // "" when nothing is wired, the cleaned text when the browser can know it, and
 // WIRED_UNKNOWN when only a run can. `keepFolders` mirrors the node's own rule
